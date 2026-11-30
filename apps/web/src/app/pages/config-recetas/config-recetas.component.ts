@@ -1,6 +1,6 @@
 import { revisarFormulario } from "../../core/formularios/faltantes";
 import { AvisosService } from "../../core/avisos/avisos.service";
-import { Component, OnInit, computed, inject, signal } from "@angular/core";
+import { Component, HostListener, OnInit, computed, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { IconComponent } from "../../shared/icon/icon.component";
 import { RowMenuComponent } from "../../shared/tabla/row-menu.component";
@@ -13,7 +13,10 @@ import { AuthService } from "../../core/auth/auth.service";
 import type { Insumo, Producto, RecetaLinea } from "../../core/catalogo/catalogo.types";
 import { InsumosService } from "../../core/catalogo/insumos.service";
 import { ProductosService } from "../../core/catalogo/productos.service";
+import { soles } from "../../core/util/formato";
 import { FotoProductoComponent } from "./foto-producto.component";
+
+type Pestana = "datos" | "receta" | "flores";
 
 @Component({
   selector: "app-config-recetas",
@@ -64,6 +67,9 @@ export class ConfigRecetasComponent implements OnInit {
 
   readonly seleccionado = signal<Producto | null>(null);
   readonly tallaActiva = signal<Talla>("S");
+  /** Pestaña del modal "Editar producto". */
+  readonly pestana = signal<Pestana>("datos");
+  readonly soles = soles;
   readonly guardandoReceta = signal(false);
   readonly recetaMensaje = signal<string | null>(null);
   readonly floresPermitidas = signal<Set<string>>(new Set());
@@ -190,17 +196,51 @@ export class ConfigRecetasComponent implements OnInit {
     await this.cargarProductos();
   }
 
+  /** Abre el modal "Editar producto" en la pestaña de datos y en la primera talla que tenga el producto. */
   async seleccionar(producto: Producto): Promise<void> {
-    const actualizado = await this.productosService.get(producto.id);
+    this.lineas.clear();
+    this.floresPermitidas.set(new Set());
+    this.pestana.set("datos");
+    this.recetaMensaje.set(null);
+    this.seleccionado.set(producto);
+    this.setDetalleForm(producto);
+    const [actualizado, permitidas] = await Promise.all([
+      this.productosService.get(producto.id),
+      this.productosService.getFloresPermitidas(producto.id),
+    ]);
+    if (this.seleccionado()?.id !== producto.id) return;
     this.seleccionado.set(actualizado);
     this.setDetalleForm(actualizado);
-    const permitidas = await this.productosService.getFloresPermitidas(actualizado.id);
     this.floresPermitidas.set(new Set(permitidas.map((p) => p.insumoId)));
-    await this.cambiarTalla("S");
+    const primera = this.tallasDe(actualizado)[0]?.talla;
+    if (primera) await this.cambiarTalla(primera);
   }
 
   cerrarDetalle(): void {
     this.seleccionado.set(null);
+  }
+
+  fondoDetalle(e: MouseEvent): void {
+    if (e.target === e.currentTarget) this.cerrarDetalle();
+  }
+
+  /** Esc cierra el modal de edición, salvo que el de la foto esté abierto encima (ese se cierra primero). */
+  @HostListener("document:keydown.escape")
+  escape(): void {
+    if (!this.fotoDe() && this.seleccionado()) this.cerrarDetalle();
+  }
+
+  /** Tallas activas del producto, en orden S, M, L. */
+  tallasDe(producto: Producto) {
+    return this.tallas
+      .map((t) => producto.tallas.find((pt) => pt.talla === t && pt.activo))
+      .filter((t): t is NonNullable<typeof t> => !!t);
+  }
+
+  resumenTallas(producto: Producto): string {
+    const tallas = this.tallasDe(producto);
+    if (!tallas.length) return "Sin tallas con precio";
+    return tallas.map((t) => `Talla ${t.talla} ${soles(t.precioBase)}`).join(" · ");
   }
 
   private setDetalleForm(p: Producto): void {
@@ -257,6 +297,7 @@ export class ConfigRecetasComponent implements OnInit {
       ).filter((t) => t.precioBase > 0 || producto.tallas.some((pt) => pt.talla === t.talla)),
     });
     this.seleccionado.set(actualizado);
+    this.avisosForm.exito(`"${actualizado.nombre}" actualizado`);
     await this.cargarProductos();
   }
 
@@ -265,6 +306,8 @@ export class ConfigRecetasComponent implements OnInit {
     const producto = this.seleccionado();
     if (!producto) return;
     const lineas = await this.productosService.getReceta(producto.id, talla);
+    // Si mientras cargaba se cambió de producto o de talla, no pisar lo nuevo.
+    if (this.seleccionado()?.id !== producto.id || this.tallaActiva() !== talla) return;
     this.cargarLineasEnForm(lineas);
   }
 
@@ -336,5 +379,6 @@ export class ConfigRecetasComponent implements OnInit {
     const producto = this.seleccionado();
     if (!producto) return;
     await this.productosService.replaceFloresPermitidas(producto.id, [...this.floresPermitidas()]);
+    this.avisosForm.exito(`Flores permitidas de "${producto.nombre}" guardadas`);
   }
 }
