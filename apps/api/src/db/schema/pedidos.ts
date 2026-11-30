@@ -1,4 +1,5 @@
 import {
+  boolean,
   date,
   doublePrecision,
   index,
@@ -50,6 +51,9 @@ export const pedidos = pgTable(
     telefonoReceptor: text('telefono_receptor'),
     nombreReceptor: text('nombre_receptor'),
     dedicatoria: text('dedicatoria'),
+    // Envío anónimo: el destinatario no debe saber quién lo envía (tarjeta sin
+    // firma; la comanda pegada al ramo no muestra al cliente).
+    anonimo: boolean('anonimo').notNull().default(false),
     vehiculo: vehiculoEnum('vehiculo'),
     subtotalProductos: numeric('subtotal_productos', {
       precision: 12,

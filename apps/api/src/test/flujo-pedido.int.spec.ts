@@ -89,6 +89,16 @@ describe('Flujo de pedido (integración, Postgres en memoria)', () => {
     expect(
       (await e.pedidos.findOne(pedido.id)).comandaImpresaAt,
     ).not.toBeNull();
+    // Por defecto no es anónimo.
+    expect(detalle.anonimo).toBe(false);
+  });
+
+  it('un pedido anónimo guarda la marca', async () => {
+    const pedido = await e.pedidos.crear(
+      { ...(await pedidoBase(e, { talla: 'S' })), anonimo: true },
+      actor('vendedora'),
+    );
+    expect((await e.pedidos.findOne(pedido.id)).anonimo).toBe(true);
   });
 
   it('opción deshabilitada y pedido rechazado cuando el disponible no alcanza', async () => {

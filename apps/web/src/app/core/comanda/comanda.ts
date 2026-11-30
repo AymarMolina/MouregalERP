@@ -61,69 +61,101 @@ export function datosComanda(p: PedidoDetalle) {
 /** HTML completo de la comanda (documento independiente, listo para imprimir). */
 export function htmlComanda(p: PedidoDetalle): string {
   const d = datosComanda(p);
-  const items = (p.items ?? [])
-    .map((i) => {
-      const detalle = [i.flor, i.papel, ...i.extras.map((e) => `+ ${e}`)].filter(Boolean).map(esc).join(" · ");
-      const cambios = i.cambios.map((c) => `<div class="cambio">${esc(c.descripcion)}</div>`).join("");
-      return `<div class="item"><div class="prod">${i.cantidad} × ${esc(i.producto)} <span class="talla">${esc(i.talla)}</span></div>${detalle ? `<div class="det">${detalle}</div>` : ""}${cambios}</div>`;
-    })
-    .join("");
-  const resumen = !p.items?.length && p.resumen ? `<div class="item"><div class="prod">${esc(p.resumen)}</div></div>` : "";
+  // Etiqueta en cuadritos: cada dato en su casilla con un título pequeño arriba.
+  const items =
+    (p.items ?? [])
+      .map((i) => {
+        const detalle = [i.flor, i.papel, ...i.extras.map((e) => `+ ${e}`)].filter(Boolean).map(esc).join(" · ");
+        const cambios = i.cambios.map((c) => `<div class="cambio">${esc(c.descripcion)}</div>`).join("");
+        return `<div class="item"><div class="prod"><span class="cant">${i.cantidad}×</span> ${esc(i.producto)} <span class="talla">${esc(i.talla)}</span></div>${detalle ? `<div class="det">${detalle}</div>` : ""}${cambios}</div>`;
+      })
+      .join("") || (p.resumen ? `<div class="item"><div class="prod">${esc(p.resumen)}</div></div>` : "");
 
-  const cuandoSale = d.recojo
-    ? `<div class="sale">RECOGE EN TIENDA</div>`
-    : `<div class="sale">SALE A LAS ${d.horaSalida}${d.salidaDiaAntes ? " (día anterior)" : ""}</div>`;
+  const casilla = (titulo: string, contenido: string, clase = "") =>
+    `<div class="c ${clase}"><div class="etq">${titulo}</div>${contenido}</div>`;
+
+  const filaEntrega =
+    `<div class="r r2">` +
+    casilla("Entrega", `<div class="dia">${d.dia}</div><div class="hora">${d.horaEntrega}</div>`) +
+    (d.recojo
+      ? casilla("Tipo", `<div class="recojo">RECOGE EN TIENDA</div>`)
+      : casilla(
+          "Sale de tienda",
+          `<div class="dia">${d.salidaDiaAntes ? "Día anterior" : "&nbsp;"}</div><div class="hora">${d.horaSalida}</div>`,
+        )) +
+    `</div>`;
+
+  const anonimo = p.anonimo
+    ? `<div class="r c negro"><div class="anon">ENVÍO ANÓNIMO</div><div class="anon-sub">No decir quién lo envía · tarjeta sin firma</div></div>`
+    : "";
 
   const destino = d.recojo
-    ? `<div class="fila"><b>Recoge:</b> ${esc(p.cliente ?? "Cliente")}${p.telefonoCliente ? ` · ${esc(p.telefonoCliente)}` : ""}</div>`
-    : `<div class="fila"><b>Para:</b> ${esc(p.nombreReceptor)}${p.telefonoReceptor ? ` · ${esc(p.telefonoReceptor)}` : ""}</div>` +
-      `<div class="fila">${p.distrito ? `<b>${esc(p.distrito)}</b> · ` : ""}${esc(p.direccion)}</div>` +
-      (p.referencia ? `<div class="fila ref">Ref.: ${esc(p.referencia)}</div>` : "") +
-      (p.cliente ? `<div class="fila"><b>Cliente:</b> ${esc(p.cliente)}${p.telefonoCliente ? ` · ${esc(p.telefonoCliente)}` : ""}</div>` : "");
+    ? `<div class="r">${casilla("Recoge", `<div class="nombre">${esc(p.cliente ?? "Cliente")}</div>${p.telefonoCliente ? `<div class="tel">${esc(p.telefonoCliente)}</div>` : ""}`)}</div>`
+    : `<div class="r">${casilla(
+        "Para",
+        `<div class="nombre">${esc(p.nombreReceptor)}</div>${p.telefonoReceptor ? `<div class="tel">${esc(p.telefonoReceptor)}</div>` : ""}`,
+      )}</div>` +
+      `<div class="r">${casilla(
+        "Dirección",
+        `${p.distrito ? `<div class="distrito">${esc(p.distrito)}</div>` : ""}<div>${esc(p.direccion)}</div>${p.referencia ? `<div class="ref">Ref.: ${esc(p.referencia)}</div>` : ""}`,
+      )}</div>` +
+      // Anónimo: la comanda va pegada al ramo; quien lo recibe no debe ver al cliente.
+      (p.cliente && !p.anonimo
+        ? `<div class="r">${casilla("Cliente", `<div>${esc(p.cliente)}${p.telefonoCliente ? ` · ${esc(p.telefonoCliente)}` : ""}</div>`)}</div>`
+        : "");
 
   const pago = d.pagado
-    ? `<div class="pago ok">PAGADO ${soles(d.total)}</div>`
-    : `<div class="pago debe">SALDO POR COBRAR ${soles(d.saldo)}</div><div class="fila centro">Pagó ${soles(d.totalPagado)} de ${soles(d.total)}</div>`;
+    ? `<div class="r r2">${casilla("Pago", `<div class="estado-pago">PAGADO</div>`)}${casilla("Total", `<div class="monto">${soles(d.total)}</div>`)}</div>`
+    : `<div class="r r2">${casilla("Cobrar al entregar", `<div class="monto">${soles(d.saldo)}</div>`, "negro")}${casilla("Pagó", `<div class="monto-chico">${soles(d.totalPagado)} de ${soles(d.total)}</div>`)}</div>`;
 
-  const dedicatoria = p.dedicatoria ? `<div class="sep"></div><div class="etq">Dedicatoria</div><div class="dedi">“${esc(p.dedicatoria)}”</div>` : "";
+  const dedicatoria = p.dedicatoria ? `<div class="r">${casilla("Dedicatoria", `<div class="dedi">“${esc(p.dedicatoria)}”</div>`)}</div>` : "";
   const impreso = new Date().toLocaleString("es-PE", { timeZone: "America/Lima", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
 
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Comanda ${esc(p.codigo)}</title><style>
 @page{size:80mm auto;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
-body{width:80mm;padding:4mm 4mm 6mm;font:13px/1.3 Arial,Helvetica,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.marca{text-align:center;font-size:11px;letter-spacing:.25em;font-weight:700}
-.codigo{text-align:center;font-size:34px;font-weight:800;letter-spacing:.02em;margin:1mm 0}
-.sep{border-top:1.5px dashed #000;margin:2.5mm 0}
-.etq{font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase}
-.entrega{text-align:center;font-size:22px;font-weight:800}
-.sale{text-align:center;font-size:15px;font-weight:700;border:2px solid #000;padding:1mm;margin-top:1.5mm}
-.item{margin:1.5mm 0}
-.prod{font-size:16px;font-weight:700}
-.talla{border:1.5px solid #000;padding:0 1.5mm;font-size:13px}
-.det{font-size:12px}
-.cambio{font-size:12px;font-style:italic}
-.fila{margin:.8mm 0}
-.ref{font-size:12px}
-.centro{text-align:center}
-.pago{text-align:center;font-size:17px;font-weight:800;padding:1.5mm;margin-top:1mm}
-.pago.ok{border:2px solid #000}
-.pago.debe{background:#000;color:#fff}
-.dedi{font-size:13px;font-style:italic;margin-top:1mm}
-.pie{margin-top:3mm;text-align:center;font-size:10px}
+body{width:80mm;padding:3mm 3mm 5mm;font:12.5px/1.3 Arial,Helvetica,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.tabla{border:2px solid #000;border-radius:2mm;overflow:hidden}
+.r{border-bottom:1.5px solid #000}
+.r:last-child{border-bottom:0}
+.r2{display:grid;grid-template-columns:1fr 1fr}
+.r2>.c+.c{border-left:1.5px solid #000}
+.c{padding:1.6mm 2.2mm 1.8mm}
+.etq{font-size:8.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-bottom:.6mm}
+.cabecera{display:grid;grid-template-columns:auto 1fr;align-items:center}
+.marca{padding:2mm 2.5mm;font-size:10px;font-weight:800;letter-spacing:.22em;border-right:1.5px solid #000;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center}
+.codigo{font-size:30px;font-weight:800;text-align:center;letter-spacing:.02em;line-height:1.1}
+.dia{font-size:13px;font-weight:700}
+.hora{font-size:24px;font-weight:800;line-height:1.05}
+.recojo{font-size:15px;font-weight:800;line-height:1.15;margin-top:1mm}
+.negro{background:#000;color:#fff}
+.anon{text-align:center;font-size:16px;font-weight:800;letter-spacing:.05em}
+.anon-sub{text-align:center;font-size:10.5px;font-weight:600}
+.item+.item{margin-top:1.4mm;padding-top:1.4mm;border-top:1px dotted #000}
+.prod{font-size:15px;font-weight:700;line-height:1.2}
+.cant{font-weight:800}
+.talla{display:inline-block;border:1.5px solid #000;border-radius:1mm;padding:0 1.4mm;font-size:12px;line-height:1.3}
+.det{font-size:11.5px;margin-top:.4mm}
+.cambio{font-size:11.5px;font-style:italic}
+.nombre{font-size:15px;font-weight:700}
+.tel{font-size:12.5px}
+.distrito{font-weight:800;text-transform:uppercase;font-size:12px}
+.ref{font-size:11px;margin-top:.4mm}
+.estado-pago{font-size:17px;font-weight:800}
+.monto{font-size:17px;font-weight:800}
+.monto-chico{font-size:12.5px;font-weight:700}
+.dedi{font-size:12.5px;font-style:italic}
+.pie{margin-top:1.8mm;text-align:center;font-size:9.5px}
 </style></head><body>
-<div class="marca">MOUREGAL</div>
-<div class="codigo">${esc(p.codigo)}</div>
-<div class="etq centro">Entrega</div>
-<div class="entrega">${d.dia} · ${d.horaEntrega}</div>
-${cuandoSale}
-<div class="sep"></div>
-${items}${resumen}
-<div class="sep"></div>
+<div class="tabla">
+<div class="r cabecera"><div class="marca">MOUREGAL</div><div class="c"><div class="etq" style="text-align:center">Pedido</div><div class="codigo">${esc(p.codigo)}</div></div></div>
+${filaEntrega}
+${anonimo}
+<div class="r">${casilla(`Arreglo${(p.items?.length ?? 0) > 1 ? "s" : ""}`, items)}</div>
 ${destino}
-<div class="sep"></div>
 ${pago}
 ${dedicatoria}
+</div>
 <div class="pie">Impreso ${impreso}</div>
 </body></html>`;
 }

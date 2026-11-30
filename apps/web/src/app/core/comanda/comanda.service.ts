@@ -75,7 +75,7 @@ export class ComandaService {
   }
 
   /** La comanda necesita los ítems y el cliente: si no vienen, trae el detalle. */
-  private async conDetalle(p: Pedido | PedidoDetalle): Promise<PedidoDetalle> {
+  async conDetalle(p: Pedido | PedidoDetalle): Promise<PedidoDetalle> {
     const d = p as PedidoDetalle;
     if (d.items?.length && d.cliente !== undefined) return d;
     return this.pedidos.get(p.id);

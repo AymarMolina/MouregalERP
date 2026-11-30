@@ -1,0 +1,1 @@
+ALTER TABLE "pedidos" ADD COLUMN "anonimo" boolean DEFAULT false NOT NULL;

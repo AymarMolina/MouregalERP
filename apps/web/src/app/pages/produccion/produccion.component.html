@@ -89,6 +89,9 @@
                   } @else {
                     {{ p.nombreReceptor }}
                   }
+                  @if (p.anonimo) {
+                    <span class="inline-flex items-center gap-1 rounded-md bg-text px-2 py-0.5 text-xs font-semibold text-white" title="No decir quién lo envía">Anónimo</span>
+                  }
                 </div>
                 @if (resumenItems(p); as resumen) {
                   <div class="mt-0.5 text-[13px] leading-snug text-muted" [title]="resumen">{{ resumen }}</div>
@@ -155,9 +158,12 @@
           Entrega {{ cuando(pedido.fechaEntrega, pedido.horaEntrega) }} ·
           {{ pedido.tipoEntrega === "recojo" ? "recoge en tienda" : "recibe " + pedido.nombreReceptor }}
         </p>
-        <button type="button" class="btn-secondary mt-3 py-1.5" (click)="comanda.imprimir(pedido)" [disabled]="cargandoDetalle()" title="El papel que va pegado al ramo">
-          <app-icon name="imprimir" [size]="16" /> {{ pedido.comandaImpresaAt ? "Reimprimir comanda" : "Imprimir comanda" }}
+        <button type="button" class="btn-secondary mt-3 py-1.5" (click)="verComanda.set(true)" [disabled]="cargandoDetalle()" title="El papel que va pegado al ramo: míralo e imprímelo">
+          <app-icon name="imprimir" [size]="16" /> Ver comanda
         </button>
+        @if (pedido.anonimo) {
+          <span class="ml-2 mt-3 inline-flex items-center rounded-md bg-text px-2 py-1 text-xs font-semibold text-white">Envío anónimo · tarjeta sin firma</span>
+        }
       </div>
       <button type="button" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] hover:bg-brand-soft" (click)="cerrar()" title="Cerrar (Esc)" aria-label="Cerrar" autofocus>
         <app-icon name="cerrar" [size]="20" />
@@ -346,6 +352,10 @@
       }
     </div>
   </aside>
+}
+
+@if (verComanda() && seleccionado(); as pedido) {
+  <app-vista-comanda [pedido]="pedido" (cerrar)="verComanda.set(false)" />
 }
 
 @if (insumosMerma(); as lista) {

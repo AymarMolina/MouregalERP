@@ -25,6 +25,7 @@ import { CLASE_ESTADO_PEDIDO, ETIQUETA_ESTADO_PEDIDO } from "../../core/util/for
 import { BuscadorComponent } from "../../shared/buscador/buscador.component";
 import { coincideBusqueda } from "../../shared/tabla/tabla";
 import { ComandaService } from "../../core/comanda/comanda.service";
+import { VistaComandaComponent } from "../../shared/comanda/vista-comanda.component";
 import { descargarExcel } from "../../shared/tabla/excel";
 
 interface LineaConsumo {
@@ -35,7 +36,7 @@ interface LineaConsumo {
 
 @Component({
   selector: "app-produccion",
-  imports: [ReactiveFormsModule, IconComponent, FotosPedidoComponent, RegistrarMermaComponent, BuscadorComponent],
+  imports: [ReactiveFormsModule, IconComponent, FotosPedidoComponent, RegistrarMermaComponent, BuscadorComponent, VistaComandaComponent],
   templateUrl: "./produccion.component.html",
 })
 export class ProduccionComponent implements OnInit {
@@ -43,6 +44,8 @@ export class ProduccionComponent implements OnInit {
   private readonly pedidosService = inject(PedidosService);
   /** Comandas: botón del panel e impresión automática de los pedidos nuevos. */
   readonly comanda = inject(ComandaService);
+  /** Vista previa de la comanda del pedido abierto en el panel. */
+  readonly verComanda = signal(false);
   private readonly consultasService = inject(ConsultasService);
   private readonly usuariosService = inject(UsuariosService);
   private readonly fb = inject(FormBuilder);
@@ -250,6 +253,8 @@ export class ProduccionComponent implements OnInit {
 
   @HostListener("document:keydown.escape")
   alEscape(): void {
+    // La vista previa de la comanda se cierra sola con Esc; el panel queda abierto.
+    if (this.verComanda()) return;
     if (this.insumosMerma()) this.insumosMerma.set(null);
     else if (this.seleccionado()) this.cerrar();
   }

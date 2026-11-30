@@ -105,6 +105,8 @@ export interface Pedido {
   telefonoReceptor: string | null;
   nombreReceptor: string | null;
   dedicatoria: string | null;
+  /** Envío anónimo: el destinatario no debe saber quién lo envía. */
+  anonimo: boolean;
   vehiculo: Vehiculo | null;
   subtotalProductos: string;
   costoEnvio: string;

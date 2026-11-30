@@ -83,7 +83,12 @@
 
                 <div class="flex items-center justify-between rounded-md bg-bg px-3 py-2">
                   <div>
-                    <div>{{ p.nombreReceptor }}</div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      {{ p.nombreReceptor }}
+                      @if (p.anonimo) {
+                        <span class="inline-flex items-center rounded-md bg-text px-2 py-0.5 text-xs font-semibold text-white" title="Envío anónimo: no decir quién lo envía">Anónimo · no decir quién envía</span>
+                      }
+                    </div>
                     <div class="flex items-center gap-1 text-muted">
                       <span class="tabular mr-1">{{ p.telefonoReceptor }}</span>
                       <a [href]="'tel:' + p.telefonoReceptor" class="btn-action h-7 w-7" title="Llamar" aria-label="Llamar"><app-icon name="telefono" [size]="15" /></a>

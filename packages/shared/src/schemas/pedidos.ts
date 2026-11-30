@@ -82,6 +82,8 @@ export const pedidoInputSchema = z
     telefonoReceptor: textoOpcional,
     nombreReceptor: textoOpcional,
     dedicatoria: textoOpcional,
+    /** Envío anónimo: el destinatario no debe saber quién lo envía. */
+    anonimo: z.boolean().default(false),
     porcentajeAdelanto: z.coerce.number().min(0).max(100).default(50),
     /** Adelanto en soles (p. ej. 127 de 250). Si llega, gana sobre el porcentaje. */
     montoAdelanto: z.coerce.number().min(0).optional(),
