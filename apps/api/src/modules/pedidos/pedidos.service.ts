@@ -14,6 +14,7 @@ import {
   getTableColumns,
   ilike,
   inArray,
+  isNull,
   or,
   sql,
 } from 'drizzle-orm';
@@ -179,9 +180,17 @@ export class PedidosService {
   }
 
   async findOne(id: string, exec: Exec = this.db) {
+    // Con el cliente y el distrito: la comanda impresa los muestra.
     const [pedido] = await exec
-      .select()
+      .select({
+        ...getTableColumns(pedidos),
+        cliente: clientes.nombre,
+        telefonoCliente: clientes.telefono,
+        distrito: distritos.nombre,
+      })
       .from(pedidos)
+      .leftJoin(clientes, eq(clientes.id, pedidos.clienteId))
+      .leftJoin(distritos, eq(distritos.id, pedidos.distritoId))
       .where(eq(pedidos.id, id))
       .limit(1);
     if (!pedido) throw new NotFoundException('Pedido no encontrado');
@@ -252,6 +261,27 @@ export class PedidosService {
     }));
 
     return { ...pedido, items, itemExtras, cambios };
+  }
+
+  /**
+   * Marca la comanda como impresa. `primeraVez` es true solo para quien la marca
+   * primero (UPDATE … WHERE comanda_impresa_at IS NULL): así, si hay dos
+   * computadoras con la impresión automática, solo una la imprime.
+   */
+  async marcarComandaImpresa(id: string): Promise<{ primeraVez: boolean }> {
+    const [marcado] = await this.db
+      .update(pedidos)
+      .set({ comandaImpresaAt: new Date() })
+      .where(and(eq(pedidos.id, id), isNull(pedidos.comandaImpresaAt)))
+      .returning({ id: pedidos.id });
+    if (marcado) return { primeraVez: true };
+    const [existe] = await this.db
+      .select({ id: pedidos.id })
+      .from(pedidos)
+      .where(eq(pedidos.id, id))
+      .limit(1);
+    if (!existe) throw new NotFoundException('Pedido no encontrado');
+    return { primeraVez: false };
   }
 
   async historial(id: string) {

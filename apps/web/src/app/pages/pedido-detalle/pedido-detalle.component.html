@@ -15,7 +15,17 @@
           {{ p.tipoEntrega === "recojo" ? "Recoge en tienda" : "Entrega" }} {{ fecha(p.fechaEntrega) }} · {{ hora(p.horaEntrega) }} · {{ canales[p.canal] }}
         </p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        @if (puedeImprimirComanda() && p.estado !== "cancelado") {
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="comanda.imprimir(p)"
+            [title]="p.comandaImpresaAt ? 'La comanda ya se imprimió una vez. Vuelve a imprimirla.' : 'Imprime el papel que va pegado al ramo'"
+          >
+            <app-icon name="imprimir" [size]="16" /> {{ p.comandaImpresaAt ? "Reimprimir comanda" : "Imprimir comanda" }}
+          </button>
+        }
         @if (puedeVerPagos() && saldo() > 0 && p.estado !== "cancelado") {
           <a routerLink="/pagos" class="btn-secondary">Ir a pagos</a>
         }

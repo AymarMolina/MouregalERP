@@ -64,6 +64,13 @@
       "when": 1795742951260,
       "tag": "0008_caja_clientes_cobrador",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796070762614,
+      "tag": "0009_pedido_comanda_impresa",
+      "breakpoints": true
     }
   ]
 }

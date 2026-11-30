@@ -70,6 +70,9 @@ export const pedidos = pgTable(
     repartidorId: uuid('repartidor_id').references(() => usuarios.id),
     shopifyOrderId: text('shopify_order_id').unique(),
     creadoPor: uuid('creado_por').references(() => usuarios.id),
+    // Primera vez que se imprimió la comanda (etiqueta del ramo). La impresión
+    // automática de Producción solo imprime los pedidos que aún no la tienen.
+    comandaImpresaAt: timestamp('comanda_impresa_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),

@@ -11,16 +11,19 @@ import { PagosApi } from "../../core/operacion/operacion.service";
 import type { Pago } from "../../core/operacion/operacion.types";
 import { PedidosService } from "../../core/pedidos/pedidos.service";
 import type { HistorialEstado, PedidoDetalle } from "../../core/pedidos/pedidos.types";
+import { ComandaService } from "../../core/comanda/comanda.service";
+import { IconComponent } from "../../shared/icon/icon.component";
 import { CLASE_ESTADO_PAGO, CLASE_ESTADO_PEDIDO, ETIQUETA_CANAL, ETIQUETA_ESTADO_PEDIDO, fecha, hora, soles } from "../../core/util/formato";
 
 @Component({
   selector: "app-pedido-detalle",
-  imports: [DatePipe, RouterLink, MapaComponent, CobroComponent],
+  imports: [DatePipe, RouterLink, MapaComponent, CobroComponent, IconComponent],
   templateUrl: "./pedido-detalle.component.html",
 })
 export class PedidoDetalleComponent implements OnInit {
   private readonly dialogo = inject(DialogoService);
   private readonly pedidosService = inject(PedidosService);
+  readonly comanda = inject(ComandaService);
   private readonly pagosApi = inject(PagosApi);
   private readonly auth = inject(AuthService);
 
@@ -62,6 +65,8 @@ export class PedidoDetalleComponent implements OnInit {
     return p ? calcularSaldo(Number(p.total), Number(p.totalPagado)) : 0;
   });
 
+  /** Recepción y Producción imprimen la comanda (el papel que va pegado al ramo). */
+  readonly puedeImprimirComanda = computed(() => ["admin", "vendedora", "produccion"].includes(this.auth.user()?.rol ?? ""));
   readonly puedeVerPagos = computed(() => ["admin", "vendedora"].includes(this.auth.user()?.rol ?? ""));
 
   /** Misma regla que la API: quién puede cancelar y desde qué estado. */

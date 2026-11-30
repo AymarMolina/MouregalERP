@@ -60,6 +60,7 @@ Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery@mouregal.pe`, 
 - `0000` — esquema completo (sección 4 del spec).
 - `0001_insumo_caja_token_version` — agrega `insumos.es_caja` (reemplaza la detección por prefijo `CAJ`; la migración marca las cajas existentes con un UPDATE) y `usuarios.token_version` (revocación de sesiones al hacer logout). Solo agrega columnas.
 - `0008_caja_clientes_cobrador` (2026-11-26, diseño Mouregal) — agrega `cajas`, `caja_movimientos`, `cliente_fechas`, `pagos.registrado_por` y un índice único parcial (una caja abierta por usuario, escrito a mano al final del SQL). Solo agrega.
+- `0009_pedido_comanda_impresa` (2026-11-30) — agrega `pedidos.comanda_impresa_at`. Aplicada en la rama de desarrollo de Neon.
 - **Rama de desarrollo de Neon (estado al 2026-11-08):** tiene `0000` y `0001` aplicadas. Se vació (TRUNCATE de las tablas de la app, sin tocar `drizzle.__drizzle_migrations`) y se volvió a sembrar: 16 insumos que cuadran con su Kardex (solo apertura), 3 productos con receta S/M/L, 5 reglas, 3 extras, 8 distritos, 5 usuarios, **0 pedidos**. Antes tenía restos de una prueba vieja (consumos de un pedido borrado y un producto "Ramo de Prueba E2E"); ya no.
 
 ## Arquitectura y dónde vive cada regla
@@ -116,6 +117,12 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
   - Gráficos categóricos: paleta de marca validada para daltonismo en `reporte-ventas.component.ts` (orden fijo; más de 5 categorías se agrupan en «Otros»).
 - **Excel con marca:** logo incrustado, membrete, cifras en tarjetas, cabecera morada, formatos S/ y %, fila de totales con `SUBTOTAL` (opciones `titulo`, `totales` y `formatos` de `Tabla`), listo para imprimir.
 - **Exportar a Excel:** `.xlsx` real generado sin dependencias en `shared/tabla/excel.ts`. Cada `Tabla` con `csv` muestra el botón "Excel" junto a la paginación (exporta lo seleccionado o, si no hay selección, todo lo filtrado). Delivery, Producción y Compras sugeridas tienen su propio botón.
+- **Comanda impresa** (`core/comanda/`): ticket de 80 mm para pegar al ramo.
+  - Muestra el código, el día y la hora de entrega, la hora de salida (entrega − `MINUTOS_ANTES_DE_SALIR` = 60) o "Recoge en tienda", los arreglos, el destino, el cliente, "PAGADO" o el saldo por cobrar, y la dedicatoria.
+  - El botón está en el detalle del pedido y en el panel de Producción (admin, vendedora y producción).
+  - "Imprimir comandas nuevas" en Producción es un ajuste por computadora (`localStorage`). Al hacer polling, imprime los pedidos pendientes o en armado creados después de encenderlo.
+  - `POST /pedidos/:id/comanda-impresa` marca la comanda con `UPDATE … WHERE comanda_impresa_at IS NULL`. Así, con dos computadoras en automático, solo una la imprime.
+  - Para imprimir sin el cuadro de diálogo, Chrome se abre con `--kiosk-printing` y la térmica como impresora predeterminada.
 - **Venta en tienda** (2026-11-24, migración `0006_venta_mostrador`):
   - `pedidos.tipo_entrega`: `delivery` (por defecto) o `recojo`. En recojo no hay distrito, dirección, receptor ni vehículo, el envío es 0 y no aparece en Delivery ni en el reporte de envíos. El cliente puede ir vacío ("Cliente de mostrador").
   - En "Nuevo pedido", el canal En tienda propone **Recoge en tienda** y en el paso 3 marca **Se lo lleva ahora** (hoy, a esta hora) y **paga todo en efectivo**: no hay que escribir nada.

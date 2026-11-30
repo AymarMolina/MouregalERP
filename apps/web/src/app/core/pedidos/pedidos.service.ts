@@ -61,6 +61,11 @@ export class PedidosService {
     return firstValueFrom(this.http.get<PedidoDetalle>(`${this.base}/${id}`));
   }
 
+  /** Marca la comanda como impresa. `primeraVez` es false si otra computadora ya la marcó. */
+  marcarComandaImpresa(id: string): Promise<{ primeraVez: boolean }> {
+    return firstValueFrom(this.http.post<{ primeraVez: boolean }>(`${this.base}/${id}/comanda-impresa`, {}));
+  }
+
   historial(id: string): Promise<HistorialEstado[]> {
     return firstValueFrom(this.http.get<HistorialEstado[]>(`${this.base}/${id}/historial`));
   }
