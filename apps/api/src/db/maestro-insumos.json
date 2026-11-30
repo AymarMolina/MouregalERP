@@ -1,0 +1,1472 @@
+[
+ {
+  "codigo": "FLO-001",
+  "familia": "Rosas",
+  "nombre": "Rosa roja",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 24,
+  "proveedor": "Luz alacote",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": "Paquete de 24 = presentación de provincia (dato del usuario). Otras presentaciones y calidades (premium/estándar) por confirmar con proveedor. [Mencionada en el catálogo] | Proveedor indicado para rosas: Luz Alacote (⚠ verificar nombre)."
+ },
+ {
+  "codigo": "FLO-002",
+  "familia": "Rosas",
+  "nombre": "Rosa fucsia",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 24,
+  "proveedor": "Luz alacote",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-003",
+  "familia": "Rosas",
+  "nombre": "Rosa rosada",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 24,
+  "proveedor": "Luz alacote",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": "[Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-004",
+  "familia": "Rosas",
+  "nombre": "Rosa pink mundial",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 24,
+  "proveedor": "Luz alacote",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-005",
+  "familia": "Rosas",
+  "nombre": "Rosa rosado novia",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 24,
+  "proveedor": "Luz alacote",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-006",
+  "familia": "Rosas",
+  "nombre": "Rosa rosado bebé",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 24,
+  "proveedor": "Luz alacote",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-007",
+  "familia": "Rosas",
+  "nombre": "Rosa lila",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 24,
+  "proveedor": "Luz alacote",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-008",
+  "familia": "Rosas",
+  "nombre": "Rosa morada",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 24,
+  "proveedor": "Luz alacote",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-009",
+  "familia": "Rosas",
+  "nombre": "Rosa mandala",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 24,
+  "proveedor": "Luz alacote",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": "[Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-010",
+  "familia": "Rosas",
+  "nombre": "Rosa blanca",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 24,
+  "proveedor": "Luz alacote",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-011",
+  "familia": "Rosas",
+  "nombre": "Rosa amarilla",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 24,
+  "proveedor": "Luz alacote",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": "[Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-012",
+  "familia": "Rosas",
+  "nombre": "Rosa naranja",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 24,
+  "proveedor": "Luz alacote",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-013",
+  "familia": "Rosas",
+  "nombre": "Rosa crema",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 24,
+  "proveedor": "Luz alacote",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-014",
+  "familia": "Rosas",
+  "nombre": "Rosa azul (teñida)",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 24,
+  "proveedor": "Luz alacote",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": "[Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-015",
+  "familia": "Claveles",
+  "nombre": "Clavel rojo",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 2,
+  "proveedor": "Luz alacote",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": "Dato del usuario: \"paquete de 2 unidades según proveedor\". Confirmar si son 2 tallos o 2 ramos, porque cambia el precio unitario."
+ },
+ {
+  "codigo": "FLO-016",
+  "familia": "Claveles",
+  "nombre": "Clavel amarillo",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 2,
+  "proveedor": "Mariana",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-017",
+  "familia": "Claveles",
+  "nombre": "Clavel rosado",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 2,
+  "proveedor": "Mariana",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": "[Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-018",
+  "familia": "Claveles",
+  "nombre": "Clavel blanco",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 2,
+  "proveedor": "Mariana",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": "[Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-019",
+  "familia": "Claveles",
+  "nombre": "Clavel fucsia",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 2,
+  "proveedor": "Mariana",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": "[Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-020",
+  "familia": "Claveles",
+  "nombre": "Clavel lila",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 2,
+  "proveedor": "Mariana",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-021",
+  "familia": "Claveles",
+  "nombre": "Clavel naranja",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 2,
+  "proveedor": "Mariana",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-066",
+  "familia": "Claveles",
+  "nombre": "Clavel morado",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 2,
+  "proveedor": "Mariana",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": "Misma presentación que el resto de claveles (dato del usuario; confirmar)."
+ },
+ {
+  "codigo": "FLO-022",
+  "familia": "Tulipanes",
+  "nombre": "Tulipán rosado",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 10,
+  "proveedor": "Luz Quito",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": "Paquete de 10 (dato del usuario). [Mencionada en el catálogo] | Proveedores indicados para tulipanes: Luz Quito y también Luz Alacote (⚠ verificar nombres)."
+ },
+ {
+  "codigo": "FLO-023",
+  "familia": "Tulipanes",
+  "nombre": "Tulipán rojo",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 10,
+  "proveedor": "Luz Quito",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-024",
+  "familia": "Tulipanes",
+  "nombre": "Tulipán blanco",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 10,
+  "proveedor": "Luz Quito",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-025",
+  "familia": "Tulipanes",
+  "nombre": "Tulipán amarillo",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 10,
+  "proveedor": "Luz Quito",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-026",
+  "familia": "Tulipanes",
+  "nombre": "Tulipán morado",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 10,
+  "proveedor": "Luz Quito",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-027",
+  "familia": "Tulipanes",
+  "nombre": "Tulipán naranja",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 10,
+  "proveedor": "Luz Quito",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-067",
+  "familia": "Tulipanes",
+  "nombre": "Tulipán lila BB",
+  "unidadCompra": "Paquete",
+  "cantidadPorPaquete": 10,
+  "proveedor": "Luz Quito",
+  "estado": "Dato del usuario - por confirmar",
+  "observaciones": "Misma presentación que el resto de tulipanes (dato del usuario; confirmar)."
+ },
+ {
+  "codigo": "FLO-032",
+  "familia": "Astromelias (Alstroemerias)",
+  "nombre": "Astromelia rosada",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Astromelia y alstroemeria son la misma flor; se unificaron en una sola familia. Presentación pendiente. [Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-033",
+  "familia": "Astromelias (Alstroemerias)",
+  "nombre": "Astromelia lila",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "[Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-034",
+  "familia": "Astromelias (Alstroemerias)",
+  "nombre": "Astromelia blanca",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-035",
+  "familia": "Astromelias (Alstroemerias)",
+  "nombre": "Astromelia amarilla",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-036",
+  "familia": "Astromelias (Alstroemerias)",
+  "nombre": "Astromelia naranja",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-037",
+  "familia": "Astromelias (Alstroemerias)",
+  "nombre": "Astromelia fucsia",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-038",
+  "familia": "Astromelias (Alstroemerias)",
+  "nombre": "Astromelia morada",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "[Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-068",
+  "familia": "Astromelias (Alstroemerias)",
+  "nombre": "Astromelia roja",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-069",
+  "familia": "Astromelias (Alstroemerias)",
+  "nombre": "Astromelia clara de huevo",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-039",
+  "familia": "Gerberas",
+  "nombre": "Gerbera rosada",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Presentación pendiente. [Mencionada en el catálogo] | Condición de compra: las gerberas se compran únicamente en paquetes rosados o mixtos."
+ },
+ {
+  "codigo": "FLO-040",
+  "familia": "Gerberas",
+  "nombre": "Gerbera roja",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-041",
+  "familia": "Gerberas",
+  "nombre": "Gerbera amarilla",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-042",
+  "familia": "Gerberas",
+  "nombre": "Gerbera naranja",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-043",
+  "familia": "Gerberas",
+  "nombre": "Gerbera blanca",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-044",
+  "familia": "Gerberas",
+  "nombre": "Gerbera fucsia",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-045",
+  "familia": "Girasoles",
+  "nombre": "Girasol amarillo",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Presentación pendiente. [Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-046",
+  "familia": "Lirios",
+  "nombre": "Lirio blanco",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Presentación pendiente. [Mencionada en el catálogo] | Proveedor indicado para lirios: Luz Quito (⚠ verificar nombre)."
+ },
+ {
+  "codigo": "FLO-047",
+  "familia": "Lirios",
+  "nombre": "Lirio rosado",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "[Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-048",
+  "familia": "Lirios",
+  "nombre": "Lirio amarillo",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-049",
+  "familia": "Lirios",
+  "nombre": "Lirio naranja",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-070",
+  "familia": "Lirios",
+  "nombre": "Lirio Faicer",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "⚠ Nombre por verificar (Faicer)."
+ },
+ {
+  "codigo": "FLO-071",
+  "familia": "Lirios",
+  "nombre": "Lirio Sorbone",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "⚠ Nombre por verificar (Sorbone)."
+ },
+ {
+  "codigo": "FLO-072",
+  "familia": "Lirios",
+  "nombre": "Lirio amarillo oriental",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Posible mismo producto que «Lirio amarillo» (FLO-048): confirmar si es el tipo oriental."
+ },
+ {
+  "codigo": "FLO-073",
+  "familia": "Lirios",
+  "nombre": "Lirio naranja oriental",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Posible mismo producto que «Lirio naranja» (FLO-049): confirmar si es el tipo oriental."
+ },
+ {
+  "codigo": "FLO-050",
+  "familia": "Margaritas",
+  "nombre": "Margarita blanca",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Gloria Tocas",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Presentación pendiente. [Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-051",
+  "familia": "Margaritas",
+  "nombre": "Margarita amarilla",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Gloria Tocas",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-052",
+  "familia": "Margaritas",
+  "nombre": "Margarita lila",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Gloria Tocas",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-074",
+  "familia": "Margaritas",
+  "nombre": "Margarita mini girasol",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Gloria Tocas",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-075",
+  "familia": "Margaritas",
+  "nombre": "Margarita señorita",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Gloria Tocas",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-076",
+  "familia": "Margaritas",
+  "nombre": "Margarita botón verde",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Gloria Tocas",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-077",
+  "familia": "Margaritas",
+  "nombre": "Margarita pompo blanco",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Gloria Tocas",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "La lista dice «pompo blanco y amarillo»: el amarillo ya existe como «Margarita amarilla»; confirmar si hay también pompo amarillo."
+ },
+ {
+  "codigo": "FLO-078",
+  "familia": "Margaritas",
+  "nombre": "Margarita Gloria Tocas",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Gloria Tocas",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "⚠ Nombre por verificar (Gloria Tocas)."
+ },
+ {
+  "codigo": "FLO-053",
+  "familia": "Hortensias",
+  "nombre": "Hortensia blanca",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Presentación pendiente."
+ },
+ {
+  "codigo": "FLO-054",
+  "familia": "Hortensias",
+  "nombre": "Hortensia azul",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-055",
+  "familia": "Hortensias",
+  "nombre": "Hortensia rosada",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-056",
+  "familia": "Hortensias",
+  "nombre": "Hortensia lila",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Según la lista del usuario, esta hortensia lila es teñida."
+ },
+ {
+  "codigo": "FLO-057",
+  "familia": "Hortensias",
+  "nombre": "Hortensia verde",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-058",
+  "familia": "Lisianthus",
+  "nombre": "Lisianthus blanco",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Presentación pendiente."
+ },
+ {
+  "codigo": "FLO-059",
+  "familia": "Lisianthus",
+  "nombre": "Lisianthus lila",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-060",
+  "familia": "Lisianthus",
+  "nombre": "Lisianthus rosado",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-061",
+  "familia": "Lisianthus",
+  "nombre": "Lisianthus morado",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-079",
+  "familia": "Lisianthus",
+  "nombre": "Lisianthus verde",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "La lista lo escribe «Verde lisianthus»."
+ },
+ {
+  "codigo": "FLO-080",
+  "familia": "Clavelón",
+  "nombre": "Clavelón rosado",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Se registra como flor distinta del clavel."
+ },
+ {
+  "codigo": "FLO-081",
+  "familia": "Clavelón",
+  "nombre": "Clavelón verde",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-082",
+  "familia": "Clavelón",
+  "nombre": "Clavelón naranja",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-083",
+  "familia": "Clavelón",
+  "nombre": "Clavelón nude",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-084",
+  "familia": "Clavelón",
+  "nombre": "Clavelón amarillo maíz",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-085",
+  "familia": "Anturios",
+  "nombre": "Anturio rojo",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-086",
+  "familia": "Anturios",
+  "nombre": "Anturio lila",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-087",
+  "familia": "Anturios",
+  "nombre": "Anturio blanco",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-088",
+  "familia": "Orquídeas",
+  "nombre": "Orquídea morada",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Se mencionan como varas de orquídeas."
+ },
+ {
+  "codigo": "FLO-089",
+  "familia": "Orquídeas",
+  "nombre": "Orquídea roja",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-090",
+  "familia": "Orquídeas",
+  "nombre": "Orquídea rosada",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-091",
+  "familia": "Verónicas",
+  "nombre": "Verónica morada",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-092",
+  "familia": "Verónicas",
+  "nombre": "Verónica rosada",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-093",
+  "familia": "Verónicas",
+  "nombre": "Verónica blanca",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-094",
+  "familia": "Dogo (boca de dragón)",
+  "nombre": "Dogo rosado",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Dogo = boca de dragón (según la lista)."
+ },
+ {
+  "codigo": "FLO-095",
+  "familia": "Dogo (boca de dragón)",
+  "nombre": "Dogo blanco",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-096",
+  "familia": "Alelí",
+  "nombre": "Alelí",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Color/variedades no indicados."
+ },
+ {
+  "codigo": "FLO-097",
+  "familia": "Rosas inglesas",
+  "nombre": "Rosa inglesa rosada",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Se registra separada de «Rosas»."
+ },
+ {
+  "codigo": "FLO-098",
+  "familia": "Rosas inglesas",
+  "nombre": "Rosa inglesa roja",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-099",
+  "familia": "Rosas inglesas",
+  "nombre": "Rosa inglesa blanca",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-100",
+  "familia": "Peonías",
+  "nombre": "Peonía rosada",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-101",
+  "familia": "Rosas de jardín",
+  "nombre": "Rosa de jardín rosada",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Otros colores disponibles: por especificar."
+ },
+ {
+  "codigo": "FLO-102",
+  "familia": "Rosas de jardín",
+  "nombre": "Rosa de jardín blanca",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-103",
+  "familia": "Achilea",
+  "nombre": "Achilea rosada",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-104",
+  "familia": "Ranúnculos",
+  "nombre": "Ranúnculo",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Color/variedades no indicados."
+ },
+ {
+  "codigo": "FLO-105",
+  "familia": "Delfino",
+  "nombre": "Delfino",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Color/variedades no indicados."
+ },
+ {
+  "codigo": "FLO-106",
+  "familia": "Craspedia",
+  "nombre": "Craspedia",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Color/variedades no indicados."
+ },
+ {
+  "codigo": "FLO-107",
+  "familia": "Moluchela",
+  "nombre": "Moluchela",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "⚠ Nombre por verificar (Moluchela)."
+ },
+ {
+  "codigo": "FLO-108",
+  "familia": "Lipedion / Lipedium",
+  "nombre": "Lipedion / Lipedium",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "⚠ Nombre por verificar: «Lipedion» y «Lipedium» se tratan como el mismo producto hasta confirmar. No se indicó si es flor o acompañamiento."
+ },
+ {
+  "codigo": "FLO-062",
+  "familia": "Follajes y rellenos",
+  "nombre": "Statice lila",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Statice y follaje aparecen en las descripciones del catálogo. Presentación pendiente. [Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-063",
+  "familia": "Follajes y rellenos",
+  "nombre": "Statice morado",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "[Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-064",
+  "familia": "Follajes y rellenos",
+  "nombre": "Gypsophila blanca",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": null
+ },
+ {
+  "codigo": "FLO-065",
+  "familia": "Follajes y rellenos",
+  "nombre": "Follaje verde (variedad por definir)",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "[Mencionada en el catálogo]"
+ },
+ {
+  "codigo": "FLO-109",
+  "familia": "Follajes y rellenos",
+  "nombre": "Statice crema",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "[Acompañamiento] En ocasiones el statice viene mezclado."
+ },
+ {
+  "codigo": "FLO-110",
+  "familia": "Follajes y rellenos",
+  "nombre": "Statice blanco",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "[Acompañamiento]"
+ },
+ {
+  "codigo": "FLO-111",
+  "familia": "Follajes y rellenos",
+  "nombre": "Ruscus / Rusco",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "[Acompañamiento] Para tulipanes. «Ruscus» y «Rusco» se tratan como el mismo producto."
+ },
+ {
+  "codigo": "FLO-112",
+  "familia": "Follajes y rellenos",
+  "nombre": "Miler",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "[Acompañamiento] ⚠ Nombre por verificar (Miler)."
+ },
+ {
+  "codigo": "FLO-113",
+  "familia": "Follajes y rellenos",
+  "nombre": "Solidago",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "[Acompañamiento]"
+ },
+ {
+  "codigo": "FLO-114",
+  "familia": "Follajes y rellenos",
+  "nombre": "Papelillo / Zinnias",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "[Acompañamiento] «Papelillo» y «zinnias» se tratan como el mismo producto."
+ },
+ {
+  "codigo": "FLO-115",
+  "familia": "Follajes y rellenos",
+  "nombre": "Corver dólar",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "[Acompañamiento] ⚠ Nombre por verificar (Corver dólar)."
+ },
+ {
+  "codigo": "INS-001",
+  "familia": "Papeles",
+  "nombre": "Papel coreano",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo indicado por el usuario; presentación real de compra por confirmar."
+ },
+ {
+  "codigo": "INS-002",
+  "familia": "Papeles",
+  "nombre": "Papel kraft",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo indicado por el usuario; presentación real de compra por confirmar."
+ },
+ {
+  "codigo": "INS-003",
+  "familia": "Papeles",
+  "nombre": "Papel seda",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo indicado por el usuario; presentación real de compra por confirmar."
+ },
+ {
+  "codigo": "INS-004",
+  "familia": "Papeles",
+  "nombre": "Papel celofán",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo indicado por el usuario; presentación real de compra por confirmar."
+ },
+ {
+  "codigo": "INS-005",
+  "familia": "Cintas y moños",
+  "nombre": "Cinta",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-006",
+  "familia": "Cintas y moños",
+  "nombre": "Moño",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-007",
+  "familia": "Bases y espumas",
+  "nombre": "Espuma floral",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-008",
+  "familia": "Bases y espumas",
+  "nombre": "Oasis",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-009",
+  "familia": "Bases y espumas",
+  "nombre": "Alambre",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-010",
+  "familia": "Bases y espumas",
+  "nombre": "Base",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-011",
+  "familia": "Envoltorios",
+  "nombre": "Envoltorio / forrado premium",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-012",
+  "familia": "Envoltorios",
+  "nombre": "Bolsa premium MORUEGAL",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-013",
+  "familia": "Envoltorios",
+  "nombre": "Caja / box",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-014",
+  "familia": "Envoltorios",
+  "nombre": "Cesta",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-015",
+  "familia": "Peluches",
+  "nombre": "Osito de peluche",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-016",
+  "familia": "Peluches",
+  "nombre": "Peluche de policía 12 × 20 cm",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-017",
+  "familia": "Peluches",
+  "nombre": "Peluche de policía 20 cm",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-018",
+  "familia": "Peluches",
+  "nombre": "Peluche de patito",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-019",
+  "familia": "Chocolates",
+  "nombre": "Chocolate Vizzio caja 69 g",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-020",
+  "familia": "Chocolates",
+  "nombre": "Ferrero Rocher caja de 4 unidades",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-021",
+  "familia": "Chocolates",
+  "nombre": "Chocolate Sublime",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-022",
+  "familia": "Chocolates",
+  "nombre": "Chocolate Princesa",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-023",
+  "familia": "Globos",
+  "nombre": "Globo metálico \"Te amo\"",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-024",
+  "familia": "Globos",
+  "nombre": "Globo grande corazón",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-025",
+  "familia": "Globos",
+  "nombre": "Mini globo corazón",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-026",
+  "familia": "Globos",
+  "nombre": "Globo burbuja temático",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-027",
+  "familia": "Tarjetas",
+  "nombre": "Tarjeta de dedicatoria",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-028",
+  "familia": "Complementos",
+  "nombre": "Collar de corazón en caja",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-029",
+  "familia": "Complementos",
+  "nombre": "Collar Ternura (acero inoxidable)",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-030",
+  "familia": "Complementos",
+  "nombre": "Pringles 37 g",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-031",
+  "familia": "Complementos",
+  "nombre": "Coronita Extra 210 ml",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-032",
+  "familia": "Complementos",
+  "nombre": "Flores artificiales decorativas",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-033",
+  "familia": "Complementos",
+  "nombre": "Birrete decorativo",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-034",
+  "familia": "Complementos",
+  "nombre": "Perlitas decorativas",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-035",
+  "familia": "Complementos",
+  "nombre": "Mariposas decorativas doradas",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ },
+ {
+  "codigo": "INS-036",
+  "familia": "Complementos",
+  "nombre": "Letra inicial personalizada",
+  "unidadCompra": "Pendiente",
+  "cantidadPorPaquete": null,
+  "proveedor": "Pendiente",
+  "estado": "Pendiente de confirmar con floristas",
+  "observaciones": "Insumo mencionado en el catálogo; presentación de compra por confirmar."
+ }
+]

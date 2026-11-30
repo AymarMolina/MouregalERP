@@ -36,6 +36,13 @@ cd apps/web && npx ng build      # verifica plantillas y tipos de la web
   - El catálogo real de WhatsApp (118 ramos) se importa con `pnpm --filter api catalogo:importar [--dry-run]`. Lee `src/db/catalogo-whatsapp.json`, que sale de `INFODEMOURGAL/Mouregal_productos.xlsx` (fuera de git).
     - Crea cada ramo con talla M, su precio y la foto `/productos/catalogo/<sku>.webp`, **sin receta**. Mientras no tenga receta, no se puede vender.
     - Es idempotente y no duplica nombres que ya existen.
+  - El catálogo maestro (`INFODEMOURGAL/MORUEGAL_CATALOGOS.xlsx`, fuera de git) se carga con `pnpm --filter api maestros:importar [--dry-run]`.
+    - Lee `src/db/maestro-insumos.json` (147 flores e insumos con nombre) y `src/db/catalogo-excel.json` (31 productos que no estaban). Es idempotente.
+    - Los insumos llevan su código del Excel (FLO-xxx, INS-xxx), stock 0 y costo 0, porque el Excel aún no tiene precios de compra.
+    - Si ya existe un insumo con el mismo nombre, no se crea: así pasó con 9 que coinciden con los de prueba (Rosa roja → ROS-ROJ…).
+    - Se dejaron fuera las 4 bromelias sin nombre, las 4 flores "por clasificar", las 6 portadas de colección y 7 repetidos con otro nombre.
+    - Box Amor de Mamá tiene precio por cantidad (S/ 34.90 desde 3 unidades, S/ 27.90 desde 6). Va en la descripción, porque el ERP no maneja escalas.
+    - Rama de desarrollo de Neon (2026-11-30): 155 insumos y 155 productos. Los ramos importados no tienen receta.
 - La lista de dependencias con scripts de instalación permitidos (`onlyBuiltDependencies`) está en `pnpm-workspace.yaml`. pnpm 10 ya no la lee desde `package.json`.
 
 Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery@mouregal.pe`, contraseña `dev12345`.
