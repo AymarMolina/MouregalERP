@@ -79,7 +79,12 @@ export function htmlComanda(p: PedidoDetalle): string {
     : `<div class="fila"><b>Para:</b> ${esc(p.nombreReceptor)}${p.telefonoReceptor ? ` · ${esc(p.telefonoReceptor)}` : ""}</div>` +
       `<div class="fila">${p.distrito ? `<b>${esc(p.distrito)}</b> · ` : ""}${esc(p.direccion)}</div>` +
       (p.referencia ? `<div class="fila ref">Ref.: ${esc(p.referencia)}</div>` : "") +
-      (p.cliente ? `<div class="fila"><b>Cliente:</b> ${esc(p.cliente)}${p.telefonoCliente ? ` · ${esc(p.telefonoCliente)}` : ""}</div>` : "");
+      // Anónimo: la comanda va pegada al ramo; quien lo recibe no debe ver al cliente.
+      (p.cliente && !p.anonimo ? `<div class="fila"><b>Cliente:</b> ${esc(p.cliente)}${p.telefonoCliente ? ` · ${esc(p.telefonoCliente)}` : ""}</div>` : "");
+
+  const anonimo = p.anonimo
+    ? `<div class="anon">ENVÍO ANÓNIMO<div class="anon-sub">No decir quién lo envía · tarjeta sin firma</div></div>`
+    : "";
 
   const pago = d.pagado
     ? `<div class="pago ok">PAGADO ${soles(d.total)}</div>`
@@ -110,6 +115,8 @@ body{width:80mm;padding:4mm 4mm 6mm;font:13px/1.3 Arial,Helvetica,sans-serif;col
 .pago.ok{border:2px solid #000}
 .pago.debe{background:#000;color:#fff}
 .dedi{font-size:13px;font-style:italic;margin-top:1mm}
+.anon{background:#000;color:#fff;text-align:center;font-size:17px;font-weight:800;padding:1.5mm;margin-top:1.5mm;letter-spacing:.04em}
+.anon-sub{font-size:11px;font-weight:600;letter-spacing:0}
 .pie{margin-top:3mm;text-align:center;font-size:10px}
 </style></head><body>
 <div class="marca">MOUREGAL</div>
@@ -117,6 +124,7 @@ body{width:80mm;padding:4mm 4mm 6mm;font:13px/1.3 Arial,Helvetica,sans-serif;col
 <div class="etq centro">Entrega</div>
 <div class="entrega">${d.dia} · ${d.horaEntrega}</div>
 ${cuandoSale}
+${anonimo}
 <div class="sep"></div>
 ${items}${resumen}
 <div class="sep"></div>

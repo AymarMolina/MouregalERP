@@ -71,6 +71,13 @@
       "when": 1796070762614,
       "tag": "0009_pedido_comanda_impresa",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796074023313,
+      "tag": "0010_pedido_anonimo",
+      "breakpoints": true
     }
   ]
 }

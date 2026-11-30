@@ -10,6 +10,9 @@
         <div class="flex items-center gap-3" data-tour="detalle-estado">
           <h1 class="page-title">Pedido {{ p.codigo }}</h1>
           <span [class]="'badge text-sm ' + claseEstado[p.estado]">{{ etiquetaEstado[p.estado] }}</span>
+          @if (p.anonimo) {
+            <span class="badge text-sm bg-text text-white" title="Quien recibe no debe saber quién lo envía">Envío anónimo</span>
+          }
         </div>
         <p class="panel-subtitle">
           {{ p.tipoEntrega === "recojo" ? "Recoge en tienda" : "Entrega" }} {{ fecha(p.fechaEntrega) }} · {{ hora(p.horaEntrega) }} · {{ canales[p.canal] }}
@@ -20,11 +23,14 @@
           <button
             type="button"
             class="btn-secondary"
-            (click)="comanda.imprimir(p)"
-            [title]="p.comandaImpresaAt ? 'La comanda ya se imprimió una vez. Vuelve a imprimirla.' : 'Imprime el papel que va pegado al ramo'"
+            (click)="verComanda.set(true)"
+            [title]="p.comandaImpresaAt ? 'Ya se imprimió una vez. Ábrela para verla o reimprimirla.' : 'El papel que va pegado al ramo: míralo e imprímelo'"
           >
-            <app-icon name="imprimir" [size]="16" /> {{ p.comandaImpresaAt ? "Reimprimir comanda" : "Imprimir comanda" }}
+            <app-icon name="imprimir" [size]="16" /> Ver comanda
           </button>
+          @if (verComanda()) {
+            <app-vista-comanda [pedido]="p" (cerrar)="verComanda.set(false)" />
+          }
         }
         @if (puedeVerPagos() && saldo() > 0 && p.estado !== "cancelado") {
           <a routerLink="/pagos" class="btn-secondary">Ir a pagos</a>

@@ -47,6 +47,8 @@ export interface PedidoDelivery {
   ubicacionLng: number | null;
   nombreReceptor: string;
   telefonoReceptor: string;
+  /** Envío anónimo: al entregar no se dice quién lo envía. */
+  anonimo: boolean;
   clienteNombre: string;
   clienteTelefono: string | null;
   vehiculo: Vehiculo;

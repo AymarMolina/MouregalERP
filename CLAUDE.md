@@ -75,6 +75,7 @@ Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery@mouregal.pe`, 
 - `0001_insumo_caja_token_version` — agrega `insumos.es_caja` (reemplaza la detección por prefijo `CAJ`; la migración marca las cajas existentes con un UPDATE) y `usuarios.token_version` (revocación de sesiones al hacer logout). Solo agrega columnas.
 - `0008_caja_clientes_cobrador` (2026-11-26, diseño Mouregal) — agrega `cajas`, `caja_movimientos`, `cliente_fechas`, `pagos.registrado_por` y un índice único parcial (una caja abierta por usuario, escrito a mano al final del SQL). Solo agrega.
 - `0009_pedido_comanda_impresa` (2026-11-30) — agrega `pedidos.comanda_impresa_at`. Aplicada en la rama de desarrollo de Neon.
+- `0010_pedido_anonimo` (2026-11-30) — agrega `pedidos.anonimo` (boolean, por defecto false). Aplicada en la rama de desarrollo de Neon.
 - **Rama de desarrollo de Neon (estado al 2026-11-08):** tiene `0000` y `0001` aplicadas. Se vació (TRUNCATE de las tablas de la app, sin tocar `drizzle.__drizzle_migrations`) y se volvió a sembrar: 16 insumos que cuadran con su Kardex (solo apertura), 3 productos con receta S/M/L, 5 reglas, 3 extras, 8 distritos, 5 usuarios, **0 pedidos**. Antes tenía restos de una prueba vieja (consumos de un pedido borrado y un producto "Ramo de Prueba E2E"); ya no.
 
 ## Arquitectura y dónde vive cada regla
@@ -133,7 +134,8 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
 - **Exportar a Excel:** `.xlsx` real generado sin dependencias en `shared/tabla/excel.ts`. Cada `Tabla` con `csv` muestra el botón "Excel" junto a la paginación (exporta lo seleccionado o, si no hay selección, todo lo filtrado). Delivery, Producción y Compras sugeridas tienen su propio botón.
 - **Comanda impresa** (`core/comanda/`): ticket de 80 mm para pegar al ramo.
   - Muestra el código, el día y la hora de entrega, la hora de salida (entrega − `MINUTOS_ANTES_DE_SALIR` = 60) o "Recoge en tienda", los arreglos, el destino, el cliente, "PAGADO" o el saldo por cobrar, y la dedicatoria.
-  - El botón está en el detalle del pedido y en el panel de Producción (admin, vendedora y producción).
+  - El botón "Ver comanda" está en el detalle del pedido y en el panel de Producción (admin, vendedora y producción). Abre `app-vista-comanda` (`shared/comanda/`): el ticket real en un iframe y el botón Imprimir.
+  - **Envío anónimo** (`pedidos.anonimo`, casilla en Nuevo pedido, solo delivery). La comanda lleva una franja negra "ENVÍO ANÓNIMO" y **no muestra al cliente**, porque va pegada al ramo. Detalle, Producción y Delivery muestran la marca "Anónimo".
   - "Imprimir comandas nuevas" en Producción es un ajuste por computadora (`localStorage`). Al hacer polling, imprime los pedidos pendientes o en armado creados después de encenderlo.
   - `POST /pedidos/:id/comanda-impresa` marca la comanda con `UPDATE … WHERE comanda_impresa_at IS NULL`. Así, con dos computadoras en automático, solo una la imprime.
   - Para imprimir sin el cuadro de diálogo, Chrome se abre con `--kiosk-printing` y la térmica como impresora predeterminada.

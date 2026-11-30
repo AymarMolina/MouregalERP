@@ -13,17 +13,20 @@ import { PedidosService } from "../../core/pedidos/pedidos.service";
 import type { HistorialEstado, PedidoDetalle } from "../../core/pedidos/pedidos.types";
 import { ComandaService } from "../../core/comanda/comanda.service";
 import { IconComponent } from "../../shared/icon/icon.component";
+import { VistaComandaComponent } from "../../shared/comanda/vista-comanda.component";
 import { CLASE_ESTADO_PAGO, CLASE_ESTADO_PEDIDO, ETIQUETA_CANAL, ETIQUETA_ESTADO_PEDIDO, fecha, hora, soles } from "../../core/util/formato";
 
 @Component({
   selector: "app-pedido-detalle",
-  imports: [DatePipe, RouterLink, MapaComponent, CobroComponent, IconComponent],
+  imports: [DatePipe, RouterLink, MapaComponent, CobroComponent, IconComponent, VistaComandaComponent],
   templateUrl: "./pedido-detalle.component.html",
 })
 export class PedidoDetalleComponent implements OnInit {
   private readonly dialogo = inject(DialogoService);
   private readonly pedidosService = inject(PedidosService);
   readonly comanda = inject(ComandaService);
+  /** Vista previa de la comanda (con su botón de imprimir). */
+  readonly verComanda = signal(false);
   private readonly pagosApi = inject(PagosApi);
   private readonly auth = inject(AuthService);
 
