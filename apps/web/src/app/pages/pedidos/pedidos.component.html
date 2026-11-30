@@ -89,7 +89,7 @@
           @for (p of tabla.filas(); track p.id) {
             <tr [class.fila-sel]="tabla.marcado(p)">
               <td class="col-check"><app-check-fila [tabla]="tabla" [fila]="p" [etiqueta]="'Seleccionar pedido ' + p.codigo" /></td>
-              <td><a [routerLink]="['/pedidos', p.id]" class="font-bold text-text hover:underline">{{ p.codigo }}</a></td>
+              <td><a [routerLink]="['/pedidos', p.id]" class="whitespace-nowrap font-bold text-text hover:underline">{{ p.codigo }}</a></td>
               <td>
                 <div>{{ p.cliente || "Cliente de mostrador" }}</div>
                 @if (p.telefonoCliente) {

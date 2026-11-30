@@ -75,8 +75,8 @@
           </div>
           <div class="flex min-w-0 flex-[1_1_280px] flex-col gap-2 rounded-[14px] border border-brand-line p-[18px]">
             <h3 class="text-[16px] font-bold">Direcciones frecuentes</h3>
-            @for (d of f.direcciones; track d.direccion) {
-              <div class="border-t border-brand-divisor pt-2 text-[14px] leading-snug">{{ d.direccion }}@if (d.distrito) {, {{ d.distrito }}} <span class="text-muted">({{ d.veces }} {{ d.veces === 1 ? "vez" : "veces" }})</span></div>
+            @for (d of f.direcciones; track $index) {
+              <div class="border-t border-brand-divisor pt-2 text-[14px] leading-snug">{{ d.direccion }}@if (d.distrito && !d.direccion.toLowerCase().includes(d.distrito.toLowerCase())) {, {{ d.distrito }}}<span class="text-muted">&nbsp;({{ d.veces }} {{ d.veces === 1 ? "vez" : "veces" }})</span></div>
             } @empty {
               <p class="text-[14px] text-muted">Siempre recoge en tienda.</p>
             }

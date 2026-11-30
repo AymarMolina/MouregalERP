@@ -17,7 +17,7 @@ import type {
   OrdenCompraResumen,
   Proveedor,
 } from "../../core/operacion/operacion.types";
-import { CLASE_ESTADO_OC, cantidad, soles } from "../../core/util/formato";
+import { CLASE_ESTADO_OC, cantidad, fecha, soles } from "../../core/util/formato";
 
 type Pestana = "sugeridas" | "ordenes" | "proveedores";
 
@@ -63,6 +63,7 @@ export class ComprasComponent implements OnInit {
 
   readonly soles = soles;
   readonly cantidad = cantidad;
+  readonly fecha = fecha;
   readonly claseOc = CLASE_ESTADO_OC;
   readonly etiquetaOc = ETIQUETA_OC;
   readonly estadosOc = Object.keys(ETIQUETA_OC) as EstadoOc[];

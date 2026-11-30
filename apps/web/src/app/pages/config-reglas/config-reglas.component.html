@@ -13,8 +13,8 @@
     <form [formGroup]="form" data-tour="reglas-form" (ngSubmit)="crear()" class="card mb-6 grid grid-cols-4 gap-4 items-end">
       <div>
         <label class="field-label">Tipo</label>
-        <select formControlName="tipo" class="input">
-          @for (t of tipos; track t) { <option [value]="t">{{ t }}</option> }
+        <select formControlName="tipo" class="input" (change)="form.patchValue({ insumoOrigenId: '', insumoDestinoId: '' })">
+          @for (t of tipos; track t) { <option [value]="t">{{ etiquetas[t] }}</option> }
         </select>
       </div>
       <div>
@@ -28,14 +28,14 @@
         <label class="field-label">Insumo origen</label>
         <select formControlName="insumoOrigenId" class="input">
           <option value="">—</option>
-          @for (i of insumos(); track i.id) { <option [value]="i.id">{{ i.nombre }}</option> }
+          @for (i of insumosPara(form.value.tipo); track i.id) { <option [value]="i.id">{{ i.nombre }}</option> }
         </select>
       </div>
       <div>
         <label class="field-label">Insumo destino</label>
         <select formControlName="insumoDestinoId" class="input">
           <option value="">—</option>
-          @for (i of insumos(); track i.id) { <option [value]="i.id">{{ i.nombre }}</option> }
+          @for (i of insumosPara(form.value.tipo); track i.id) { <option [value]="i.id">{{ i.nombre }}</option> }
         </select>
       </div>
       <div class="col-span-2">
@@ -45,7 +45,7 @@
       <div>
         <label class="field-label">Modo de ajuste</label>
         <select formControlName="ajusteModo" class="input">
-          @for (m of ajusteModos; track m) { <option [value]="m">{{ m }}</option> }
+          @for (m of ajusteModos; track m) { <option [value]="m">{{ etiquetas[m] }}</option> }
         </select>
       </div>
       <div>
@@ -55,7 +55,7 @@
       <div class="col-span-3">
         <label class="field-label">Estado</label>
         <select formControlName="estado" class="input w-48">
-          @for (e of estados; track e) { <option [value]="e">{{ e }}</option> }
+          @for (e of estados; track e) { <option [value]="e">{{ etiquetas[e] }}</option> }
         </select>
       </div>
       <div>

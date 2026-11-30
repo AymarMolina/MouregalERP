@@ -11,7 +11,7 @@ import { PagosApi } from "../../core/operacion/operacion.service";
 import type { Pago } from "../../core/operacion/operacion.types";
 import { PedidosService } from "../../core/pedidos/pedidos.service";
 import type { HistorialEstado, PedidoDetalle } from "../../core/pedidos/pedidos.types";
-import { CLASE_ESTADO_PAGO, CLASE_ESTADO_PEDIDO, ETIQUETA_ESTADO_PEDIDO, hora, soles } from "../../core/util/formato";
+import { CLASE_ESTADO_PAGO, CLASE_ESTADO_PEDIDO, ETIQUETA_CANAL, ETIQUETA_ESTADO_PEDIDO, fecha, hora, soles } from "../../core/util/formato";
 
 @Component({
   selector: "app-pedido-detalle",
@@ -28,6 +28,8 @@ export class PedidoDetalleComponent implements OnInit {
 
   readonly soles = soles;
   readonly hora = hora;
+  readonly fecha = fecha;
+  readonly canales = ETIQUETA_CANAL;
   readonly claseEstado = CLASE_ESTADO_PEDIDO;
   readonly etiquetaEstado = ETIQUETA_ESTADO_PEDIDO;
   readonly clasePago = CLASE_ESTADO_PAGO;

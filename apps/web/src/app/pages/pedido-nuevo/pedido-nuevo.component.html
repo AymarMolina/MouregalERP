@@ -177,7 +177,10 @@
           </section>
           }
 
-          <div class="flex justify-end">
+          <div class="flex items-center justify-end gap-3">
+            @if (!pasoListo(1)) {
+              <span class="text-[13px] text-muted">Elige el distrito para seguir.</span>
+            }
             <button
               type="button"
               class="btn-primary px-6 py-3 text-[15px]"
@@ -309,6 +312,9 @@
             >
               Atrás
             </button>
+            @if (!carrito().length) {
+              <span class="ml-auto self-center text-[13px] text-muted">Agrega al menos un arreglo para seguir.</span>
+            }
             <button
               type="button"
               class="btn-primary px-6 py-3 text-[15px]"
@@ -431,6 +437,8 @@
                         type="button"
                         class="chip tabular"
                         [class.chip-sel]="form.value.horaEntrega === h && !esAhora()"
+                        [disabled]="horaRapidaPasada(h)"
+                        [title]="horaRapidaPasada(h) ? 'Esa hora ya pasó' : ''"
                         (click)="elegirHora(h)"
                       >
                         {{ h }}
@@ -441,9 +449,12 @@
                       formControlName="horaEntrega"
                       class="input w-auto py-2.5"
                       aria-label="Hora de entrega"
-                      [class.border-red-300]="invalido('horaEntrega')"
+                      [class.border-red-300]="invalido('horaEntrega') || horaYaPaso()"
                     />
                   </div>
+                  @if (horaYaPaso()) {
+                    <p class="mt-1.5 text-[13px] text-error" role="alert">Esa hora ya pasó. Elige una hora posterior.</p>
+                  }
                 </div>
               </div>
             </section>

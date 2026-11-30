@@ -472,6 +472,10 @@ export class PedidoNuevoComponent implements OnInit {
       if (this.form.controls.motivoDescuento.invalid) this.mostrarDescuento.set(true);
       return;
     }
+    if (this.horaYaPaso()) {
+      this.avisosFlotantes.error("Esa hora ya pasó", "Elige una hora de entrega posterior a la actual.");
+      return;
+    }
     if (this.errorDescuento()) {
       this.mostrarDescuento.set(true);
       this.avisosFlotantes.error("Revisa el descuento", this.errorDescuento()!);
@@ -593,14 +597,25 @@ export class PedidoNuevoComponent implements OnInit {
     this.form.updateValueAndValidity();
   }
 
+  /** Hora actual en Lima, "HH:MM". */
+  private horaActual(): string {
+    return new Date().toLocaleTimeString("en-GB", { timeZone: "America/Lima", hour: "2-digit", minute: "2-digit" });
+  }
+
+  /** Un atajo de hora que ya pasó hoy no se ofrece. */
+  horaRapidaPasada(h: string): boolean {
+    return this.form.value.fechaEntrega === hoyLima() && h < this.horaActual();
+  }
+
+  /** Entrega para hoy a una hora que ya pasó ("Se lo lleva ahora" no cuenta: es este minuto). */
+  horaYaPaso(): boolean {
+    const { fechaEntrega, horaEntrega } = this.form.value;
+    return !this.esAhora() && !!horaEntrega && fechaEntrega === hoyLima() && horaEntrega.slice(0, 5) < this.horaActual();
+  }
+
   /** "Se lo lleva": hoy, a esta hora. */
   ahora(): void {
-    const hora = new Date().toLocaleTimeString("en-GB", {
-      timeZone: "America/Lima",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-    this.form.patchValue({ fechaEntrega: hoyLima(), horaEntrega: hora });
+    this.form.patchValue({ fechaEntrega: hoyLima(), horaEntrega: this.horaActual() });
     this.esAhora.set(true);
   }
 

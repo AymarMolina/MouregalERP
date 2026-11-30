@@ -15,6 +15,7 @@ import {
   CLASE_ESTADO_PAGO,
   CLASE_ESTADO_PEDIDO,
   ETIQUETA_ESTADO_PEDIDO,
+  fecha,
   hora,
   soles,
 } from "../../core/util/formato";
@@ -33,6 +34,7 @@ export class PagosComponent implements OnInit {
 
   readonly soles = soles;
   readonly hora = hora;
+  readonly fechaTxt = fecha;
   readonly claseEstado = CLASE_ESTADO_PEDIDO;
   readonly etiquetaEstado = ETIQUETA_ESTADO_PEDIDO;
   readonly clasePago = CLASE_ESTADO_PAGO;

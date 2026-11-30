@@ -28,6 +28,22 @@ export class ConfigReglasComponent implements OnInit {
   readonly tipos: TipoCambio[] = [...TIPO_CAMBIO];
   readonly ajusteModos: AjusteModo[] = [...AJUSTE_MODO];
   readonly estados: EstadoRegla[] = [...ESTADO_REGLA];
+  readonly etiquetas: Record<string, string> = {
+    flor: "Flor", papel: "Papel", color: "Color", tamano: "Tamaño", extra: "Extra", otro: "Otro",
+    fijo: "Monto fijo", por_unidad: "Por unidad",
+    aprobado: "Aprobado (se aplica solo)", consultar: "Consultar a Producción",
+  };
+
+  /**
+   * El precio busca la regla por tipo: una regla "papel" con flores nunca se
+   * aplicaría. Por eso cada tipo solo ofrece sus insumos.
+   */
+  insumosPara(tipo: TipoCambio | undefined): Insumo[] {
+    const todos = this.insumos();
+    if (tipo === "flor" || tipo === "color") return todos.filter((i) => i.esFlor || i.categoria === "flor");
+    if (tipo === "papel") return todos.filter((i) => i.categoria === "papel");
+    return todos;
+  }
 
   readonly reglas = signal<ReglaCambio[]>([]);
   readonly productos = signal<Producto[]>([]);

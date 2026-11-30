@@ -4,7 +4,7 @@ import { AuthService } from "../../core/auth/auth.service";
 import { AvisosService } from "../../core/avisos/avisos.service";
 import { CajaService, type EstadoCaja } from "../../core/caja/caja.service";
 import { mensajeError } from "../../core/http/errores";
-import { soles } from "../../core/util/formato";
+import { hoyLima, soles } from "../../core/util/formato";
 
 const METODOS: { valor: string; etiqueta: string }[] = [
   { valor: "yape", etiqueta: "Yape" },
@@ -13,8 +13,15 @@ const METODOS: { valor: string; etiqueta: string }[] = [
   { valor: "transferencia", etiqueta: "Transferencia" },
 ];
 
-const horaDe = (iso: string) =>
-  new Date(iso).toLocaleTimeString("es-PE", { timeZone: "America/Lima", hour: "2-digit", minute: "2-digit", hour12: false });
+const diaLima = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Lima" });
+/** "22:08" si fue hoy; "27/11 · 22:08" si fue otro día (una caja puede quedar abierta de un día a otro). */
+const horaDe = (iso: string) => {
+  const h = new Date(iso).toLocaleTimeString("es-PE", { timeZone: "America/Lima", hour: "2-digit", minute: "2-digit", hour12: false });
+  const dia = diaLima(iso);
+  if (dia === hoyLima()) return h;
+  const [, m, d] = dia.split("-");
+  return `${d}/${m} · ${h}`;
+};
 
 /** Caja por vendedora (diseño Mouregal): abrir, registrar egresos y cerrar con el cuadre. */
 @Component({
@@ -44,6 +51,11 @@ export class CajaComponent implements OnInit {
 
   readonly nombre = computed(() => this.auth.user()?.nombre?.split(" ")[0] ?? "");
   readonly abierta = computed(() => this.estado()?.abierta ?? null);
+  /** La caja se abrió otro día y no se cerró: hay que avisarlo, o el cuadre mezcla días. */
+  readonly deOtroDia = computed(() => {
+    const a = this.abierta();
+    return !!a && diaLima(a.caja.abiertaAt) !== hoyLima();
+  });
   readonly diferencia = computed(() => {
     const a = this.abierta();
     const c = Number(this.contado());

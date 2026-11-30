@@ -5,14 +5,14 @@ import type { Canal, EstadoPedido } from "@erp/shared";
 import { mensajeError } from "../../core/http/errores";
 import { PedidosService, UsuariosService, type Usuario } from "../../core/pedidos/pedidos.service";
 import type { PedidoLista } from "../../core/pedidos/pedidos.types";
-import { CLASE_ESTADO_PEDIDO, ETIQUETA_ESTADO_PEDIDO, diasDesdeHoy, hora, hoyLima, soles } from "../../core/util/formato";
+import { CLASE_ESTADO_PEDIDO, ETIQUETA_ESTADO_PEDIDO, diasDesdeHoy, hora, hoyLima, soles, ETIQUETA_CANAL } from "../../core/util/formato";
 import { IconComponent } from "../../shared/icon/icon.component";
 import { RowMenuComponent } from "../../shared/tabla/row-menu.component";
 import { Tabla } from "../../shared/tabla/tabla";
 import { TABLA_CONTROLES } from "../../shared/tabla/tabla-controles.component";
 
 const ESTADOS: EstadoPedido[] = ["pendiente", "en_armado", "listo", "en_camino", "entregado", "cancelado"];
-const CANALES: Record<Canal, string> = { vendedora: "En tienda", whatsapp: "WhatsApp", shopify: "Web (Shopify)" };
+const CANALES = ETIQUETA_CANAL;
 type Rango = "hoy-manana" | "hoy" | "ayer" | "7" | "mes" | "todo";
 const RANGOS: { valor: Rango; etiqueta: string }[] = [
   { valor: "hoy-manana", etiqueta: "Hoy y mañana" },

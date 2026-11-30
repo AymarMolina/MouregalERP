@@ -30,9 +30,10 @@ export class InventarioComponent implements OnInit {
   readonly unidades: UnidadBase[] = [...UNIDAD_BASE];
   readonly cantidad = cantidad;
   readonly soles = soles;
-  /** Costo unitario: 2 a 4 decimales (los insumos por gramo cuestan céntimos). */
+  /** Costo unitario: 4 decimales solo bajo S/ 1 (los insumos por gramo cuestan céntimos); si no, 2. */
   costo(valor: string | number): string {
-    return `S/ ${Number(valor).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+    const n = Number(valor);
+    return `S/\u00a0${n.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(n) < 1 ? 4 : 2 })}`;
   }
 
   readonly insumos = signal<Insumo[]>([]);

@@ -204,6 +204,8 @@ export interface DashboardHoy {
   pedidosPorHora: { hora: number; pedidos: number }[];
   pedidos: PedidoDelDia[];
   consultasAbiertas: { id: string; pedidoId: string; numero: number; codigo: string; descripcion: string; createdAt: string }[];
+  /** Pedidos de días anteriores que aún no se entregan. */
+  pendientesAnteriores?: { id: string; codigo: string; estado: EstadoPedido; fechaEntrega: string; horaEntrega: string }[];
   stockBajo: StockBajoItem[];
 }
 

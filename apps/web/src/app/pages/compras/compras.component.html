@@ -84,7 +84,7 @@
                 </td>
                 <td class="text-right text-muted">{{ cantidad(f.sugerida.stockMinimo) }}</td>
                 <td class="text-right">{{ cantidad(f.sugerida.reservado) }}</td>
-                <td class="text-right">{{ cantidad(f.sugerida.demanda) }}</td>
+                <td class="text-right">{{ cantidad(f.sugerida.demanda, 1) }}</td>
                 <td class="text-right text-muted">{{ cantidad(f.sugerida.pendienteEnOrdenes) }}</td>
                 <td class="text-right font-semibold">{{ cantidad(f.sugerida.aComprar) }}</td>
                 <td><input type="number" min="0" step="any" class="input px-2 py-1 text-right" [(ngModel)]="f.paquetes" (ngModelChange)="refrescarFilas()" [disabled]="!f.marcada" /></td>
@@ -168,7 +168,7 @@
                     <div class="text-text">{{ o.proveedor }}</div>
                     <div class="text-xs text-muted">{{ o.lineas }} línea(s)</div>
                   </td>
-                  <td class="whitespace-nowrap">{{ o.fecha }}</td>
+                  <td class="whitespace-nowrap">{{ fecha(o.fecha) }}</td>
                   <td><span [class]="'badge ' + claseOc[o.estado]">{{ etiquetaOc[o.estado] }}</span></td>
                   <td class="whitespace-nowrap text-right tabular-nums text-text">{{ soles(o.total) }}</td>
                   <td (click)="$event.stopPropagation()">
@@ -193,7 +193,7 @@
           <header class="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
             <div>
               <h2 class="panel-title">Orden #{{ o.numero }} · {{ o.proveedor }}</h2>
-              <p class="panel-subtitle">{{ o.fecha }} · total {{ soles(o.total) }}</p>
+              <p class="panel-subtitle">{{ fecha(o.fecha) }} · total {{ soles(o.total) }}</p>
             </div>
             <div class="flex items-center gap-2">
               <span [class]="'badge ' + claseOc[o.estado]">{{ etiquetaOc[o.estado] }}</span>

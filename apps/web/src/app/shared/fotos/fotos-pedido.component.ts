@@ -7,7 +7,8 @@ import { IconComponent } from "../icon/icon.component";
 
 interface FotoVista {
   id: string;
-  url: string;
+  /** null: el registro existe pero el archivo ya no está en el servidor. */
+  url: string | null;
 }
 
 /** Lado mayor de la foto comprimida y calidad JPEG: ~150–300 KB por foto. */
@@ -50,9 +51,15 @@ async function comprimir(archivo: File): Promise<Blob> {
       <div class="flex flex-wrap gap-2">
         @for (f of fotos(); track f.id) {
           <div class="relative">
-            <a [href]="f.url" target="_blank" rel="noopener" title="Ver foto en grande">
-              <img [src]="f.url" alt="Foto del arreglo" class="h-24 w-24 rounded-lg border border-brand-line/80 object-cover" />
-            </a>
+            @if (f.url) {
+              <a [href]="f.url" target="_blank" rel="noopener" title="Ver foto en grande">
+                <img [src]="f.url" alt="Foto del arreglo" class="h-24 w-24 rounded-lg border border-brand-line/80 object-cover" />
+              </a>
+            } @else {
+              <div class="flex h-24 w-24 items-center justify-center rounded-lg border border-dashed border-brand-input p-2 text-center text-[12px] leading-tight text-muted">
+                Foto no disponible{{ editable() ? ": quítala y súbela de nuevo" : "" }}
+              </div>
+            }
             @if (editable()) {
               <button
                 type="button"
@@ -115,15 +122,22 @@ export class FotosPedidoComponent implements OnDestroy {
   }
 
   private liberar(): void {
-    for (const f of this.fotos()) URL.revokeObjectURL(f.url);
+    for (const f of this.fotos()) if (f.url) URL.revokeObjectURL(f.url);
   }
 
   private async cargar(id: string): Promise<void> {
     this.error.set(null);
     try {
       const lista = await this.api.listarFotos(id);
+      // Una foto cuyo archivo se perdió no debe ocultar las demás.
       const vistas = await Promise.all(
-        lista.map(async (f) => ({ id: f.id, url: URL.createObjectURL(await this.api.fotoBlob(id, f.id)) })),
+        lista.map(async (f) => ({
+          id: f.id,
+          url: await this.api.fotoBlob(id, f.id).then(
+            (b) => URL.createObjectURL(b),
+            () => null,
+          ),
+        })),
       );
       this.liberar();
       this.fotos.set(vistas);

@@ -67,14 +67,14 @@
               <tr class="cursor-pointer" [class.fila-sel]="tabla.marcado(f)" [class.bg-brand-soft]="seleccionadoId() === f.id" (click)="seleccionar(f)">
                 <td class="col-check"><app-check-fila [tabla]="tabla" [fila]="f" [etiqueta]="'Seleccionar pedido ' + f.codigo" /></td>
                 <td class="font-semibold text-text">
-                  <a [routerLink]="['/pedidos', f.id]" (click)="$event.stopPropagation()" class="hover:underline">{{ f.codigo }}</a>
+                  <a [routerLink]="['/pedidos', f.id]" (click)="$event.stopPropagation()" class="whitespace-nowrap hover:underline">{{ f.codigo }}</a>
                 </td>
                 <td>
                   <div class="text-text">{{ f.clienteNombre }}</div>
                   <div class="text-xs text-muted">{{ f.clienteTelefono ?? "—" }}</div>
                 </td>
                 <td>
-                  <div>{{ f.fechaEntrega }}</div>
+                  <div class="whitespace-nowrap">{{ fechaTxt(f.fechaEntrega) }}</div>
                   <div class="text-xs text-muted">{{ hora(f.horaEntrega) }} · {{ f.distrito ?? "recoge en tienda" }}</div>
                 </td>
                 <td><span [class]="'badge ' + claseEstado[f.estado]">{{ etiquetaEstado[f.estado] }}</span></td>

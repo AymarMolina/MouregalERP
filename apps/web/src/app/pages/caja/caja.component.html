@@ -4,7 +4,11 @@
       <h1 class="page-title">Caja de {{ nombre() }}</h1>
       <p class="page-subtitle">
         @if (abierta(); as a) {
-          Abierta hoy a las {{ hora(a.caja.abiertaAt) }} con {{ soles(a.caja.fondo) }} de fondo.
+          @if (deOtroDia()) {
+            Abierta el {{ hora(a.caja.abiertaAt) }} con {{ soles(a.caja.fondo) }} de fondo.
+          } @else {
+            Abierta hoy a las {{ hora(a.caja.abiertaAt) }} con {{ soles(a.caja.fondo) }} de fondo.
+          }
         } @else {
           La caja está cerrada.
         }
@@ -16,6 +20,11 @@
     <div class="skeleton h-40 max-w-[520px]"></div>
   } @else if (abierta()) {
     @let a = abierta()!;
+    @if (deOtroDia()) {
+      <p class="mb-4 rounded-[12px] bg-saldo-bg px-4 py-3 text-[14px] text-saldo-fg" role="status">
+        Esta caja quedó abierta desde un día anterior. Los montos incluyen los cobros de todos esos días: ciérrala con el conteo para empezar el día con una caja nueva.
+      </p>
+    }
     <!-- Resumen -->
     <div class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" data-tour="caja-resumen">
       <div class="col-span-2 flex flex-col gap-0.5 rounded-[12px] border-2 border-brand p-3.5 md:col-span-1">
@@ -39,14 +48,14 @@
       <section aria-labelledby="mov-titulo" class="min-w-0 flex-[2_1_480px] rounded-[14px] border border-brand-line p-5">
         <div class="mb-2 flex items-baseline justify-between">
           <h2 id="mov-titulo" class="panel-title">Movimientos de efectivo</h2>
-          <span class="text-[14px] text-muted">Total cobrado hoy, todos los métodos: <strong class="text-text">{{ soles(a.totalCobrado) }}</strong></span>
+          <span class="text-[14px] text-muted">Total cobrado en esta caja, todos los métodos: <strong class="text-text">{{ soles(a.totalCobrado) }}</strong></span>
         </div>
         <table class="table">
           <thead><tr><th class="!pl-0">Hora</th><th>Detalle</th><th class="text-right !pr-0">Monto</th></tr></thead>
           <tbody>
             @for (m of movimientos(); track m.id) {
               <tr>
-                <td class="w-[70px] !pl-0 text-muted">{{ hora(m.at) }}</td>
+                <td class="whitespace-nowrap !pl-0 text-muted">{{ hora(m.at) }}</td>
                 <td>{{ m.detalle }}</td>
                 <td class="text-right !pr-0 font-semibold tabular-nums" [class.text-error]="m.monto < 0">{{ m.monto > 0 ? "+" : "−" }}{{ soles(m.monto < 0 ? -m.monto : m.monto) }}</td>
               </tr>

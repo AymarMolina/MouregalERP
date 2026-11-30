@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, gte, lt, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lt, lte, ne, sql } from 'drizzle-orm';
 import { DB } from '../../db/db.module';
 import type { Db } from '../../db/client';
 import {
@@ -151,6 +151,30 @@ export class DashboardService {
       .where(eq(consultasProduccion.estado, 'abierta'))
       .orderBy(asc(consultasProduccion.createdAt));
 
+    // Pedidos de días anteriores que siguen sin entregarse: no salen en
+    // "pedidos de hoy", pero son los más urgentes.
+    const pendientesAnteriores = await this.db
+      .select({
+        id: pedidos.id,
+        codigo: pedidos.codigo,
+        estado: pedidos.estado,
+        fechaEntrega: pedidos.fechaEntrega,
+        horaEntrega: pedidos.horaEntrega,
+      })
+      .from(pedidos)
+      .where(
+        and(
+          lt(pedidos.fechaEntrega, hoy),
+          inArray(pedidos.estado, [
+            'pendiente',
+            'en_armado',
+            'listo',
+            'en_camino',
+          ]),
+        ),
+      )
+      .orderBy(asc(pedidos.fechaEntrega), asc(pedidos.horaEntrega));
+
     const stockBajo = await this.db
       .select({
         id: insumos.id,
@@ -193,6 +217,7 @@ export class DashboardService {
       pedidosPorHora,
       pedidos: pedidosHoy,
       consultasAbiertas,
+      pendientesAnteriores,
       stockBajo,
     };
   }

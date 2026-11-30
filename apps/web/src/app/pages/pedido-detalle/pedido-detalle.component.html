@@ -12,7 +12,7 @@
           <span [class]="'badge text-sm ' + claseEstado[p.estado]">{{ etiquetaEstado[p.estado] }}</span>
         </div>
         <p class="panel-subtitle">
-          {{ p.tipoEntrega === "recojo" ? "Recoge en tienda" : "Entrega" }} {{ p.fechaEntrega }} · {{ hora(p.horaEntrega) }} · canal {{ p.canal }}
+          {{ p.tipoEntrega === "recojo" ? "Recoge en tienda" : "Entrega" }} {{ fecha(p.fechaEntrega) }} · {{ hora(p.horaEntrega) }} · {{ canales[p.canal] }}
         </p>
       </div>
       <div class="flex items-center gap-2">
@@ -151,10 +151,12 @@
             <span>Pagado</span>
             <span>{{ soles(p.totalPagado) }}</span>
           </div>
-          <div class="flex justify-between font-semibold" [class.text-accent-2]="saldo() > 0">
-            <span>Saldo</span>
-            <span>{{ soles(saldo()) }}</span>
-          </div>
+          @if (p.estado !== "cancelado") {
+            <div class="flex justify-between font-semibold" [class.text-accent-2]="saldo() > 0">
+              <span>Saldo</span>
+              <span>{{ soles(saldo()) }}</span>
+            </div>
+          }
         </section>
 
         <section class="card" data-tour="detalle-pagos">

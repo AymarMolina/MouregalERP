@@ -132,7 +132,13 @@
           @for (p of atrasadosLista(); track p.id) {
             <a [routerLink]="['/pedidos', p.id]" class="flex flex-col gap-1 border-b border-brand-divisor px-4 py-3.5 last:border-b-0 hover:bg-brand-band">
               <span class="text-[14px] font-semibold text-error">{{ p.codigo }} va atrasado</span>
-              <span class="text-[13px] leading-snug text-muted">Debía entregarse a las {{ hora(p.horaEntrega) }} y sigue en {{ etiquetaEstado[p.estado].toLowerCase() }}.</span>
+              <span class="text-[13px] leading-snug text-muted">Debía entregarse a las {{ hora(p.horaEntrega) }} · estado: {{ etiquetaEstado[p.estado].toLowerCase() }}.</span>
+            </a>
+          }
+          @for (p of d.pendientesAnteriores ?? []; track p.id) {
+            <a [routerLink]="['/pedidos', p.id]" class="flex flex-col gap-1 border-b border-brand-divisor px-4 py-3.5 last:border-b-0 hover:bg-brand-band">
+              <span class="text-[14px] font-semibold text-error">{{ p.codigo }} no se entregó</span>
+              <span class="text-[13px] leading-snug text-muted">Era para el {{ cuando(p.fechaEntrega, p.horaEntrega) }} · estado: {{ etiquetaEstado[p.estado].toLowerCase() }}.</span>
             </a>
           }
           @for (c of d.consultasAbiertas; track c.id) {
@@ -147,7 +153,7 @@
               <span class="text-[13px] leading-snug text-muted">Quedan {{ cantidad(s.stockActual) }} {{ s.unidadBase }} y el mínimo es {{ cantidad(s.stockMinimo) }}.</span>
             </div>
           }
-          @if (!atrasadosLista().length && !d.consultasAbiertas.length && !d.stockBajo.length) {
+          @if (!atrasadosLista().length && !d.pendientesAnteriores?.length && !d.consultasAbiertas.length && !d.stockBajo.length) {
             <p class="px-4 py-6 text-center text-[14px] text-muted">Todo en orden: sin atrasos, consultas ni faltantes.</p>
           }
         </div>

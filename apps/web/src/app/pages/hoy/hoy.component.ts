@@ -6,7 +6,7 @@ import { AuthService } from "../../core/auth/auth.service";
 import { mensajeError } from "../../core/http/errores";
 import { DashboardService } from "../../core/pedidos/pedidos.service";
 import type { DashboardHoy, PedidoDelDia } from "../../core/pedidos/pedidos.types";
-import { CLASE_ESTADO_PEDIDO, ETIQUETA_ESTADO_PEDIDO, cantidad, hora, soles } from "../../core/util/formato";
+import { CLASE_ESTADO_PEDIDO, ETIQUETA_ESTADO_PEDIDO, cantidad, cuando, hora, soles } from "../../core/util/formato";
 import { usarPolling } from "../../core/util/polling";
 import { COLORES_DONA } from "../../shared/charts/donut-chart.component";
 import type { Punto } from "../../shared/charts/escala";
@@ -49,6 +49,7 @@ export class HoyComponent implements OnInit {
 
   readonly soles = soles;
   readonly hora = hora;
+  readonly cuando = cuando;
   readonly cantidad = cantidad;
   readonly claseEstado = CLASE_ESTADO_PEDIDO;
   readonly etiquetaEstado = ETIQUETA_ESTADO_PEDIDO;
