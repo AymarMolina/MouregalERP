@@ -27,6 +27,7 @@
     "catalogo:importar": "tsx src/db/importar-catalogo.ts",
     "maestros:importar": "tsx src/db/importar-maestros.ts",
     "recetas:prueba": "tsx src/db/recetas-prueba.ts",
+    "ventas:limpiar": "tsx src/db/limpiar-ventas.ts",
     "start:railway": "node dist/db/migrar.js && node dist/main"
   },
   "dependencies": {
