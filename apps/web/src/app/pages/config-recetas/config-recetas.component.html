@@ -95,7 +95,18 @@
           @for (p of tabla.filas(); track p.id) {
             <tr [class.fila-sel]="tabla.marcado(p)" [class.bg-brand-soft]="seleccionado()?.id === p.id">
               <td class="col-check"><app-check-fila [tabla]="tabla" [fila]="p" [etiqueta]="'Seleccionar ' + p.nombre" /></td>
-              <td class="font-medium text-text">{{ p.nombre }}</td>
+              <td>
+                <div class="flex items-center gap-3">
+                  <div class="h-10 w-10 shrink-0 overflow-hidden rounded-md border border-line bg-brand-band">
+                    @if (p.imagenUrl) {
+                      <img [src]="p.imagenUrl" [alt]="p.nombre" class="h-full w-full object-cover" loading="lazy" />
+                    } @else {
+                      <div class="grid h-full w-full place-items-center text-muted" title="Sin foto" aria-label="Sin foto"><app-icon name="foto" [size]="14" /></div>
+                    }
+                  </div>
+                  <span class="font-medium text-text">{{ p.nombre }}</span>
+                </div>
+              </td>
               <td class="text-right">{{ tallaDe(p, "S")?.precioBase }}</td>
               <td class="text-right text-muted">{{ tallaDe(p, "S")?.margen }}</td>
               <td class="text-right">{{ tallaDe(p, "M")?.precioBase }}</td>
@@ -127,6 +138,31 @@
       <div class="flex items-center justify-between border-b border-line pb-4">
         <h2 class="panel-title">{{ producto.nombre }}</h2>
         <button type="button" class="btn-action" (click)="cerrarDetalle()" title="Cerrar" aria-label="Cerrar"><app-icon name="cerrar" [size]="18" /></button>
+      </div>
+
+      <div class="flex flex-wrap items-start gap-5" data-tour="recetas-foto">
+        <div class="h-40 w-32 shrink-0 overflow-hidden rounded-xl border border-line bg-brand-band">
+          @if (producto.imagenUrl) {
+            <img [src]="producto.imagenUrl" [alt]="producto.nombre" class="h-full w-full object-cover" />
+          } @else {
+            <div class="grid h-full w-full place-items-center text-muted"><app-icon name="foto" [size]="22" /></div>
+          }
+        </div>
+        <div class="space-y-2">
+          <h3 class="font-medium">Foto del producto</h3>
+          <p class="max-w-md text-muted">Se muestra en Nuevo pedido y Venta rápida. JPG, PNG o WebP; se reduce sola antes de subirla.</p>
+          @if (esAdmin()) {
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="btn-secondary cursor-pointer" [class.pointer-events-none]="subiendoImagen()" [class.opacity-60]="subiendoImagen()">
+                {{ subiendoImagen() ? "Subiendo..." : producto.imagenUrl ? "Cambiar foto" : "Subir foto" }}
+                <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" (change)="elegirImagen($event)" [disabled]="subiendoImagen()" />
+              </label>
+              @if (producto.imagenUrl && !subiendoImagen()) {
+                <button type="button" class="btn-text" (click)="quitarImagen()">Quitar foto</button>
+              }
+            </div>
+          }
+        </div>
       </div>
 
       <form [formGroup]="detalleForm" (ngSubmit)="guardarDetalle()" data-tour="recetas-datos" class="grid grid-cols-4 gap-4 items-end">

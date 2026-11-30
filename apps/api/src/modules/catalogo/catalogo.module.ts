@@ -7,6 +7,7 @@ import { ExtrasController } from './extras/extras.controller';
 import { ExtrasService } from './extras/extras.service';
 import { ProductosController } from './productos/productos.controller';
 import { ProductosService } from './productos/productos.service';
+import { ImagenesProductoService } from './productos/imagenes-producto.service';
 import { ReglasCambioController } from './reglas-cambio/reglas-cambio.controller';
 import { ReglasCambioService } from './reglas-cambio/reglas-cambio.service';
 
@@ -20,6 +21,7 @@ import { ReglasCambioService } from './reglas-cambio/reglas-cambio.service';
   ],
   providers: [
     ProductosService,
+    ImagenesProductoService,
     ReglasCambioService,
     ExtrasService,
     DistritosService,
