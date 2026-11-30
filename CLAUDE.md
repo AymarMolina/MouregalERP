@@ -42,7 +42,14 @@ cd apps/web && npx ng build      # verifica plantillas y tipos de la web
     - Si ya existe un insumo con el mismo nombre, no se crea: así pasó con 9 que coinciden con los de prueba (Rosa roja → ROS-ROJ…).
     - Se dejaron fuera las 4 bromelias sin nombre, las 4 flores "por clasificar", las 6 portadas de colección y 7 repetidos con otro nombre.
     - Box Amor de Mamá tiene precio por cantidad (S/ 34.90 desde 3 unidades, S/ 27.90 desde 6). Va en la descripción, porque el ERP no maneja escalas.
-    - Rama de desarrollo de Neon (2026-11-30): 155 insumos y 155 productos. Los ramos importados no tienen receta.
+    - Rama de desarrollo de Neon (2026-11-30): 155 insumos y 155 productos.
+  - **Recetas de prueba** (no son reales): `pnpm --filter api recetas:prueba [--dry-run]` (`src/db/recetas-prueba.ts`).
+    - Solo llena las tallas sin receta, y nunca pisa una existente.
+    - Las flores salen de la descripción ("06 rosas rojas") o, si no lo dice, de la flor principal con una cantidad según el precio. La de mayor cantidad pasa a ser la flor principal del producto.
+    - Suma papel, cinta, follaje y tarjeta, y un complemento por grupo (peluche, chocolate, globo…).
+    - Usa primero los insumos de prueba que tienen stock (PAP-KRA, CIN-SAT, EUC-VER, CAJ-RED, PEL-OSS).
+    - Rama de desarrollo de Neon (2026-11-30): 142 productos con receta de prueba. 72 se pueden vender. Los otros 83 dependen de insumos con stock 0.
+    - Hay que reemplazarlas por las reales en Recetas.
 - La lista de dependencias con scripts de instalación permitidos (`onlyBuiltDependencies`) está en `pnpm-workspace.yaml`. pnpm 10 ya no la lee desde `package.json`.
 
 Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery@mouregal.pe`, contraseña `dev12345`.
