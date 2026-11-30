@@ -13,32 +13,11 @@ import { AuthService } from "../../core/auth/auth.service";
 import type { Insumo, Producto, RecetaLinea } from "../../core/catalogo/catalogo.types";
 import { InsumosService } from "../../core/catalogo/insumos.service";
 import { ProductosService } from "../../core/catalogo/productos.service";
-import { mensajeError } from "../../core/http/errores";
-
-/** Lado mayor de la foto de catálogo: nítida en las tarjetas y liviana (~80–150 KB). */
-const LADO_MAX_CATALOGO = 1000;
-
-/** Reduce la foto en el navegador (respeta la orientación EXIF). WebP si el navegador lo genera; si no, JPEG. */
-async function comprimirFoto(archivo: File): Promise<Blob> {
-  const bmp = await createImageBitmap(archivo, { imageOrientation: "from-image" });
-  const escala = Math.min(1, LADO_MAX_CATALOGO / Math.max(bmp.width, bmp.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bmp.width * escala);
-  canvas.height = Math.round(bmp.height * escala);
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  bmp.close();
-  const aBlob = (tipo: string) =>
-    new Promise<Blob | null>((ok) => canvas.toBlob(ok, tipo, 0.85));
-  const webp = await aBlob("image/webp");
-  if (webp?.type === "image/webp") return webp;
-  const jpeg = await aBlob("image/jpeg");
-  if (!jpeg) throw new Error("No se pudo procesar la foto");
-  return jpeg;
-}
+import { FotoProductoComponent } from "./foto-producto.component";
 
 @Component({
   selector: "app-config-recetas",
-  imports: [ReactiveFormsModule, IconComponent, RowMenuComponent, ...TABLA_CONTROLES],
+  imports: [ReactiveFormsModule, IconComponent, RowMenuComponent, FotoProductoComponent, ...TABLA_CONTROLES],
   templateUrl: "./config-recetas.component.html",
 })
 export class ConfigRecetasComponent implements OnInit {
@@ -238,36 +217,17 @@ export class ConfigRecetasComponent implements OnInit {
     });
   }
 
-  readonly subiendoImagen = signal(false);
+  /** Producto cuya foto se está editando en el modal (null: cerrado). */
+  readonly fotoDe = signal<Producto | null>(null);
 
-  /** Sube o reemplaza la foto de catálogo del producto abierto. */
-  async elegirImagen(evento: Event): Promise<void> {
-    const entrada = evento.target as HTMLInputElement;
-    const archivo = entrada.files?.[0];
-    entrada.value = "";
-    const producto = this.seleccionado();
-    if (!archivo || !producto) return;
-    this.subiendoImagen.set(true);
-    try {
-      const imagenUrl = await this.productosService.subirImagen(producto.id, await comprimirFoto(archivo));
-      this.actualizarImagen(producto.id, imagenUrl);
-      this.avisosForm.exito(`Foto de "${producto.nombre}" actualizada`);
-    } catch (err) {
-      this.avisosForm.error(mensajeError(err, "No se pudo subir la foto. Usa una imagen JPG, PNG o WebP."));
-    } finally {
-      this.subiendoImagen.set(false);
-    }
+  abrirFoto(producto: Producto): void {
+    if (this.esAdmin()) this.fotoDe.set(producto);
   }
 
-  async quitarImagen(): Promise<void> {
-    const producto = this.seleccionado();
-    if (!producto) return;
-    try {
-      await this.productosService.quitarImagen(producto.id);
-      this.actualizarImagen(producto.id, null);
-    } catch (err) {
-      this.avisosForm.error(mensajeError(err, "No se pudo quitar la foto"));
-    }
+  fotoGuardada(imagenUrl: string | null): void {
+    const producto = this.fotoDe();
+    this.fotoDe.set(null);
+    if (producto) this.actualizarImagen(producto.id, imagenUrl);
   }
 
   private actualizarImagen(id: string, imagenUrl: string | null): void {

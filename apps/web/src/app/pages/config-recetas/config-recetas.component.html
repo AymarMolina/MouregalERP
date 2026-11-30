@@ -97,13 +97,20 @@
               <td class="col-check"><app-check-fila [tabla]="tabla" [fila]="p" [etiqueta]="'Seleccionar ' + p.nombre" /></td>
               <td>
                 <div class="flex items-center gap-3">
-                  <div class="h-10 w-10 shrink-0 overflow-hidden rounded-md border border-line bg-brand-band">
+                  <button
+                    type="button"
+                    class="h-10 w-10 shrink-0 overflow-hidden rounded-md border border-line bg-brand-band transition enabled:hover:ring-2 enabled:hover:ring-brand/40"
+                    [disabled]="!esAdmin()"
+                    (click)="abrirFoto(p)"
+                    [title]="esAdmin() ? (p.imagenUrl ? 'Cambiar foto de ' : 'Agregar foto a ') + p.nombre : p.nombre"
+                    [attr.aria-label]="esAdmin() ? (p.imagenUrl ? 'Cambiar foto de ' : 'Agregar foto a ') + p.nombre : 'Foto de ' + p.nombre"
+                  >
                     @if (p.imagenUrl) {
-                      <img [src]="p.imagenUrl" [alt]="p.nombre" class="h-full w-full object-cover" loading="lazy" />
+                      <img [src]="p.imagenUrl" alt="" class="h-full w-full object-cover" loading="lazy" />
                     } @else {
-                      <div class="grid h-full w-full place-items-center text-muted" title="Sin foto" aria-label="Sin foto"><app-icon name="foto" [size]="14" /></div>
+                      <span class="grid h-full w-full place-items-center text-muted"><app-icon name="foto" [size]="14" /></span>
                     }
-                  </div>
+                  </button>
                   <span class="font-medium text-text">{{ p.nombre }}</span>
                 </div>
               </td>
@@ -117,6 +124,7 @@
                 <app-row-menu [etiqueta]="'Acciones de ' + p.nombre">
                   <button type="button" class="btn-action" (click)="seleccionar(p)" title="Editar producto y receta" aria-label="Editar producto y receta"><app-icon name="editar" [size]="16" /></button>
                   @if (esAdmin()) {
+                    <button type="button" class="btn-action" (click)="abrirFoto(p)" title="Foto del producto" aria-label="Foto del producto"><app-icon name="foto" [size]="16" /></button>
                     <button type="button" class="btn-action btn-action-danger" (click)="desactivar(p.id)" title="Desactivar producto" aria-label="Desactivar producto"><app-icon name="eliminar" [size]="16" /></button>
                   }
                 </app-row-menu>
@@ -140,27 +148,26 @@
         <button type="button" class="btn-action" (click)="cerrarDetalle()" title="Cerrar" aria-label="Cerrar"><app-icon name="cerrar" [size]="18" /></button>
       </div>
 
-      <div class="flex flex-wrap items-start gap-5" data-tour="recetas-foto">
-        <div class="h-40 w-32 shrink-0 overflow-hidden rounded-xl border border-line bg-brand-band">
+      <div class="flex flex-wrap items-center gap-5" data-tour="recetas-foto">
+        <button
+          type="button"
+          class="h-40 w-32 shrink-0 overflow-hidden rounded-xl border border-line bg-brand-band transition enabled:hover:ring-2 enabled:hover:ring-brand/40"
+          [disabled]="!esAdmin()"
+          (click)="abrirFoto(producto)"
+          [attr.aria-label]="esAdmin() ? 'Abrir foto del producto' : 'Foto del producto'"
+          [title]="esAdmin() ? 'Abrir foto del producto' : producto.nombre"
+        >
           @if (producto.imagenUrl) {
-            <img [src]="producto.imagenUrl" [alt]="producto.nombre" class="h-full w-full object-cover" />
+            <img [src]="producto.imagenUrl" alt="" class="h-full w-full object-cover" />
           } @else {
-            <div class="grid h-full w-full place-items-center text-muted"><app-icon name="foto" [size]="22" /></div>
+            <span class="grid h-full w-full place-items-center text-muted"><app-icon name="foto" [size]="22" /></span>
           }
-        </div>
+        </button>
         <div class="space-y-2">
           <h3 class="font-medium">Foto del producto</h3>
-          <p class="max-w-md text-muted">Se muestra en Nuevo pedido y Venta rápida. JPG, PNG o WebP; se reduce sola antes de subirla.</p>
+          <p class="max-w-md text-muted">{{ producto.imagenUrl ? "Se muestra en Nuevo pedido y Venta rápida." : "Este producto todavía no tiene foto." }}</p>
           @if (esAdmin()) {
-            <div class="flex flex-wrap items-center gap-2">
-              <label class="btn-secondary cursor-pointer" [class.pointer-events-none]="subiendoImagen()" [class.opacity-60]="subiendoImagen()">
-                {{ subiendoImagen() ? "Subiendo..." : producto.imagenUrl ? "Cambiar foto" : "Subir foto" }}
-                <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" (change)="elegirImagen($event)" [disabled]="subiendoImagen()" />
-              </label>
-              @if (producto.imagenUrl && !subiendoImagen()) {
-                <button type="button" class="btn-text" (click)="quitarImagen()">Quitar foto</button>
-              }
-            </div>
+            <button type="button" class="btn-secondary" (click)="abrirFoto(producto)">{{ producto.imagenUrl ? "Cambiar foto" : "Agregar foto" }}</button>
           }
         </div>
       </div>
@@ -318,5 +325,9 @@
         }
       </div>
     </div>
+  }
+
+  @if (fotoDe(); as p) {
+    <app-foto-producto [producto]="p" (guardado)="fotoGuardada($event)" (cerrar)="fotoDe.set(null)" />
   }
 </div>
