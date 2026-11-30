@@ -46,14 +46,18 @@
 
     <div class="flex flex-wrap items-start gap-6">
       <section aria-labelledby="mov-titulo" class="min-w-0 flex-[2_1_480px] rounded-[14px] border border-brand-line p-5">
-        <div class="mb-2 flex items-baseline justify-between">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 id="mov-titulo" class="panel-title">Movimientos de efectivo</h2>
+          <label class="search !min-w-[14rem] sm:!max-w-[18rem]">
+          <app-icon name="buscar" [size]="16" class="pointer-events-none absolute left-2.5 text-muted" />
+          <input type="text" [value]="busquedaMovimientos()" (input)="busquedaMovimientos.set($any($event.target).value)" (keydown.escape)="busquedaMovimientos.set('')" placeholder="Buscar en movimientos" aria-label="Buscar en movimientos" />
+        </label>
           <span class="text-[14px] text-muted">Total cobrado en esta caja, todos los métodos: <strong class="text-text">{{ soles(a.totalCobrado) }}</strong></span>
         </div>
         <table class="table">
           <thead><tr><th class="!pl-0">Hora</th><th>Detalle</th><th class="text-right !pr-0">Monto</th></tr></thead>
           <tbody>
-            @for (m of movimientos(); track m.id) {
+            @for (m of movimientosVisibles(); track m.id) {
               <tr>
                 <td class="whitespace-nowrap !pl-0 text-muted">{{ hora(m.at) }}</td>
                 <td>{{ m.detalle }}</td>

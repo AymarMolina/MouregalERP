@@ -185,7 +185,7 @@
               (ngModelChange)="busqueda.set($event)"
             />
           </label>
-          <app-paginacion [tabla]="tabla" />
+          <app-paginacion [tabla]="tabla" [buscador]="false" />
         </div>
         <app-seleccion-bar [tabla]="tabla" />
         <div class="overflow-x-auto">

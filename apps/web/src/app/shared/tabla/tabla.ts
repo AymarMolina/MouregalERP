@@ -16,6 +16,24 @@ export interface OpcionesTabla<T> {
   totales?: string[];
   /** Formato de columnas que el nombre no deja deducir (ej. un saldo en unidades). */
   formatos?: Record<string, FormatoColumna>;
+  /**
+   * Texto en el que busca el buscador de la tabla. Si no se da, busca en las
+   * columnas de `csv` (lo mismo que se exporta). Sin ninguna de las dos, la
+   * tabla no muestra buscador.
+   */
+  buscar?: (fila: T) => readonly (string | number | null | undefined)[];
+  /** Texto de ayuda del buscador (ej. "Buscar producto"). */
+  placeholderBusqueda?: string;
+}
+
+/** Minúsculas y sin tildes, para que "jardin" encuentre "Jardín". */
+export function normalizarBusqueda(texto: string): string {
+  return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+}
+
+/** Palabras de una búsqueda, ya normalizadas. */
+export function palabrasDeBusqueda(texto: string): string[] {
+  return normalizarBusqueda(texto).split(/\s+/).filter(Boolean);
 }
 
 /**
@@ -27,6 +45,8 @@ export interface OpcionesTabla<T> {
 export class Tabla<T> {
   readonly porPagina: number;
   readonly pagina = signal(1);
+  /** Lo que se escribió en el buscador. */
+  readonly busqueda = signal("");
   private readonly marcados = signal<ReadonlySet<string>>(new Set());
 
   constructor(
@@ -36,14 +56,28 @@ export class Tabla<T> {
     this.porPagina = opciones.porPagina ?? 10;
   }
 
-  readonly total = computed(() => this.fuente().length);
+  /** Filas de la fuente que coinciden con la búsqueda (todas las palabras, en cualquier columna). */
+  readonly filtradas = computed(() => {
+    const palabras = palabrasDeBusqueda(this.busqueda());
+    const fuente = this.fuente();
+    const texto = this.textoBuscable;
+    if (!palabras.length || !texto) return fuente;
+    return fuente.filter((f) => {
+      const t = texto(f);
+      return palabras.every((p) => t.includes(p));
+    });
+  });
+
+  /** Total sin buscar, para "3 de 124". */
+  readonly totalSinBuscar = computed(() => this.fuente().length);
+  readonly total = computed(() => this.filtradas().length);
   readonly paginas = computed(() => Math.max(1, Math.ceil(this.total() / this.porPagina)));
   /** Página actual acotada (si un filtro reduce las filas, no queda en una página vacía). */
   readonly paginaActual = computed(() => Math.min(this.pagina(), this.paginas()));
 
   readonly filas = computed(() => {
     const inicio = (this.paginaActual() - 1) * this.porPagina;
-    return this.fuente().slice(inicio, inicio + this.porPagina);
+    return this.filtradas().slice(inicio, inicio + this.porPagina);
   });
 
   /** Ids seleccionados que siguen existiendo en la fuente. */
@@ -64,6 +98,28 @@ export class Tabla<T> {
     const marcados = this.marcados();
     return !this.todosMarcados() && this.filas().some((f) => marcados.has(this.opciones.id(f)));
   });
+
+  /** Hay buscador si la tabla sabe en qué texto buscar. */
+  get buscable(): boolean {
+    return !!this.textoBuscable;
+  }
+
+  get placeholderBusqueda(): string {
+    return this.opciones.placeholderBusqueda ?? "Buscar en la tabla";
+  }
+
+  /** Cambia la búsqueda y vuelve a la página 1. */
+  buscar(texto: string): void {
+    this.busqueda.set(texto);
+    this.pagina.set(1);
+  }
+
+  private get textoBuscable(): ((fila: T) => string) | null {
+    const { buscar, csv } = this.opciones;
+    const columnas = buscar ?? (csv ? (f: T) => Object.values(csv(f)) : null);
+    if (!columnas) return null;
+    return (f: T) => normalizarBusqueda(columnas(f).filter((v) => v !== null && v !== undefined).join(" "));
+  }
 
   get exportable(): boolean {
     return !!this.opciones.csv;
@@ -101,7 +157,7 @@ export class Tabla<T> {
     this.pagina.set(Math.min(this.paginas(), this.paginaActual() + 1));
   }
 
-  /** Descarga a Excel las filas seleccionadas o, si no hay selección, todas las filtradas. */
+  /** Descarga a Excel las filas seleccionadas o, si no hay selección, todas las filtradas (incluida la búsqueda). */
   exportarExcel(meta: MetaReporte = {}): void {
     void descargarExcel(this.opciones.nombreCsv ?? "export", this.filasExportables(), { ...this.meta, ...meta });
   }
@@ -121,6 +177,6 @@ export class Tabla<T> {
   filasExportables(): FilaExcel[] {
     const mapear = this.opciones.csv;
     if (!mapear) return [];
-    return (this.cantidadSeleccionada() ? this.seleccionados() : this.fuente()).map(mapear);
+    return (this.cantidadSeleccionada() ? this.seleccionados() : this.filtradas()).map(mapear);
   }
 }

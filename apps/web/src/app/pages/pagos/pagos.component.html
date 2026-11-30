@@ -36,7 +36,7 @@
     <div class="table-wrap" data-tour="pagos-tabla">
       <div class="table-head">
         <h2 class="table-title">Pedidos con saldo</h2>
-        <app-paginacion [tabla]="tabla" data-tour="pagos-excel" />
+        <app-paginacion [tabla]="tabla" [buscador]="false" data-tour="pagos-excel" />
       </div>
       <app-seleccion-bar [tabla]="tabla" />
       @if (loading()) {

@@ -25,6 +25,7 @@ export class ConfigTarifarioComponent implements OnInit {
     id: (d) => d.id,
     porPagina: 10,
     nombreCsv: "tarifario",
+    placeholderBusqueda: "Buscar distrito",
     csv: (d) => ({ distrito: d.nombre, moto: d.tarifaMoto, carro: d.tarifaCarro, activo: d.activo ? "Sí" : "No" }),
   });
   readonly loading = signal(true);

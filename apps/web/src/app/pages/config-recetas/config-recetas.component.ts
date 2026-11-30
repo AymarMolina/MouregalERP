@@ -39,6 +39,7 @@ export class ConfigRecetasComponent implements OnInit {
     id: (p) => p.id,
     porPagina: 10,
     nombreCsv: "productos",
+    placeholderBusqueda: "Buscar producto",
     titulo: "Productos y precios",
     formatos: { margenS: "cantidad", margenM: "cantidad", margenL: "cantidad" },
     csv: (p) => ({

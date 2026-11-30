@@ -178,6 +178,11 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
   - Cabeceras en mayúscula pequeña gris, filas con padding generoso y hover muy suave.
   - Acciones de fila dentro de `<app-row-menu>` (tres puntos a la derecha): se le pasan los mismos `.btn-action` con `aria-label`, que se muestra como texto. Las filas en edición inline mantienen guardar/cancelar visibles.
   - Las tablas que son formularios (líneas de receta, consumo, líneas de compra) no llevan checkbox ni paginación.
+  - **Buscador en cada tabla:** `app-paginacion` incluye `app-buscador-tabla`.
+    - Busca en las columnas de `csv` o en `buscar` de `OpcionesTabla`, sin importar tildes ni mayúsculas. Deben coincidir todas las palabras.
+    - El texto de ayuda va en `placeholderBusqueda`. Excel y PDF exportan lo filtrado.
+    - Las pantallas que ya tienen su propio buscador arriba (Hoy, Pagos, Todos los pedidos) usan `[buscador]="false"`.
+    - Las tablas sin `Tabla` (Usuarios, Movimientos de caja) filtran con `palabrasDeBusqueda()`/`normalizarBusqueda()` de `shared/tabla/tabla.ts`.
 - **Filtros por estado = pestañas** (`tabs`) con contador, no píldoras.
 - **Íconos** en `shared/icon/icon.component.ts` (Lucide con nombres en español). Siempre con `title` y `aria-label`.
 - **Gráficos con Chart.js** mediante `shared/charts/area-chart.component.ts` y `bar-chart.component.ts`, con plugins comunes en `chart-base.ts`.
