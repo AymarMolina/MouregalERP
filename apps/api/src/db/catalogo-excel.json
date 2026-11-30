@@ -1,0 +1,313 @@
+[
+ {
+  "codigo": "ART-006",
+  "nombre": "Susurro de Amor Dúo (Promoción especial)",
+  "descripcion": "Un detalle sutil, romántico y lleno de sentimiento. Incluye ramo de rosas, collar de corazón en caja, forrado premium y dedicatoria personalizada.",
+  "precio": 89.9,
+  "precioAnterior": 138.0,
+  "colecciones": [
+   "ARTÍCULOS MORUEGAL"
+  ]
+ },
+ {
+  "codigo": "ART-013",
+  "nombre": "Promesa de Amor (Promo especial)",
+  "descripcion": "Ramo de 6 rosas rojas acompañado de collar de corazón en caja, forrado premium y dedicatoria personalizada.",
+  "precio": 99.9,
+  "precioAnterior": 149.9,
+  "colecciones": [
+   "ARTÍCULOS MORUEGAL",
+   "DÍA DE LA MADRE"
+  ]
+ },
+ {
+  "codigo": "PRM-005",
+  "nombre": "Ramo Golden Sun + Peluche",
+  "descripcion": "Radiante arreglo de girasoles acompañado de un tierno osito de peluche.",
+  "precio": 99.0,
+  "precioAnterior": 159.0,
+  "colecciones": [
+   "PROMOCIONES DEL MES"
+  ]
+ },
+ {
+  "codigo": "PRM-004",
+  "nombre": "Ramo Buchón de 30 Rosas",
+  "descripcion": "Imponente bouquet de 30 rosas rojas decorado con elegantes capas de papel y perlitas.",
+  "precio": 99.0,
+  "precioAnterior": 139.0,
+  "colecciones": [
+   "PROMOCIONES DEL MES"
+  ]
+ },
+ {
+  "codigo": "PRM-007",
+  "nombre": "Ramo Buchón de 50 Rosas",
+  "descripcion": "Gran ramo de 50 rosas rojas con delicadas mariposas decorativas en tonos dorados.",
+  "precio": 149.0,
+  "precioAnterior": 199.0,
+  "colecciones": [
+   "PROMOCIONES DEL MES"
+  ]
+ },
+ {
+  "codigo": "PRM-008",
+  "nombre": "Ramo Buchón de 50 Rosas + Inicial",
+  "descripcion": "Exclusivo bouquet de 50 rosas rojas coronado con la letra inicial personalizada, mariposas decorativas y detalles finos.",
+  "precio": 179.0,
+  "precioAnterior": 219.0,
+  "colecciones": [
+   "PROMOCIONES DEL MES"
+  ]
+ },
+ {
+  "codigo": "ADA-004",
+  "nombre": "Ferrero Rocher x3 und. (20 cm)",
+  "descripcion": null,
+  "precio": 12.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-005",
+  "nombre": "Corona Dorada (5 × 4 cm)",
+  "descripcion": null,
+  "precio": 15.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-006",
+  "nombre": "Girasol de Peluche (24 cm)",
+  "descripcion": null,
+  "precio": 19.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-007",
+  "nombre": "Vino / Licor Pequeño",
+  "descripcion": null,
+  "precio": 24.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-008",
+  "nombre": "Pollito Peluche Pañuelo (22 cm)",
+  "descripcion": null,
+  "precio": 25.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-009",
+  "nombre": "Osito de Peluche con Corazón (15 cm)",
+  "descripcion": null,
+  "precio": 29.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-010",
+  "nombre": "Osito Peluche Amarillo (20 cm)",
+  "descripcion": null,
+  "precio": 29.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-011",
+  "nombre": "Capibara Peluche \"Te Amo\" (20 cm)",
+  "descripcion": null,
+  "precio": 29.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-012",
+  "nombre": "Osito Peluche Marrón \"I Love You\" (22 cm)",
+  "descripcion": null,
+  "precio": 35.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-013",
+  "nombre": "Cinnamoroll Peluche Corazón Morado (22 cm)",
+  "descripcion": null,
+  "precio": 35.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-014",
+  "nombre": "Collar de Girasol",
+  "descripcion": null,
+  "precio": 35.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-015",
+  "nombre": "Osito Peluche Crema (22 cm)",
+  "descripcion": null,
+  "precio": 37.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-016",
+  "nombre": "Patito Peluche Capucha Rosa (27 cm)",
+  "descripcion": null,
+  "precio": 37.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-017",
+  "nombre": "Patito Peluche Corona (24 cm)",
+  "descripcion": null,
+  "precio": 37.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-018",
+  "nombre": "Gatita Peluche Vestido Amarillo (22 cm)",
+  "descripcion": null,
+  "precio": 37.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-019",
+  "nombre": "Osito Peluche Marrón Lazo (22 cm)",
+  "descripcion": null,
+  "precio": 37.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-020",
+  "nombre": "Osito Peluche Crema Lazo (22 cm)",
+  "descripcion": null,
+  "precio": 37.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-021",
+  "nombre": "Hello Kitty Vestido Morado (22 cm)",
+  "descripcion": null,
+  "precio": 37.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-022",
+  "nombre": "Hello Kitty Vestido Rosa (22 cm)",
+  "descripcion": null,
+  "precio": 37.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "ADA-023",
+  "nombre": "Oveja Peluche Girasol (26 cm)",
+  "descripcion": null,
+  "precio": 49.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "ADICIONALES AMARILLAS"
+  ]
+ },
+ {
+  "codigo": "POL-005",
+  "nombre": "Héroe en Acción",
+  "descripcion": "Incluye un peluche de policía de 12 × 20 cm, un chocolate Sublime, un globo grande en forma de corazón, dos mini globos de corazón, una dedicatoria personalizada, una caja decorativa (color sujeto a disponibilidad de stock) y envoltura con papel coreano (color sujeto a disponibilidad de stock).",
+  "precio": 59.0,
+  "precioAnterior": null,
+  "colecciones": [
+   "DÍA DE LA POLICÍA"
+  ]
+ },
+ {
+  "codigo": "POL-006",
+  "nombre": "Escudo Floral",
+  "descripcion": "Incluye un globo burbuja temático, una caja de chocolates Vizzio de 69 g, una dedicatoria personalizada y un ramo de 3 girasoles acompañado de hojas verdes decorativas (variedad y disponibilidad sujetas al stock).",
+  "precio": 65.0,
+  "precioAnterior": null,
+  "colecciones": [
+   "DÍA DE LA POLICÍA"
+  ]
+ },
+ {
+  "codigo": "POL-008",
+  "nombre": "Valor y Lealtad",
+  "descripcion": "Incluye un peluche de policía de 12 × 20 cm, una lata de Pringles de 37 g, una Coronita Extra de 210 ml, flores artificiales decorativas de acompañamiento (color sujeto a disponibilidad de stock), una dedicatoria personalizada, una caja decorativa (color sujeto a disponibilidad de stock) y envoltura con papel coreano (color sujeto a disponibilidad de stock).",
+  "precio": 79.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "DÍA DE LA POLICÍA"
+  ]
+ },
+ {
+  "codigo": "POL-009",
+  "nombre": "Ramo Patrullero",
+  "descripcion": "Incluye un peluche de policía de 20 cm, una caja de chocolates Vizzio de 69 g, una dedicatoria personalizada y un ramo de 3 girasoles acompañado de hojas verdes decorativas (variedad y disponibilidad sujetas al stock).",
+  "precio": 79.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "DÍA DE LA POLICÍA"
+  ]
+ },
+ {
+  "codigo": "CDM-001",
+  "nombre": "Box Amor de Mamá",
+  "descripcion": "Elegante box que incluye un ramito de flores artificiales, una caja de 4 unidades de chocolate Ferrero Rocher y una dedicatoria personalizada. Un detalle especial para homenajear y agradecer a mamá en su día. Precio corporativo: desde 3 unidades S/ 34.90 c/u; desde 6 unidades S/ 27.90 c/u.",
+  "precio": 34.9,
+  "precioAnterior": null,
+  "colecciones": [
+   "CORPORATIVO DÍA MADRE"
+  ]
+ }
+]
