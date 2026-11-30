@@ -14,13 +14,14 @@ import type { PedidoDelivery, TableroDelivery } from "../../core/operacion/opera
 import { CLASE_ESTADO_PEDIDO, ETIQUETA_ESTADO_PEDIDO, cuando, hora, hoyLima, soles } from "../../core/util/formato";
 import { BuscadorComponent } from "../../shared/buscador/buscador.component";
 import { coincideBusqueda } from "../../shared/tabla/tabla";
+import { CostoEnvioComponent } from "../../shared/envio/costo-envio.component";
 import { usarPolling } from "../../core/util/polling";
 
 type Columna = { titulo: string; vacio: string; pedidos: PedidoDelivery[] };
 
 @Component({
   selector: "app-delivery",
-  imports: [FormsModule, RouterLink, IconComponent, FotosPedidoComponent, BuscadorComponent],
+  imports: [FormsModule, RouterLink, IconComponent, FotosPedidoComponent, BuscadorComponent, CostoEnvioComponent],
   templateUrl: "./delivery.component.html",
 })
 export class DeliveryComponent implements OnInit {
@@ -37,6 +38,14 @@ export class DeliveryComponent implements OnInit {
 
   readonly fecha = signal(hoyLima());
   readonly tablero = signal<TableroDelivery | null>(null);
+  /** Pedido cuyo costo real de envío se está registrando (modal abierto). */
+  readonly costoDe = signal<PedidoDelivery | null>(null);
+
+  /** Al guardar el costo, la tarjeta lo muestra sin esperar al siguiente refresco. */
+  costoGuardado(id: string, r: { envioCostoReal: string; envioTransportista: string | null; tieneEvidencia: boolean }): void {
+    this.costoDe.set(null);
+    this.tablero.update((t) => (t ? { ...t, pedidos: t.pedidos.map((p) => (p.id === id ? { ...p, ...r } : p)) } : t));
+  }
   /** Buscador del tablero: código, receptor, cliente, teléfono, distrito o dirección. */
   readonly busqueda = signal("");
   readonly loading = signal(true);

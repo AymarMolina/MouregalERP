@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, gte, inArray, lte } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, min } from 'drizzle-orm';
 import type { EstadoPedido, RangoFechas } from '@erp/shared';
 import { DB } from '../../db/db.module';
 import type { Db } from '../../db/client';
@@ -16,6 +16,7 @@ import {
   pedidos,
   productoTallas,
   productos,
+  usuarios,
 } from '../../db/schema';
 
 /** Estados en los que el pedido ya consumió inventario. */
@@ -377,28 +378,97 @@ export class ReportesService {
    * Envío cobrado vs costo por viaje, por vehículo y distrito.
    * Cuenta los pedidos que salieron a reparto (en camino) dentro del rango.
    */
+  /**
+   * Envíos que salieron en el rango (paso a en_camino). Por cada uno: la
+   * tarifa que pagó el cliente y lo que de verdad se le pagó al taxi o
+   * motorizado (con su foto). Si todavía no se registró el costo real, el
+   * resumen usa el costo estimado del vehículo y lo cuenta como pendiente.
+   */
   async envios(r: RangoFechas) {
     const salieron = await this.pedidosConTransicion(r, 'en_camino', [
       'en_camino',
       'entregado',
     ]);
-    const [filas, costos] = await Promise.all([
-      salieron.length
-        ? this.db
-            .select({
-              vehiculo: pedidos.vehiculo,
-              costoEnvio: pedidos.costoEnvio,
-              distrito: distritos.nombre,
-            })
-            .from(pedidos)
-            .innerJoin(distritos, eq(pedidos.distritoId, distritos.id))
-            .where(inArray(pedidos.id, salieron))
-        : Promise.resolve([]),
+    if (!salieron.length)
+      return {
+        rango: r,
+        filas: [],
+        detalle: [],
+        totales: {
+          viajes: 0,
+          cobrado: 0,
+          costo: 0,
+          diferencia: 0,
+          pagadoReal: 0,
+          cobradoConReal: 0,
+          conCostoReal: 0,
+          sinCostoReal: 0,
+        },
+      };
+    const [filas, costos, salidas] = await Promise.all([
+      this.db
+        .select({
+          pedidoId: pedidos.id,
+          codigo: pedidos.codigo,
+          vehiculo: pedidos.vehiculo,
+          costoEnvio: pedidos.costoEnvio,
+          envioCostoReal: pedidos.envioCostoReal,
+          envioTransportista: pedidos.envioTransportista,
+          envioEvidencia: pedidos.envioEvidencia,
+          envioRegistradoAt: pedidos.envioRegistradoAt,
+          registradoPor: usuarios.nombre,
+          distrito: distritos.nombre,
+        })
+        .from(pedidos)
+        .innerJoin(distritos, eq(pedidos.distritoId, distritos.id))
+        .leftJoin(usuarios, eq(usuarios.id, pedidos.envioRegistradoPor))
+        .where(inArray(pedidos.id, salieron)),
       this.db.select().from(costosVehiculo),
+      this.db
+        .select({
+          pedidoId: pedidoHistorialEstado.pedidoId,
+          at: min(pedidoHistorialEstado.createdAt),
+        })
+        .from(pedidoHistorialEstado)
+        .where(
+          and(
+            inArray(pedidoHistorialEstado.pedidoId, salieron),
+            eq(pedidoHistorialEstado.estadoNuevo, 'en_camino'),
+          ),
+        )
+        .groupBy(pedidoHistorialEstado.pedidoId),
     ]);
     const costoViaje = new Map(
       costos.map((c) => [c.vehiculo, Number(c.costoPorViaje)]),
     );
+    const salidaDe = new Map(salidas.map((s) => [s.pedidoId, s.at]));
+
+    // Los recojos en tienda no tienen viaje (ni distrito ni vehículo).
+    const detalle = filas
+      .filter((f) => f.vehiculo)
+      .map((f) => {
+        const cobrado = Number(f.costoEnvio);
+        const real =
+          f.envioCostoReal === null ? null : Number(f.envioCostoReal);
+        return {
+          pedidoId: f.pedidoId,
+          codigo: f.codigo,
+          salida: salidaDe.get(f.pedidoId) ?? null,
+          distrito: f.distrito,
+          vehiculo: f.vehiculo!,
+          cobrado: r2(cobrado),
+          costoReal: real === null ? null : r2(real),
+          diferencia: real === null ? null : r2(cobrado - real),
+          estimado: costoViaje.get(f.vehiculo!) ?? 0,
+          transportista: f.envioTransportista,
+          tieneEvidencia: !!f.envioEvidencia,
+          registradoPor: f.registradoPor,
+          registradoAt: f.envioRegistradoAt,
+        };
+      })
+      .sort((a, b) =>
+        String(b.salida ?? '').localeCompare(String(a.salida ?? '')),
+      );
 
     const grupos = new Map<
       string,
@@ -408,22 +478,23 @@ export class ReportesService {
         viajes: number;
         cobrado: number;
         costo: number;
+        sinCostoReal: number;
       }
     >();
-    for (const f of filas) {
-      // Los recojos en tienda no tienen viaje (ni distrito ni vehículo).
-      if (!f.vehiculo) continue;
-      const k = `${f.distrito}:${f.vehiculo}`;
+    for (const d of detalle) {
+      const k = `${d.distrito}:${d.vehiculo}`;
       const g = grupos.get(k) ?? {
-        distrito: f.distrito,
-        vehiculo: f.vehiculo,
+        distrito: d.distrito,
+        vehiculo: d.vehiculo,
         viajes: 0,
         cobrado: 0,
         costo: 0,
+        sinCostoReal: 0,
       };
       g.viajes += 1;
-      g.cobrado += Number(f.costoEnvio);
-      g.costo += costoViaje.get(f.vehiculo) ?? 0;
+      g.cobrado += d.cobrado;
+      g.costo += d.costoReal ?? d.estimado;
+      if (d.costoReal === null) g.sinCostoReal += 1;
       grupos.set(k, g);
     }
     const lista = [...grupos.values()]
@@ -438,14 +509,21 @@ export class ReportesService {
           a.distrito.localeCompare(b.distrito) ||
           a.vehiculo.localeCompare(b.vehiculo),
       );
+    const conReal = detalle.filter((d) => d.costoReal !== null);
     return {
       rango: r,
       filas: lista,
+      detalle,
       totales: {
         viajes: lista.reduce((a, f) => a + f.viajes, 0),
         cobrado: r2(lista.reduce((a, f) => a + f.cobrado, 0)),
         costo: r2(lista.reduce((a, f) => a + f.costo, 0)),
         diferencia: r2(lista.reduce((a, f) => a + f.diferencia, 0)),
+        /** Solo los envíos con costo real registrado. */
+        pagadoReal: r2(conReal.reduce((a, d) => a + (d.costoReal ?? 0), 0)),
+        cobradoConReal: r2(conReal.reduce((a, d) => a + d.cobrado, 0)),
+        conCostoReal: conReal.length,
+        sinCostoReal: detalle.length - conReal.length,
       },
     };
   }

@@ -18,6 +18,7 @@ import { CotizacionesService } from '../modules/pedidos/cotizaciones.service';
 import { DisponibilidadService } from '../modules/pedidos/disponibilidad.service';
 import { UbicacionService } from '../modules/pedidos/ubicacion.service';
 import { FotosService } from '../modules/pedidos/fotos.service';
+import { EnvioCostoService } from '../modules/pedidos/envio-costo.service';
 import { ItemResolverService } from '../modules/pedidos/item-resolver.service';
 import { PedidosService } from '../modules/pedidos/pedidos.service';
 import { ReportesService } from '../modules/reportes/reportes.service';
@@ -123,6 +124,7 @@ export async function crearEntornoDePrueba(env: Record<string, string> = {}) {
     pagos,
     pedidos,
     fotos,
+    envioCosto: new EnvioCostoService(db, config),
     /** Sube una foto de prueba (requisito para pasar a en_camino). */
     subirFoto: (pedidoId: string) =>
       fotos.subir(pedidoId, JPEG_PRUEBA, usuarios.produccion),

@@ -49,6 +49,12 @@ export interface PedidoDelivery {
   telefonoReceptor: string;
   /** Envío anónimo: al entregar no se dice quién lo envía. */
   anonimo: boolean;
+  /** Tarifa de envío que pagó el cliente. */
+  costoEnvio: string;
+  /** Lo que de verdad se le pagó al taxi o motorizado (null: aún no se registra). */
+  envioCostoReal: string | null;
+  envioTransportista: string | null;
+  tieneEvidencia: boolean;
   clienteNombre: string;
   clienteTelefono: string | null;
   vehiculo: Vehiculo;
@@ -205,8 +211,34 @@ export interface ReporteMasVendidos {
 
 export interface ReporteEnvios {
   rango: Rango;
-  filas: { distrito: string; vehiculo: Vehiculo; viajes: number; cobrado: number; costo: number; diferencia: number }[];
-  totales: { viajes: number; cobrado: number; costo: number; diferencia: number };
+  /** Por distrito y vehículo. "costo" usa el costo real o, si falta, el estimado del vehículo. */
+  filas: { distrito: string; vehiculo: Vehiculo; viajes: number; cobrado: number; costo: number; diferencia: number; sinCostoReal: number }[];
+  /** Un renglón por envío, con lo cobrado al cliente y lo pagado al transportista. */
+  detalle: {
+    pedidoId: string;
+    codigo: string;
+    salida: string | null;
+    distrito: string;
+    vehiculo: Vehiculo;
+    cobrado: number;
+    costoReal: number | null;
+    diferencia: number | null;
+    estimado: number;
+    transportista: string | null;
+    tieneEvidencia: boolean;
+    registradoPor: string | null;
+    registradoAt: string | null;
+  }[];
+  totales: {
+    viajes: number;
+    cobrado: number;
+    costo: number;
+    diferencia: number;
+    pagadoReal: number;
+    cobradoConReal: number;
+    conCostoReal: number;
+    sinCostoReal: number;
+  };
 }
 
 export interface ReporteCobros {

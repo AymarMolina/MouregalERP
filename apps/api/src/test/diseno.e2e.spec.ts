@@ -270,7 +270,9 @@ describe('Diseño Mouregal: venta rápida, caja, clientes y usuarios (e2e)', () 
         .get('/api/reportes/merma?desde=2000-01-01&hasta=2100-01-01')
         .expect(200)
     ).body as { filas: { codigo: string; cantidadProduccion: number }[] };
-    expect(r.filas.find((f) => f.codigo === 'ROS-ROJ')?.cantidadProduccion).toBe(1);
+    expect(
+      r.filas.find((f) => f.codigo === 'ROS-ROJ')?.cantidadProduccion,
+    ).toBe(1);
   });
 
   it('merma en almacén: Producción la registra, sale del stock y del reporte aparte', async () => {
@@ -285,20 +287,36 @@ describe('Diseño Mouregal: venta rápida, caja, clientes y usuarios (e2e)', () 
       .expect(201);
     expect(r.body.stock).toBe(stock - 5);
     await como('vendedora')
-      .post('/api/inventario/merma', { insumoId: rosa.id, cantidad: 1, motivo: 'rotura' })
+      .post('/api/inventario/merma', {
+        insumoId: rosa.id,
+        cantidad: 1,
+        motivo: 'rotura',
+      })
       .expect(403);
     await como('admin')
-      .post('/api/inventario/merma', { insumoId: rosa.id, cantidad: stock + 1, motivo: 'rotura' })
+      .post('/api/inventario/merma', {
+        insumoId: rosa.id,
+        cantidad: stock + 1,
+        motivo: 'rotura',
+      })
       .expect(400);
     await como('admin')
-      .post('/api/inventario/merma', { insumoId: rosa.id, cantidad: 1, motivo: 'otro' })
+      .post('/api/inventario/merma', {
+        insumoId: rosa.id,
+        cantidad: 1,
+        motivo: 'otro',
+      })
       .expect(400);
     const rep = (
       await como('admin')
         .get('/api/reportes/merma?desde=2000-01-01&hasta=2100-01-01')
         .expect(200)
     ).body as {
-      filas: { codigo: string; cantidadAlmacen: number; cantidadProduccion: number }[];
+      filas: {
+        codigo: string;
+        cantidadAlmacen: number;
+        cantidadProduccion: number;
+      }[];
       totales: { valorAlmacen: number };
     };
     const fila = rep.filas.find((f) => f.codigo === 'ROS-ROJ');

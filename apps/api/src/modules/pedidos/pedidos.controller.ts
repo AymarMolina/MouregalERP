@@ -21,6 +21,7 @@ import type { Request } from 'express';
 import { z } from 'zod';
 import {
   asignarInputSchema,
+  costoEnvioRealInputSchema,
   parteCobroSchema,
   pedidoItemInputSchema,
   consumoInputSchema,
@@ -35,6 +36,7 @@ import type { JwtPayload } from '../auth/strategies/jwt-access.strategy';
 import { PedidosService } from './pedidos.service';
 import { UbicacionService } from './ubicacion.service';
 import { FOTO_MAX_BYTES, FotosService } from './fotos.service';
+import { EnvioCostoService } from './envio-costo.service';
 
 @Controller('pedidos')
 export class PedidosController {
@@ -42,6 +44,7 @@ export class PedidosController {
     private readonly pedidos: PedidosService,
     private readonly ubicacion: UbicacionService,
     private readonly fotos: FotosService,
+    private readonly envioCosto: EnvioCostoService,
   ) {}
 
   /** Vista previa del mapa: resuelve un link de Google Maps a coordenadas. */
@@ -128,6 +131,43 @@ export class PedidosController {
     @Req() req: Request & { user: JwtPayload },
   ) {
     return this.fotos.subir(id, archivo?.buffer, req.user.sub);
+  }
+
+  /**
+   * Costo real del envío (multipart): monto, transportista y la foto de la
+   * evidencia en el campo "evidencia". Para corregir el monto sin cambiar la
+   * foto, se manda sin archivo.
+   */
+  @Roles('admin', 'vendedora', 'delivery')
+  @Post(':id/costo-envio')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(
+    FileInterceptor('evidencia', {
+      limits: { fileSize: FOTO_MAX_BYTES, files: 1 },
+    }),
+  )
+  registrarCostoEnvio(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+    @UploadedFile() archivo: { buffer: Buffer } | undefined,
+    @Req() req: Request & { user: JwtPayload },
+  ) {
+    return this.envioCosto.registrar(
+      id,
+      costoEnvioRealInputSchema.parse(body),
+      archivo?.buffer,
+      req.user.sub,
+    );
+  }
+
+  @Roles('admin', 'vendedora', 'delivery')
+  @Get(':id/costo-envio/evidencia')
+  async verEvidenciaEnvio(@Param('id', ParseUUIDPipe) id: string) {
+    const f = await this.envioCosto.evidencia(id);
+    return new StreamableFile(createReadStream(f.ruta), {
+      type: f.tipoMime,
+      disposition: 'inline',
+    });
   }
 
   @Roles('admin', 'produccion')

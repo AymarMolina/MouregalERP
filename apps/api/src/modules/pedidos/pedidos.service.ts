@@ -586,6 +586,11 @@ export class PedidosService {
         total: pedidos.total,
         totalPagado: pedidos.totalPagado,
         repartidorId: pedidos.repartidorId,
+        // Tarifa que pagó el cliente y lo que de verdad costó el envío.
+        costoEnvio: pedidos.costoEnvio,
+        envioCostoReal: pedidos.envioCostoReal,
+        envioTransportista: pedidos.envioTransportista,
+        tieneEvidencia: sql<boolean>`${pedidos.envioEvidencia} is not null`,
         distrito: distritos.nombre,
         clienteNombre: clientes.nombre,
         clienteTelefono: clientes.telefono,

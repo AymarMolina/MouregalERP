@@ -77,6 +77,18 @@ export const pedidos = pgTable(
     // Primera vez que se imprimió la comanda (etiqueta del ramo). La impresión
     // automática de Producción solo imprime los pedidos que aún no la tienen.
     comandaImpresaAt: timestamp('comanda_impresa_at', { withTimezone: true }),
+    // Lo que de verdad se le pagó al taxi o motorizado (el cliente paga
+    // `costo_envio`, la tarifa). Con foto de la evidencia (Yape, recibo, app).
+    envioCostoReal: numeric('envio_costo_real', { precision: 12, scale: 2 }),
+    envioTransportista: text('envio_transportista'),
+    envioEvidencia: text('envio_evidencia'),
+    envioEvidenciaMime: text('envio_evidencia_mime'),
+    envioRegistradoPor: uuid('envio_registrado_por').references(
+      () => usuarios.id,
+    ),
+    envioRegistradoAt: timestamp('envio_registrado_at', {
+      withTimezone: true,
+    }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),

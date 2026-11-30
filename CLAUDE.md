@@ -76,6 +76,7 @@ Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery@mouregal.pe`, 
 - `0008_caja_clientes_cobrador` (2026-11-26, diseño Mouregal) — agrega `cajas`, `caja_movimientos`, `cliente_fechas`, `pagos.registrado_por` y un índice único parcial (una caja abierta por usuario, escrito a mano al final del SQL). Solo agrega.
 - `0009_pedido_comanda_impresa` (2026-11-30) — agrega `pedidos.comanda_impresa_at`. Aplicada en la rama de desarrollo de Neon.
 - `0010_pedido_anonimo` (2026-11-30) — agrega `pedidos.anonimo` (boolean, por defecto false). Aplicada en la rama de desarrollo de Neon.
+- `0011_pedido_costo_real_envio` (2026-11-30) — agrega `pedidos.envio_costo_real`, `envio_transportista`, `envio_evidencia`(+`_mime`), `envio_registrado_por` y `envio_registrado_at`. Aplicada en la rama de desarrollo de Neon.
 - **Rama de desarrollo de Neon (estado al 2026-11-08):** tiene `0000` y `0001` aplicadas. Se vació (TRUNCATE de las tablas de la app, sin tocar `drizzle.__drizzle_migrations`) y se volvió a sembrar: 16 insumos que cuadran con su Kardex (solo apertura), 3 productos con receta S/M/L, 5 reglas, 3 extras, 8 distritos, 5 usuarios, **0 pedidos**. Antes tenía restos de una prueba vieja (consumos de un pedido borrado y un producto "Ramo de Prueba E2E"); ya no.
 
 ## Arquitectura y dónde vive cada regla
@@ -131,6 +132,10 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
   - Cualquier `Tabla` con `csv`: botón «PDF» junto a «Excel» que abre la vista previa con membrete. Las clases `print:` fijan el diseño impreso (los breakpoints de pantalla no aplican al ancho de la hoja).
   - Gráficos categóricos: paleta de marca validada para daltonismo en `reporte-ventas.component.ts` (orden fijo; más de 5 categorías se agrupan en «Otros»).
 - **Excel con marca:** logo incrustado, membrete, cifras en tarjetas, cabecera morada, formatos S/ y %, fila de totales con `SUBTOTAL` (opciones `titulo`, `totales` y `formatos` de `Tabla`), listo para imprimir.
+- **Costo real del envío** (`EnvioCostoService`, `POST /pedidos/:id/costo-envio` multipart y `GET …/costo-envio/evidencia`): quien pide el taxi o motorizado (vendedora, delivery o admin) registra cuánto le pagó, quién lo llevó y la foto de la evidencia.
+  - La foto es obligatoria la primera vez y va en `<FOTOS_DIR>/envios`. Se puede corregir el monto sin volver a subir la foto.
+  - Se registra con el pedido listo, en camino o entregado: en Delivery ("Falta el costo del envío" en ámbar) o en el detalle del pedido.
+  - Reportes → Envíos usa el costo real (o el estimado del vehículo si falta) y muestra el detalle por envío con la foto.
 - **Exportar a Excel:** `.xlsx` real generado sin dependencias en `shared/tabla/excel.ts`. Cada `Tabla` con `csv` muestra el botón "Excel" junto a la paginación (exporta lo seleccionado o, si no hay selección, todo lo filtrado). Delivery, Producción y Compras sugeridas tienen su propio botón.
 - **Comanda impresa** (`core/comanda/`): ticket de 80 mm para pegar al ramo.
   - Muestra el código, el día y la hora de entrega, la hora de salida (entrega − `MINUTOS_ANTES_DE_SALIR` = 60) o "Recoge en tienda", los arreglos, el destino, el cliente, "PAGADO" o el saldo por cobrar, y la dedicatoria.

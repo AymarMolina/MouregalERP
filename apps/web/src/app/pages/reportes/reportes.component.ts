@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal, viewChild } from "@angular
 import { FormsModule } from "@angular/forms";
 import { mensajeError } from "../../core/http/errores";
 import { ReportesApi } from "../../core/operacion/operacion.service";
+import { PedidosService } from "../../core/pedidos/pedidos.service";
 import type {
   ReporteCobros,
   ReporteEnvios,
@@ -29,6 +30,7 @@ type Pestana = "resumen" | "cobros" | "margen" | "merma" | "vendidos" | "envios"
 })
 export class ReportesComponent implements OnInit {
   private readonly api = inject(ReportesApi);
+  private readonly pedidosApi = inject(PedidosService);
 
   readonly soles = soles;
   readonly cantidad = cantidad;
@@ -105,8 +107,49 @@ export class ReportesComponent implements OnInit {
     nombreCsv: "reporte-envios",
     placeholderBusqueda: "Buscar distrito",
     totales: ["viajes", "cobrado", "costo", "diferencia"],
-    csv: (f) => ({ distrito: f.distrito, vehiculo: f.vehiculo, viajes: f.viajes, cobrado: f.cobrado, costo: f.costo, diferencia: f.diferencia }),
+    csv: (f) => ({ distrito: f.distrito, vehiculo: f.vehiculo, viajes: f.viajes, cobrado: f.cobrado, costo: f.costo, diferencia: f.diferencia, sinCostoReal: f.sinCostoReal }),
   });
+
+  /** Un renglón por envío: cobrado al cliente contra lo pagado al taxi o motorizado. */
+  readonly tablaEnviosDetalle = new Tabla(() => this.envios()?.detalle ?? [], {
+    id: (f) => f.pedidoId,
+    porPagina: 15,
+    nombreCsv: "reporte-costo-real-envios",
+    titulo: "Costo real de los envíos",
+    placeholderBusqueda: "Buscar pedido, distrito o transportista",
+    totales: ["cobrado", "pagado", "diferencia"],
+    csv: (f) => ({
+      salida: this.fechaHora(f.salida),
+      pedido: f.codigo,
+      distrito: f.distrito,
+      vehiculo: f.vehiculo,
+      transportista: f.transportista ?? "",
+      cobrado: f.cobrado,
+      pagado: f.costoReal ?? "",
+      diferencia: f.diferencia ?? "",
+      foto: f.tieneEvidencia ? "Sí" : "No",
+      registradoPor: f.registradoPor ?? "",
+    }),
+  });
+
+  /** Foto de la evidencia abierta desde el reporte. */
+  readonly fotoEnvio = signal<{ codigo: string; url: string | null; error?: string } | null>(null);
+
+  async verFotoEnvio(pedidoId: string, codigo: string): Promise<void> {
+    this.fotoEnvio.set({ codigo, url: null });
+    try {
+      const url = URL.createObjectURL(await this.pedidosApi.evidenciaEnvio(pedidoId));
+      this.fotoEnvio.set({ codigo, url });
+    } catch (err) {
+      this.fotoEnvio.set({ codigo, url: null, error: mensajeError(err, "No se pudo cargar la foto") });
+    }
+  }
+
+  cerrarFotoEnvio(): void {
+    const f = this.fotoEnvio();
+    if (f?.url) URL.revokeObjectURL(f.url);
+    this.fotoEnvio.set(null);
+  }
 
   readonly tablaCobros = new Tabla(() => this.cobros()?.filas ?? [], {
     id: (f) => f.pagoId,

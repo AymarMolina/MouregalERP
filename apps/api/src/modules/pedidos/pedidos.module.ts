@@ -6,6 +6,7 @@ import { CotizacionesController } from './cotizaciones.controller';
 import { CotizacionesService } from './cotizaciones.service';
 import { DisponibilidadService } from './disponibilidad.service';
 import { FotosService } from './fotos.service';
+import { EnvioCostoService } from './envio-costo.service';
 import { ItemResolverService } from './item-resolver.service';
 import { DeliveryController, PedidosController } from './pedidos.controller';
 import { PagosModule } from '../pagos/pagos.module';
@@ -28,6 +29,7 @@ import { UbicacionService } from './ubicacion.service';
     ConsultasService,
     UbicacionService,
     FotosService,
+    EnvioCostoService,
   ],
   exports: [DisponibilidadService],
 })

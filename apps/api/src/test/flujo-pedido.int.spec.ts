@@ -2,7 +2,13 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import type { PedidoEntrada as PedidoInput } from '@erp/shared';
 import * as schema from '../db/schema';
-import { crearEntornoDePrueba, type EntornoDePrueba } from './db-test';
+import {
+  crearEntornoDePrueba,
+  JPEG_PRUEBA,
+  type EntornoDePrueba,
+} from './db-test';
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
 
 jest.setTimeout(60_000);
 
@@ -265,6 +271,40 @@ describe('Flujo de pedido (integración, Postgres en memoria)', () => {
     );
     expect(enCamino.estado).toBe('en_camino');
     expect(enCamino.repartidorId).toBe(e.usuarios.delivery);
+
+    // Costo real del envío: sin foto no se guarda; con foto, sí, y el reporte lo usa.
+    await expect(
+      e.envioCosto.registrar(
+        pedido.id,
+        { monto: 9 },
+        undefined,
+        e.usuarios.delivery,
+      ),
+    ).rejects.toThrow(/foto/);
+    await e.envioCosto.registrar(
+      pedido.id,
+      { monto: 9, transportista: 'Juan · Indrive' },
+      JPEG_PRUEBA,
+      e.usuarios.delivery,
+    );
+    const conCosto = await e.pedidos.findOne(pedido.id);
+    expect(conCosto.envioCostoReal).toBe('9.00');
+    expect(conCosto.envioTransportista).toBe('Juan · Indrive');
+    // Corregir el monto sin volver a subir la foto.
+    await e.envioCosto.registrar(
+      pedido.id,
+      { monto: 10 },
+      undefined,
+      e.usuarios.delivery,
+    );
+    const reporte = await e.reportes.envios({
+      desde: '1900-01-01',
+      hasta: '2999-12-31',
+    });
+    const fila = reporte.detalle.find((d) => d.pedidoId === pedido.id);
+    expect(fila?.costoReal).toBe(10);
+    expect(fila?.tieneEvidencia).toBe(true);
+    expect(fila?.diferencia).toBe(r2(Number(pedido.costoEnvio) - 10));
 
     const pagos = await e.pagos.listPorPedido(pedido.id);
     expect(pagos.find((p) => p.tipo === 'adelanto')?.estado).toBe('anulado');

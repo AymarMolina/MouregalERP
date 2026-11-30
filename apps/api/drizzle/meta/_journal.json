@@ -78,6 +78,13 @@
       "when": 1796074023313,
       "tag": "0010_pedido_anonimo",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796076034090,
+      "tag": "0011_pedido_costo_real_envio",
+      "breakpoints": true
     }
   ]
 }

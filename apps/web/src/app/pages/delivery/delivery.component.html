@@ -117,6 +117,35 @@
                   <span class="text-muted">Total {{ soles(p.total) }}</span>
                 </div>
 
+                <!-- Costo real del envío: lo pagado al taxi o motorizado, con foto. -->
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2"
+                  [class.border-line]="p.envioCostoReal !== null || p.estado === 'listo'"
+                  [class.border-saldo-fg]="p.envioCostoReal === null && p.estado !== 'listo'"
+                  [class.bg-saldo-bg]="p.envioCostoReal === null && p.estado !== 'listo'"
+                >
+                  @if (p.envioCostoReal !== null) {
+                    <div class="text-[13.5px]">
+                      <span class="text-muted">Envío pagado:</span> <strong class="tabular-nums">{{ soles(p.envioCostoReal) }}</strong>
+                      <span class="text-muted"> · cobrado {{ soles(p.costoEnvio) }}</span>
+                      @if (p.envioTransportista) {
+                        <div class="text-muted">{{ p.envioTransportista }}</div>
+                      }
+                    </div>
+                  } @else {
+                    <div class="text-[13.5px]">
+                      @if (p.estado === 'listo') {
+                        <span class="text-muted">Al pedir el taxi o motorizado, registra cuánto le pagas.</span>
+                      } @else {
+                        <strong>Falta el costo del envío</strong>
+                        <div class="text-muted">Cobrado al cliente: {{ soles(p.costoEnvio) }}</div>
+                      }
+                    </div>
+                  }
+                  <button type="button" class="btn-secondary px-3 py-1.5" (click)="costoDe.set(p)">
+                    <app-icon name="foto" [size]="15" /> {{ p.envioCostoReal !== null ? "Ver o corregir" : "Registrar costo" }}
+                  </button>
+                </div>
+
                 @if (p.estado === "listo" || p.estado === "en_camino") {
                   <div class="border-t border-line pt-3">
                     <app-fotos-pedido [pedidoId]="p.id" />
@@ -167,5 +196,9 @@
         </section>
       }
     </div>
+  }
+
+  @if (costoDe(); as envio) {
+    <app-costo-envio [envio]="envio" (cerrar)="costoDe.set(null)" (guardado)="costoGuardado(envio.id, $event)" />
   }
 </div>
