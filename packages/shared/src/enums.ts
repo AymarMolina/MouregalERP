@@ -137,3 +137,33 @@ export const MOTIVO_MERMA_ETIQUETA: Record<MotivoMerma, string> = {
   vencida: "Vencida",
   otro: "Otro",
 };
+
+/** Categorías de gastos operativos (sección Gastos). */
+export const CATEGORIA_GASTO = [
+  "sueldos",
+  "alquiler",
+  "luz",
+  "agua",
+  "internet_telefono",
+  "movilidad",
+  "publicidad",
+  "limpieza",
+  "mantenimiento",
+  "impuestos",
+  "otros",
+] as const;
+export type CategoriaGasto = (typeof CATEGORIA_GASTO)[number];
+
+export const ETIQUETA_CATEGORIA_GASTO: Record<CategoriaGasto, string> = {
+  sueldos: "Sueldos",
+  alquiler: "Alquiler",
+  luz: "Luz",
+  agua: "Agua",
+  internet_telefono: "Internet y teléfono",
+  movilidad: "Movilidad",
+  publicidad: "Publicidad",
+  limpieza: "Limpieza y útiles",
+  mantenimiento: "Mantenimiento",
+  impuestos: "Impuestos",
+  otros: "Otros",
+};

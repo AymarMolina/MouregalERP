@@ -15,6 +15,7 @@ import { PagosModule } from './modules/pagos/pagos.module';
 import { ReportesModule } from './modules/reportes/reportes.controller';
 import { SaludController } from './salud.controller';
 import { CajaModule } from './modules/caja/caja.module';
+import { GastosModule } from './modules/gastos/gastos.module';
 import { ClientesModule } from './modules/clientes/clientes.module';
 
 @Module({
@@ -31,6 +32,7 @@ import { ClientesModule } from './modules/clientes/clientes.module';
     ReportesModule,
     DashboardModule,
     CajaModule,
+    GastosModule,
     ClientesModule,
   ],
   controllers: [SaludController],

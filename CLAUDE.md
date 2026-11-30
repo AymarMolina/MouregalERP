@@ -82,6 +82,7 @@ Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery@mouregal.pe`, 
 - `0009_pedido_comanda_impresa` (2026-11-30) — agrega `pedidos.comanda_impresa_at`. Aplicada en la rama de desarrollo de Neon.
 - `0010_pedido_anonimo` (2026-11-30) — agrega `pedidos.anonimo` (boolean, por defecto false). Aplicada en la rama de desarrollo de Neon.
 - `0011_pedido_costo_real_envio` (2026-11-30) — agrega `pedidos.envio_costo_real`, `envio_transportista`, `envio_evidencia`(+`_mime`), `envio_registrado_por` y `envio_registrado_at`. Aplicada en la rama de desarrollo de Neon.
+- `0012_gastos_operativos` (2026-11-30) — crea la tabla `gastos` (fecha, periodo AAAA-MM, categoría, monto, comprobante…). Aplicada en la rama de desarrollo de Neon.
 - **Rama de desarrollo de Neon (estado al 2026-11-08):** tiene `0000` y `0001` aplicadas. Se vació (TRUNCATE de las tablas de la app, sin tocar `drizzle.__drizzle_migrations`) y se volvió a sembrar: 16 insumos que cuadran con su Kardex (solo apertura), 3 productos con receta S/M/L, 5 reglas, 3 extras, 8 distritos, 5 usuarios, **0 pedidos**. Antes tenía restos de una prueba vieja (consumos de un pedido borrado y un producto "Ramo de Prueba E2E"); ya no.
 
 ## Arquitectura y dónde vive cada regla
@@ -141,6 +142,17 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
   - La foto es obligatoria la primera vez y va en `<FOTOS_DIR>/envios`. Se puede corregir el monto sin volver a subir la foto.
   - Se registra con el pedido listo, en camino o entregado: en Delivery ("Falta el costo del envío" en ámbar) o en el detalle del pedido.
   - Reportes → Envíos usa el costo real (o el estimado del vehículo si falta) y muestra el detalle por envío con la foto.
+- **Gastos operativos** (`/gastos`, módulo `gastos`): **solo admin**. Los demás roles reciben 403, incluido para sueldos.
+  - Cada gasto tiene categoría (`CATEGORIA_GASTO` en shared), monto, fecha de pago, **mes al que corresponde** (`periodo`), a quién, método y foto de comprobante opcional (`<FOTOS_DIR>/gastos`).
+  - `GET /gastos/resultados?desde=AAAA-MM&hasta=AAAA-MM` arma el estado de resultados por mes, en hora de Lima:
+    - cobrado: pagos confirmados;
+    - menos flores e insumos: salidas de Kardex de pedidos al costo;
+    - menos merma de almacén;
+    - menos envíos reales;
+    - menos gastos por periodo;
+    - igual a utilidad.
+  - Se ve en Reportes → Utilidad. `/reportes?ver=resultados` abre esa pestaña.
+  - Los insumos con costo 0 no suman al costo hasta que se registren compras.
 - **Exportar a Excel:** `.xlsx` real generado sin dependencias en `shared/tabla/excel.ts`. Cada `Tabla` con `csv` muestra el botón "Excel" junto a la paginación (exporta lo seleccionado o, si no hay selección, todo lo filtrado). Delivery, Producción y Compras sugeridas tienen su propio botón.
 - **Comanda impresa** (`core/comanda/`): ticket de 80 mm para pegar al ramo.
   - Muestra el código, el día y la hora de entrega, la hora de salida (entrega − `MINUTOS_ANTES_DE_SALIR` = 60) o "Recoge en tienda", los arreglos, el destino, el cliente, "PAGADO" o el saldo por cobrar, y la dedicatoria.

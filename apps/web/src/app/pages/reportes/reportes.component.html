@@ -329,24 +329,24 @@
         Si un envío todavía no lo tiene, el resumen usa el costo estimado del vehículo (Tarifario).
       </p>
       <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div class="kpi">
+        <div class="kpi flex-col items-stretch gap-1">
           <div class="text-[13px] text-muted">Cobrado a clientes</div>
           <div class="text-[22px] font-bold tabular-nums">{{ soles(e.totales.cobradoConReal) }}</div>
           <div class="text-[12px] text-muted">en {{ e.totales.conCostoReal }} envíos con costo registrado</div>
         </div>
-        <div class="kpi">
+        <div class="kpi flex-col items-stretch gap-1">
           <div class="text-[13px] text-muted">Pagado a transportistas</div>
           <div class="text-[22px] font-bold tabular-nums">{{ soles(e.totales.pagadoReal) }}</div>
           <div class="text-[12px] text-muted">con foto de evidencia</div>
         </div>
-        <div class="kpi">
+        <div class="kpi flex-col items-stretch gap-1">
           <div class="text-[13px] text-muted">Diferencia</div>
           <div class="text-[22px] font-bold tabular-nums" [class.text-negativo]="e.totales.cobradoConReal - e.totales.pagadoReal < 0" [class.text-positivo]="e.totales.cobradoConReal - e.totales.pagadoReal >= 0">
             {{ soles(e.totales.cobradoConReal - e.totales.pagadoReal) }}
           </div>
           <div class="text-[12px] text-muted">cobrado menos pagado</div>
         </div>
-        <div class="kpi" [class.!border-saldo-fg]="e.totales.sinCostoReal > 0" [class.!bg-saldo-bg]="e.totales.sinCostoReal > 0">
+        <div class="kpi flex-col items-stretch gap-1" [class.!border-saldo-fg]="e.totales.sinCostoReal > 0" [class.!bg-saldo-bg]="e.totales.sinCostoReal > 0">
           <div class="text-[13px] text-muted">Sin costo registrado</div>
           <div class="text-[22px] font-bold tabular-nums">{{ e.totales.sinCostoReal }}</div>
           <div class="text-[12px] text-muted">{{ e.totales.sinCostoReal ? "regístralos en Delivery" : "todos al día" }}</div>
@@ -464,6 +464,103 @@
             }
           </tbody>
         </table>
+        </div>
+      </div>
+    }
+
+    <!-- UTILIDAD (estado de resultados) -->
+    @if (pestana() === "resultados" && resultados(); as res) {
+      <p class="mb-3 text-muted">
+        Por mes completo, del mes de "desde" al de "hasta". Cobrado = pagos confirmados. Flores e insumos = lo que salió del inventario para los pedidos, al costo promedio.
+        Envíos = lo pagado a taxis y motorizados. Gastos = lo registrado en <a routerLink="/gastos" class="underline">Gastos</a>.
+      </p>
+      <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div class="kpi flex-col items-stretch gap-1">
+          <div class="text-[13px] text-muted">Cobrado</div>
+          <div class="text-[22px] font-bold tabular-nums">{{ soles(res.totales.cobrado) }}</div>
+        </div>
+        <div class="kpi flex-col items-stretch gap-1">
+          <div class="text-[13px] text-muted">Flores, insumos y envíos</div>
+          <div class="text-[22px] font-bold tabular-nums">{{ soles(res.totales.insumos + res.totales.mermaAlmacen + res.totales.envios) }}</div>
+        </div>
+        <div class="kpi flex-col items-stretch gap-1">
+          <div class="text-[13px] text-muted">Gastos operativos</div>
+          <div class="text-[22px] font-bold tabular-nums">{{ soles(res.totales.gastos) }}</div>
+        </div>
+        <div class="kpi flex-col items-stretch gap-1" [class.!border-negativo]="res.totales.utilidad < 0">
+          <div class="text-[13px] text-muted">Utilidad</div>
+          <div class="text-[22px] font-bold tabular-nums" [class.text-negativo]="res.totales.utilidad < 0" [class.text-positivo]="res.totales.utilidad >= 0">{{ soles(res.totales.utilidad) }}</div>
+          @if (res.totales.cobrado > 0) {
+            <div class="text-[12px] text-muted">{{ ((res.totales.utilidad / res.totales.cobrado) * 100).toFixed(0) }}% de lo cobrado</div>
+          }
+        </div>
+      </div>
+
+      <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+        <div class="table-wrap">
+          <div class="table-head">
+            <h2 class="table-title">Estado de resultados por mes</h2>
+            <app-paginacion [tabla]="tablaResultados" />
+          </div>
+          <app-seleccion-bar [tabla]="tablaResultados" />
+          <div class="overflow-x-auto">
+          <table class="table">
+            <thead>
+              <tr>
+                <th class="col-check"><app-check-todos [tabla]="tablaResultados" /></th>
+                <th>Mes</th>
+                <th class="text-right">Cobrado</th>
+                <th class="text-right">Flores e insumos</th>
+                <th class="text-right">Merma almacén</th>
+                <th class="text-right">Envíos</th>
+                <th class="text-right">Gastos</th>
+                <th class="text-right">Utilidad</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of tablaResultados.filas(); track f.periodo) {
+                <tr [class.fila-sel]="tablaResultados.marcado(f)">
+                  <td class="col-check"><app-check-fila [tabla]="tablaResultados" [fila]="f" /></td>
+                  <td class="font-medium capitalize">{{ nombreMes(f.periodo) }}</td>
+                  <td class="text-right tabular-nums">{{ soles(f.cobrado) }}</td>
+                  <td class="text-right tabular-nums text-muted">− {{ soles(f.insumos) }}</td>
+                  <td class="text-right tabular-nums text-muted">− {{ soles(f.mermaAlmacen) }}</td>
+                  <td class="text-right tabular-nums text-muted">− {{ soles(f.envios) }}</td>
+                  <td class="text-right tabular-nums text-muted">− {{ soles(f.gastos) }}</td>
+                  <td class="text-right font-semibold tabular-nums" [class.text-negativo]="f.utilidad < 0" [class.text-positivo]="f.utilidad >= 0">{{ soles(f.utilidad) }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot class="font-semibold text-text">
+              <tr>
+                <td></td>
+                <td class="px-4 py-2.5">Total</td>
+                <td class="px-4 py-2.5 text-right">{{ soles(res.totales.cobrado) }}</td>
+                <td class="px-4 py-2.5 text-right">− {{ soles(res.totales.insumos) }}</td>
+                <td class="px-4 py-2.5 text-right">− {{ soles(res.totales.mermaAlmacen) }}</td>
+                <td class="px-4 py-2.5 text-right">− {{ soles(res.totales.envios) }}</td>
+                <td class="px-4 py-2.5 text-right">− {{ soles(res.totales.gastos) }}</td>
+                <td class="px-4 py-2.5 text-right" [class.text-negativo]="res.totales.utilidad < 0">{{ soles(res.totales.utilidad) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="panel-title mb-3">Gastos por categoría</h2>
+          @if (gastosPorCategoria().length) {
+            <ul class="space-y-2">
+              @for (g of gastosPorCategoria(); track g.categoria) {
+                <li class="flex items-center justify-between gap-3 text-[14px]">
+                  <span>{{ etiquetaGasto[g.categoria] }}</span>
+                  <span class="font-semibold tabular-nums">{{ soles(g.monto) }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="text-[14px] text-muted">Sin gastos registrados en el rango. <a routerLink="/gastos" class="underline">Registrar</a></p>
+          }
         </div>
       </div>
     }
