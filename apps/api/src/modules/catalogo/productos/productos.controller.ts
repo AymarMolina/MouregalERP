@@ -1,3 +1,4 @@
+import { createReadStream } from 'node:fs';
 import {
   Body,
   Controller,
@@ -10,7 +11,11 @@ import {
   Post,
   Put,
   ParseUUIDPipe,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   copiarRecetaInputSchema,
   floresPermitidasInputSchema,
@@ -18,12 +23,51 @@ import {
   recetaInputSchema,
   type Talla,
 } from '@erp/shared';
+import { Public } from '../../../common/decorators/public.decorator';
 import { Roles } from '../../../common/decorators/roles.decorator';
+import { FOTO_MAX_BYTES } from '../../pedidos/fotos.service';
+import { ImagenesProductoService } from './imagenes-producto.service';
 import { ProductosService } from './productos.service';
 
 @Controller('productos')
 export class ProductosController {
-  constructor(private readonly productos: ProductosService) {}
+  constructor(
+    private readonly productos: ProductosService,
+    private readonly imagenes: ImagenesProductoService,
+  ) {}
+
+  /** Foto de catálogo. Pública: la usan las etiquetas <img>, que no mandan el token. */
+  @Public()
+  @Get('imagenes/:archivo')
+  async verImagen(@Param('archivo') archivo: string) {
+    const f = await this.imagenes.archivo(archivo);
+    return new StreamableFile(createReadStream(f.ruta), {
+      type: f.tipoMime,
+      disposition: 'inline',
+    });
+  }
+
+  /** Sube o reemplaza la foto del producto (multipart, campo "imagen"). */
+  @Roles('admin')
+  @Post(':id/imagen')
+  @UseInterceptors(
+    FileInterceptor('imagen', {
+      limits: { fileSize: FOTO_MAX_BYTES, files: 1 },
+    }),
+  )
+  subirImagen(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() archivo: { buffer: Buffer } | undefined,
+  ) {
+    return this.imagenes.subir(id, archivo?.buffer);
+  }
+
+  @Roles('admin')
+  @Delete(':id/imagen')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  quitarImagen(@Param('id', ParseUUIDPipe) id: string) {
+    return this.imagenes.quitar(id);
+  }
 
   @Roles('admin', 'produccion', 'almacen', 'vendedora')
   @Get()

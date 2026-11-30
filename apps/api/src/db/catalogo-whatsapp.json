@@ -1,0 +1,1674 @@
+[
+ {
+  "sku": "MOU-001",
+  "nombre": "Mi Dulce Frenesí",
+  "descripcion": "Incluye: 06 Rosas Rojas 01 Lirio Blanco Clavel blanco Acompañamiento verde Dedicatoria Personalizada",
+  "precio": 79.0,
+  "precioRegular": 99.0,
+  "categoria": "Graduacion",
+  "categorias": [
+   "Graduacion",
+   "Lirios (Liliums)",
+   "Rojos",
+   "Compromiso",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-001.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-002",
+  "nombre": "Destello de graduación",
+  "descripcion": "Un diseño sofisticado, perfecto para sorprender y homenajear a quien culmina una etapa llena de metas alcanzadas. Cada detalle —incluido el birrete decorativo y el globo dorado— simboliza éxito, esfuerzo y un nuevo comienzo. Incluye Dedicatoria Perzonalizada (La cartera negra podría variar de color según stock)",
+  "precio": 99.0,
+  "precioRegular": 119.0,
+  "categoria": "Graduacion",
+  "categorias": [
+   "Graduacion"
+  ],
+  "foto": "MOU-002.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-003",
+  "nombre": "Logro Eterno",
+  "descripcion": "Así como este logro, estas flores no se marchitan. Un arreglo de flores secas que simboliza el esfuerzo, la constancia y los sueños cumplidos. Un recuerdo eterno para una graduación que merece quedarse para siempre en la memoria.",
+  "precio": 99.0,
+  "precioRegular": 119.0,
+  "categoria": "Graduacion",
+  "categorias": [
+   "Graduacion"
+  ],
+  "foto": "MOU-003.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-004",
+  "nombre": "Sueños Cumplidos",
+  "descripcion": "Un arreglo diseñado para honrar todo el esfuerzo, la constancia y los sueños que hoy se hacen realidad. Este bouquet combina rosas rosadas, gerberas, claveles, hortensias azules y toques de verde sólido, creando una armonía suave y femenina que transmite orgullo, amor y un nuevo comienzo. Incluye: Tarjeta personalizada y presentación lista para entrega.",
+  "precio": 149.0,
+  "precioRegular": 159.0,
+  "categoria": "Graduacion",
+  "categorias": [
+   "Graduacion"
+  ],
+  "foto": "MOU-004.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-005",
+  "nombre": "Promesa Encendida",
+  "descripcion": "Ideal para aniversarios, declaraciones o cualquier momento donde el corazón quiera brillar con fuerza. Incluye: • 12 rosas rojas premium • Follaje verde fresco • Globo metálico “Te amo” • Tarjeta dedicatoria personalizada • Presentación en caja elegante con lazo",
+  "precio": 129.0,
+  "precioRegular": null,
+  "categoria": "Graduacion",
+  "categorias": [
+   "Graduacion",
+   "Favoritos",
+   "Rojos"
+  ],
+  "foto": "MOU-005.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-006",
+  "nombre": "Tulip de graduación",
+  "descripcion": "Un detalle que simboliza el inicio de nuevos sueños. Diseñado con tulipanes rosado lila, claveles y flores complementarias en tonos suaves, este ramo transmite admiración, orgullo y los mejores deseos para una nueva etapa. Su birrete decorativo le da el toque perfecto para celebrar uno de los logros más importantes de la vida. Ideal para: graduaciones escolares, universitarias, técnicas, titulaciones y cualquier meta alcanzada con esfuerzo y dedicación. Porque todo gran logro merece florecer con un detalle inolvidable.",
+  "precio": 129.0,
+  "precioRegular": 149.0,
+  "categoria": "Graduacion",
+  "categorias": [
+   "Graduacion"
+  ],
+  "foto": "MOU-006.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-007",
+  "nombre": "Triunfo Dorado",
+  "descripcion": "Ideal para sorprender en ceremonias, fotos de graduación y momentos especiales que merecen un detalle a la altura del éxito. Contiene 20 Girasoles 01 Birrete negro Dedicatoria Personalizada",
+  "precio": 149.0,
+  "precioRegular": 199.0,
+  "categoria": "Graduacion",
+  "categorias": [
+   "Graduacion"
+  ],
+  "foto": "MOU-007.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-008",
+  "nombre": "Reina imperial Graduada",
+  "descripcion": "Un arreglo imponente que simboliza un logro intenso y un futuro sin fronteras. Diseñado para quienes no saben rendirse nunca y desean dejar una huella inolvidable en su camino al Éxito. Contiene: - 100 Rosas Premium - Forrado Deluxe - Dedicatoria Personalizada (Incluye Delivery) consultar al interno",
+  "precio": 299.0,
+  "precioRegular": 349.0,
+  "categoria": "Graduacion",
+  "categorias": [
+   "Graduacion",
+   "Buchones"
+  ],
+  "foto": "MOU-008.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-009",
+  "nombre": "Mi dulce princesa",
+  "descripcion": "Contiene - Rosas rosadas - Claveles nacionales - Astromelias - Follaje verde - Mini corona - Forrado Deluxe - Dedicatoria personalizada",
+  "precio": 69.0,
+  "precioRegular": 89.0,
+  "categoria": "Día de las coronas",
+  "categorias": [
+   "Día de las coronas"
+  ],
+  "foto": "MOU-009.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-010",
+  "nombre": "Encanto Real",
+  "descripcion": "Ramo buchón - 30 rosas - Corona - Forrado Deluxe - Dedicatoria Personalizada",
+  "precio": 149.0,
+  "precioRegular": 189.0,
+  "categoria": "Día de las coronas",
+  "categorias": [
+   "Día de las coronas"
+  ],
+  "foto": "MOU-010.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-011",
+  "nombre": "Su Majestad",
+  "descripcion": "Ramo buchón -50 rosas tricolor -Tiara",
+  "precio": 189.0,
+  "precioRegular": 229.0,
+  "categoria": "Día de las coronas",
+  "categorias": [
+   "Día de las coronas"
+  ],
+  "foto": "MOU-011.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-012",
+  "nombre": "Collares",
+  "descripcion": "Collares para tu princesa",
+  "precio": 79.0,
+  "precioRegular": 99.0,
+  "categoria": "Día de las coronas",
+  "categorias": [
+   "Día de las coronas"
+  ],
+  "foto": "MOU-012.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-013",
+  "nombre": "Latido Rojo",
+  "descripcion": "Latido Rojo es un ramo moderno y sofisticado que reúne 12 rosas rojas premium, eucalipto fresco y una presentación en tonos nude que resalta su belleza. Incluye tarjeta Mouregal Personalizada. Ideal para sorprender en aniversarios, cumpleaños, reconciliaciones o cualquier ocasión especial. Un detalle listo para impresionar desde el primer vistazo.",
+  "precio": 99.0,
+  "precioRegular": 149.0,
+  "categoria": "Rojos",
+  "categorias": [
+   "Favoritos",
+   "Rojos",
+   "Día de la madre"
+  ],
+  "foto": "MOU-013.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-014",
+  "nombre": "Latido Rosa",
+  "descripcion": "Un ramo delicado que expresa ternura, admiración y cariño sincero. La suavidad de sus rosas rosadas y claveles simboliza esos sentimientos que hacen latir el corazón con más fuerza. Perfecto para sorprender en cumpleaños, aniversarios, mesarios o simplemente para recordarle a alguien lo especial que es en tu vida. Contiene: 12 Rosas Rosadas Claveles Rosados Claveles Blancos Lluvia Dedicatoria Personalizada",
+  "precio": 99.0,
+  "precioRegular": 129.0,
+  "categoria": "Rosados",
+  "categorias": [
+   "Favoritos",
+   "Rosados"
+  ],
+  "foto": "MOU-014.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-015",
+  "nombre": "Tulip de Autor Pink",
+  "descripcion": "Un ramo delicado de tulipanes rosados y flores suaves que transmite elegancia y calma. Diseñado con una estética limpia y romántica, ideal para sorprender en cualquier ocasión. Contiene 05 tulipanes (color depende del stock) Clavelón (según stock) Acompañamiento Dedicatoria personalizada",
+  "precio": 119.0,
+  "precioRegular": 159.0,
+  "categoria": "Rosados",
+  "categorias": [
+   "Favoritos",
+   "Rosados",
+   "Tulipanes",
+   "Día de la madre"
+  ],
+  "foto": "MOU-015.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-016",
+  "nombre": "Melodía de Amor",
+  "descripcion": "Elegante, dulce y lleno de luz… un arreglo que transforma cualquier momento en una melodía especial. Contiene: 06 Gerberas Rosadas Claveles Rosado y Blanco Margaritas Blancas Lluvia Dedicatoria personalizada Forrado Luxuri",
+  "precio": 99.0,
+  "precioRegular": 119.0,
+  "categoria": "Rosados",
+  "categorias": [
+   "Favoritos",
+   "Rosados",
+   "Gerberas"
+  ],
+  "foto": "MOU-016.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-017",
+  "nombre": "Delirio Rosé",
+  "descripcion": "Un bouquet romántico y sofisticado que combina la elegancia de los lirios rosados con delicadas flores en tonos blush, creando una composición llena de ternura, pasión y delicadeza. Su diseño premium y envoltura rosa pastel convierten a Delirio Rosé en un detalle que transmite admiración profunda y amor bonito desde la primera mirada. Contiene: 02 Varas de Lirios premium 02 Rosas Rosadas 02 Gerberas Claveles nacionales e importado Lluvia Dedicatoria personalizada Forrado Deluxe",
+  "precio": 119.0,
+  "precioRegular": 149.0,
+  "categoria": "Lirios (Liliums)",
+  "categorias": [
+   "Favoritos",
+   "Lirios (Liliums)",
+   "Rosados"
+  ],
+  "foto": "MOU-017.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-018",
+  "nombre": "Dulce Promesa Luxury",
+  "descripcion": "Box floral elaborado con rosas tipo mandala de apertura premium, reconocidas por su elegante forma inspirada en peonías y rosas inglesas. Diseñado para sorprender con delicadeza y lujo. Contiene: Nombre personalizado 12 Rosas Tipo mándala Dedicatoria Personalizada (Consultar disponibilidad)",
+  "precio": 129.0,
+  "precioRegular": 149.0,
+  "categoria": "Rosados",
+  "categorias": [
+   "Favoritos",
+   "Rosados"
+  ],
+  "foto": "MOU-018.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-019",
+  "nombre": "Tú, mi San Valentín",
+  "descripcion": "Colección Amor 2026 – Mouregal Un box creado para expresar amor de la forma más dulce y especial. Este detalle que lo dice todo: flores, ternura y amor en una sola caja. Incluye: 01 Ramo de 06 rosas rojas Premium 01 Tierno peluche Ovejita con Corazón 01 Chocolate especial Ibérica 01 Elegante caja de la Colección Amor 2026 Dedicatoria Personalizada",
+  "precio": 135.0,
+  "precioRegular": 159.0,
+  "categoria": "Pack Cumpleañero",
+  "categorias": [
+   "Favoritos",
+   "Pack Cumpleañero",
+   "San Valentín"
+  ],
+  "foto": "MOU-019.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-020",
+  "nombre": "Dulce armonía de Autor",
+  "descripcion": "Ramo de autor: Una creación exclusiva de Mouregal, donde cada arreglo es una obra única. Nuestras floristas seleccionan y combinan cuidadosamente rosas con flores de temporada, logrando una composición diferente en cada diseño, siempre conservando la elegancia, armonía y esencia de la colección. Cada arreglo es irrepetible, pues las flores pueden variar según la temporada y la inspiración de nuestras floristas, garantizando siempre un resultado fresco, sofisticado y lleno de encanto. Ideal para: cumpleaños, agradecimientos, felicitaciones, aniversarios, nacimientos o simplemente para sorprender con un detalle tan único como la persona que lo recibe. Cada creación cuenta una historia. Ningún “Dulce Armonía de Autor” será exactamente igual, y ahí reside su verdadera belleza.",
+  "precio": 159.0,
+  "precioRegular": 199.0,
+  "categoria": "Lirios (Liliums)",
+  "categorias": [
+   "Favoritos",
+   "Lirios (Liliums)",
+   "Rosados",
+   "Colección Deluxe"
+  ],
+  "foto": "MOU-020.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-021",
+  "nombre": "Aura escarlata con Inicial",
+  "descripcion": "La elegancia de las rosas rojas se une a una inicial personalizada para crear un detalle lleno de significado, diseñado para quienes buscan regalar algo verdaderamente inolvidable. Ideal para: aniversarios, declaraciones de amor, cumpleaños, pedidas de mano y momentos que merecen quedar para siempre en el corazón. Incluye: Buchón de 50 Rosas Inicial personalizada Dedicatoria personalizada",
+  "precio": 179.0,
+  "precioRegular": 239.0,
+  "categoria": "Buchones",
+  "categorias": [
+   "Favoritos",
+   "Buchones"
+  ],
+  "foto": "MOU-021.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-022",
+  "nombre": "Belle Amour",
+  "descripcion": "Ramo de 50 Rosas, perfecto para expresar sentimientos sinceros, agradecer un gesto o simplemente decir “te amo” de la manera más encantadora.",
+  "precio": 179.0,
+  "precioRegular": 249.9,
+  "categoria": "Rosados",
+  "categorias": [
+   "Favoritos",
+   "Rosados",
+   "Buchones"
+  ],
+  "foto": "MOU-022.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-023",
+  "nombre": "Suspiro de amor",
+  "descripcion": "Un ramo que expresa ternura en cada pétalo. La intensidad del lirio rosado se fusiona con la suavidad de las rosas, gerbera y flores de temporada, creando una composición delicada y elegante en tonos rosa pastel. Contiene: 05 Tulipanes 02 Lirio 06 Rosas Melón Lisiantus Boca de dragón Margaritas Claveles Astromelias Dedicatoria Personalizada",
+  "precio": 219.0,
+  "precioRegular": 259.0,
+  "categoria": "Rosados",
+  "categorias": [
+   "Favoritos",
+   "Rosados",
+   "Tulipanes",
+   "Gerberas"
+  ],
+  "foto": "MOU-023.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-024",
+  "nombre": "Romantic Mood Pink",
+  "descripcion": "Ramo de 09 tulipanes, ideal para sorprender con estilo, elegancia y sentimiento.",
+  "precio": 199.0,
+  "precioRegular": 279.0,
+  "categoria": "Rosados",
+  "categorias": [
+   "Favoritos",
+   "Rosados",
+   "Tulipanes",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-024.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-025",
+  "nombre": "From the Moon",
+  "descripcion": "Inspirado en ese momento donde el astronauta, lejos de todo, en medio del silencio del espacio… decide llamar a su esposa y decirle: “Hey babe… I love you from the moon.” Contiene: 05 Lirios Rosados 30 Rosas Rosadas 04 Dogos Blancos Forrado premium Dedicatoria Personalizada",
+  "precio": 279.0,
+  "precioRegular": 299.0,
+  "categoria": "Lirios (Liliums)",
+  "categorias": [
+   "Favoritos",
+   "Lirios (Liliums)",
+   "Rosados",
+   "Buchones",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-025.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-026",
+  "nombre": "Latido Eterno Luxury",
+  "descripcion": "Colección Amor 2026 - Mouregal Latido Eterno Luxury es un ramo premium de rosas rojas en forma de corazón, diseñado para expresar un amor profundo, elegante y eterno. Cada rosa ha sido cuidadosamente seleccionada para crear un regalo imponente, perfecto para un San Valentín inolvidable. Incluye Dedicatoria Personalizada",
+  "precio": 299.0,
+  "precioRegular": null,
+  "categoria": "Rojos",
+  "categorias": [
+   "Favoritos",
+   "Rojos",
+   "Buchones",
+   "Colección Deluxe",
+   "San Valentín"
+  ],
+  "foto": "MOU-026.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-027",
+  "nombre": "Blush de Amor",
+  "descripcion": "Colección Amor 2026 – Mouregal Un ramo Deluxe que expresa la ternura del amor en su versión más elegante. Blush de Amor reúne flores de alta gama elegidas por su belleza, frescura y significado profundo. Contiene: 3 Lirios rosados premium 9 Tulipanes rosados selectos Claveles Rosados Dedicatoria personalizada",
+  "precio": 299.0,
+  "precioRegular": 349.0,
+  "categoria": "Lirios (Liliums)",
+  "categorias": [
+   "Favoritos",
+   "Lirios (Liliums)",
+   "Rosados",
+   "Tulipanes",
+   "Colección Deluxe"
+  ],
+  "foto": "MOU-027.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-028",
+  "nombre": "Suspiro Eterno",
+  "descripcion": "Ideal para expresar amor eterno, gratitud o un cariño que no se apaga con el tiempo. Contiene: . 10 Tulipanes . 06 Rosas . Claveles . Acompañamiento verde . Dedicatoria Personalizada",
+  "precio": 299.0,
+  "precioRegular": 359.0,
+  "categoria": "Tulipanes",
+  "categorias": [
+   "Favoritos",
+   "Tulipanes",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-028.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-029",
+  "nombre": "Belleza Imperial Luxury",
+  "descripcion": "Un ramo majestuoso que celebra la elegancia en su máxima expresión. Belleza Imperial Luxury combina imponentes lirios rosados de gran apertura con delicadas rosas en tonos suaves y flores complementarias, cuidadosamente seleccionadas. Su presentación premium y acabado sofisticado lo convierten en el detalle perfecto para sorprender con lujo, romance y distinción. Contiene: 25 Rosas Rosadas 25 Rosas Blancas 9 lirios 10 Alhelí 10 Dogo (Boca de Dragón) Dedicatoria Personalizada Forrado Premium",
+  "precio": 389.0,
+  "precioRegular": 499.0,
+  "categoria": "Lirios (Liliums)",
+  "categorias": [
+   "Favoritos",
+   "Lirios (Liliums)",
+   "Rosados",
+   "Buchones",
+   "Colección Deluxe"
+  ],
+  "foto": "MOU-029.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-030",
+  "nombre": "Belleza Frenesí Luxury",
+  "descripcion": "Lirios para mi delirio. Porque cuando el amor es verdadero, las rosas expresan la pasión y los lirios la admiración más pura. Ideal para aniversarios, pedidas de mano, cumpleaños, reconciliaciones y cualquier ocasión en la que quieras decir “Te amo” de una manera inolvidable. Contiene: 50 Rosas Rojas 04 Varas de lirio (cada vara tiene entre 3 a 5 capullos o flores) Boca de dragón Blanco Cinta personalizada Dedicatoria personalizada",
+  "precio": 399.0,
+  "precioRegular": 499.0,
+  "categoria": "Buchones",
+  "categorias": [
+   "Favoritos",
+   "Buchones",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-030.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-031",
+  "nombre": "Su majestad Real 2.0",
+  "descripcion": "Una creación exclusiva que reúne la elegancia de las gerberas, la delicadeza de los lisianthus, la sofisticación del anturio y una armoniosa selección de flores premium en tonos rosados. Su diseño imponente y lleno de detalles transmite admiración, amor y grandeza en cada pétalo. Ideal para cumpleaños, aniversarios, pedidas especiales, graduaciones o para sorprender a alguien que merece sentirse verdaderamente especial.",
+  "precio": 499.0,
+  "precioRegular": 699.0,
+  "categoria": "Tulipanes",
+  "categorias": [
+   "Favoritos",
+   "Tulipanes",
+   "Buchones",
+   "Colección Deluxe"
+  ],
+  "foto": "MOU-031.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-032",
+  "nombre": "Jardín Encantado Deluxe",
+  "descripcion": "Un arreglo que parece florecer en un jardín donde la magia vive en cada pétalo. La combinación de rosas, mini rosas, hortensias, tulipanes y flores de temporada crea una composición vibrante, llena de color, elegancia y encanto, como si la naturaleza hubiera decidido celebrar el amor. Cada diseño es una creación de autor, elaborado cuidadosamente por nuestras floristas para que cada ramo sea tan único como la persona que lo recibe. Ideal para: cumpleaños, aniversarios, felicitaciones, agradecimientos o para sorprender a alguien que llena de magia la vida de quienes la rodean.",
+  "precio": 499.0,
+  "precioRegular": 599.0,
+  "categoria": "Colección Deluxe",
+  "categorias": [
+   "Favoritos",
+   "Colección Deluxe",
+   "Día de las flores moradas",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-032.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-033",
+  "nombre": "Collar Ternura (Acero Inoxidable)",
+  "descripcion": "Acero inoxidable de alta calidad Resistente al agua y a la oxidación No pierde color con el uso diario Acabado brillante y duradero Diseño versátil y atemporal Ideal para uso diario o para regalo Incluye caja de terciopelo",
+  "precio": 79.0,
+  "precioRegular": 99.0,
+  "categoria": "Complementa tu Sorpresa",
+  "categorias": [
+   "Favoritos",
+   "Complementa tu Sorpresa"
+  ],
+  "foto": "MOU-033.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-034",
+  "nombre": "Anillo promesa corazón",
+  "descripcion": "Anillo regulable fabricado en acero inoxidable",
+  "precio": 79.0,
+  "precioRegular": 99.0,
+  "categoria": "Favoritos",
+  "categorias": [
+   "Favoritos"
+  ],
+  "foto": "MOU-034.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-035",
+  "nombre": "Luz de lirio Frenesí",
+  "descripcion": "(Promo de lanzamiento) Perfecto para transmitir Amor real, cariño eterno o simplemente decirle que la amas desde lo más profundo de tu corazón. Un detalle Deluxe, con papel coreano elegante y con ese toque especial que convierte cada gesto en algo memorable. Ideal para aniversarios, mesarios o alegrarle el día Contiene: 01 Lirio Blanco Acompañamiento lluvia y claveles Rojos (puede variar según stock) Dedicatoria Personalizada",
+  "precio": 49.0,
+  "precioRegular": 69.0,
+  "categoria": "Lirios (Liliums)",
+  "categorias": [
+   "Lirios (Liliums)",
+   "Rojos"
+  ],
+  "foto": "MOU-035.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-036",
+  "nombre": "Luz de Lirio",
+  "descripcion": "Perfecto para transmitir paz, cariño sincero y un mensaje luminoso en cualquier ocasión. Un detalle minimalista, elegante y con ese toque especial que convierte cada gesto en algo memorable. Contiene: 01 Lirio (No incluye jarrón) Acompañamiento (puede variar según stock) Dedicatoria Personalizada",
+  "precio": 59.9,
+  "precioRegular": 79.0,
+  "categoria": "Lirios (Liliums)",
+  "categorias": [
+   "Lirios (Liliums)",
+   "Rosados",
+   "Día de la madre"
+  ],
+  "foto": "MOU-036.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-037",
+  "nombre": "Luz de Amor",
+  "descripcion": "Special Woman Edition Un ramo que representa la luz interior de cada mujer: delicada como una rosa, fuerte como el lilium que se eleva. Una creación que honra su esencia, su valentía y su capacidad de amar sin límites. Contiene: 01 Lirio Blanco 06 Rosas Lila Clavel blanco Astromelias moradas Acompañamiento Verde Dedicatoria Personalizada",
+  "precio": 79.0,
+  "precioRegular": 99.0,
+  "categoria": "Lirios (Liliums)",
+  "categorias": [
+   "Lirios (Liliums)",
+   "morados",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-037.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-038",
+  "nombre": "Dulce Delirio de Amor",
+  "descripcion": "Un ramo que combina la elegancia de los lirios con la dulzura de los tonos rosados, creando un detalle lleno de emoción, ternura y romance. Cada flor representa esos sentimientos que hacen perder la razón y llenar el corazón de ilusión. Ideal para aniversarios, cumpleaños, mesarios o para sorprender a esa persona que convierte tus días en un hermoso delirio de amor. Incluye: 02 varas de Lirio Lluvia Dedicatoria Personalizada",
+  "precio": 84.0,
+  "precioRegular": 99.0,
+  "categoria": "Lirios (Liliums)",
+  "categorias": [
+   "Lirios (Liliums)",
+   "Rosados",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-038.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-039",
+  "nombre": "Jardín D’Amour",
+  "descripcion": "Entre lirios, rosas y margaritas, se esconden promesas de amor eterno Contiene: 01 Lirios Rosado 06 Rosas Rosadas Margaritas Astromelias Acompañamiento Dedicatoria personalizada",
+  "precio": 89.9,
+  "precioRegular": 99.0,
+  "categoria": "Lirios (Liliums)",
+  "categorias": [
+   "Lirios (Liliums)",
+   "Rosados",
+   "Día de la madre",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-039.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-040",
+  "nombre": "Cesta de Amor Eterno",
+  "descripcion": "La Cesta de Amor Eterno es un regalo que habla desde el corazón. Su composición combina rosas rojas que representan la pasión, lirios blancos símbolo de pureza y flores amarillas que irradian felicidad y esperanza.",
+  "precio": 89.0,
+  "precioRegular": 99.0,
+  "categoria": "Lirios (Liliums)",
+  "categorias": [
+   "Lirios (Liliums)",
+   "Rojos"
+  ],
+  "foto": "MOU-040.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-041",
+  "nombre": "Mi Dulce Encanto",
+  "descripcion": "06 Rosas Rosadas 01 Lirio Rosado Estatis lila Lluvia Acompañamiento verde Dedicatoria personalizada",
+  "precio": 89.9,
+  "precioRegular": 99.0,
+  "categoria": "Lirios (Liliums)",
+  "categorias": [
+   "Lirios (Liliums)",
+   "Rosados"
+  ],
+  "foto": "MOU-041.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-042",
+  "nombre": "Brillo de mujer",
+  "descripcion": "Edición especial Un ramo que refleja la luz, fuerza y delicadeza de cada mujer. Combinación de rosas rosadas, claveles en Fuccia rosado y Astromelias lila envueltos en una presentación elegante y sofisticada. Diseño exclusivo Mouregal Opción con collar corazón a S/ 89.90 Ideal para sorprender en el Día de la Mujer",
+  "precio": 59.0,
+  "precioRegular": 69.0,
+  "categoria": "Rosados",
+  "categorias": [
+   "Rosados",
+   "morados",
+   "Día de las flores moradas"
+  ],
+  "foto": "MOU-042.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-043",
+  "nombre": "Primavera Rosa",
+  "descripcion": "Este ramo combina la calidez de los girasoles con la suavidad de flores rosadas que evocan ternura, agradecimiento y amor sincero. Contiene: Collar corazón (gratis, el color es al azar) 04 Girasoles Astromelias Rosadas Lluvia Clavel importado Envoltura premium Dedicatoria personalizada",
+  "precio": 89.0,
+  "precioRegular": 99.0,
+  "categoria": "Rosados",
+  "categorias": [
+   "Rosados",
+   "Girasoles"
+  ],
+  "foto": "MOU-043.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-044",
+  "nombre": "Mi Dulce San Valentín",
+  "descripcion": "Colección Amor 2026 – Mouregal Un detalle Premium creado para endulzar el corazón. Ramo de Siete Rosas rosadas llenas de ternura, un osito que abraza y un pequeño símbolo de amor que se guarda como recuerdo. Dulce San Valentín es ese regalo que no necesita muchas palabras, porque lo dice todo con Amor. Incluye: Ramo de 7 rosas Osito de peluche Dedicatoria Personalizada",
+  "precio": 119.9,
+  "precioRegular": 149.0,
+  "categoria": "Rosados",
+  "categorias": [
+   "Rosados",
+   "San Valentín",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-044.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-045",
+  "nombre": "Dulce Promesa",
+  "descripcion": "Excelente para demostrar el amor sincero y duradero Contiene: 12 Rosas rosadas Acompañamiento verde Dedicatoria personalizada",
+  "precio": 129.0,
+  "precioRegular": null,
+  "categoria": "Rosados",
+  "categorias": [
+   "Rosados"
+  ],
+  "foto": "MOU-045.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-046",
+  "nombre": "Dulce Latido Luxury",
+  "descripcion": "Un bouquet romántico que transmite ternura y elegancia en cada detalle Con un diseño abundante y sofisticado que simboliza un latido de amor puro, ideal para sorprender en momentos especiales. Perfecto para: enamorar, aniversarios, cumpleaños o un detalle inolvidable. Contiene: 12 rosas rosadas Claveles Clavelones Lisianthus Boca de dragón en armonía rosé Base Forrado estilo coreano Dedicatoria personalizada",
+  "precio": 129.0,
+  "precioRegular": 149.0,
+  "categoria": "Rosados",
+  "categorias": [
+   "Rosados",
+   "Colección Deluxe"
+  ],
+  "foto": "MOU-046.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-047",
+  "nombre": "Destello Morado",
+  "descripcion": "Un toque de magia, ternura y amor en un solo detalle. Contiene: 01 Peluche Lotzo 01 Miniglobo (Gratis) 02 Girasoles 06 Rosas Margaritas Claveles Astromelias Acompañamiento Dedicatoria Personalizada",
+  "precio": 129.0,
+  "precioRegular": 149.0,
+  "categoria": "Rosados",
+  "categorias": [
+   "Rosados",
+   "morados",
+   "Girasoles",
+   "Pack Cumpleañero",
+   "Día de las flores moradas"
+  ],
+  "foto": "MOU-047.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-048",
+  "nombre": "Su Majestad Real",
+  "descripcion": "No es solo un ramo… es una declaración. Un diseño buchón de flores premium que impone elegancia y grandeza en cada detalle. Pensada para quienes no regalan flores… sino momentos inolvidables. Inspirado en los grandes ramos de autor, este arreglo destaca por su volumen, delicadeza y acabado de alta gama, convirtiéndose en el centro de todas las miradas.",
+  "precio": 499.0,
+  "precioRegular": 599.0,
+  "categoria": "Rosados",
+  "categorias": [
+   "Rosados",
+   "Tulipanes",
+   "Gerberas",
+   "Buchones",
+   "Colección Deluxe"
+  ],
+  "foto": "MOU-048.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-049",
+  "nombre": "Super Promo",
+  "descripcion": "Colección Amor 2026",
+  "precio": 49.9,
+  "precioRegular": 59.9,
+  "categoria": "Rojos",
+  "categorias": [
+   "Rojos",
+   "Colección Amor",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-049.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-050",
+  "nombre": "Susurro de Amor Dúo",
+  "descripcion": "Promoción especial",
+  "precio": 89.9,
+  "precioRegular": 138.0,
+  "categoria": "Rojos",
+  "categorias": [
+   "Rojos"
+  ],
+  "foto": "MOU-050.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-051",
+  "nombre": "Promesa de Amor",
+  "descripcion": "Promo especial",
+  "precio": 99.9,
+  "precioRegular": 149.9,
+  "categoria": "Rojos",
+  "categorias": [
+   "Rojos",
+   "Día de la madre",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-051.jpg",
+  "observacion": "Nombre repetido en el catálogo (2 fichas distintas)"
+ },
+ {
+  "sku": "MOU-052",
+  "nombre": "Pack Iloveyou",
+  "descripcion": "Ideal para aniversarios, cumpleaños o simplemente para sorprender sin motivo. Presentación premium en bolsa Mouregal con acabado elegante. Incluye: . Peluche Hello Kitty . Globo Te Amo . Ramo de 05 Rosas . Dedicatoria Personalizada",
+  "precio": 129.0,
+  "precioRegular": null,
+  "categoria": "Rojos",
+  "categorias": [
+   "Rojos",
+   "Pack Cumpleañero"
+  ],
+  "foto": "MOU-052.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-053",
+  "nombre": "Real Prestigie",
+  "descripcion": "Colección Amor 2026 - Mouregal Bouquet de 24 rosas rojas premium envueltas en un diseño de alta elegancia y eucalipto fresco. Un regalo que expresa amor, admiración y grandeza sin decir una sola palabra. Incluye Dedicatoria Personalizada",
+  "precio": 149.9,
+  "precioRegular": 219.0,
+  "categoria": "Rojos",
+  "categorias": [
+   "Rojos",
+   "Buchones",
+   "San Valentín"
+  ],
+  "foto": "MOU-053.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-054",
+  "nombre": "Aura Escarlata White",
+  "descripcion": "Ramo de 50 Rosas Rojas Premium Un imponente ramo compuesto por 50 rosas rojas frescas, símbolo de amor profundo, pasión y entrega absoluta. Presentado en una envoltura negra elegante que realza la intensidad del rojo, decorado con delicadas mariposas doradas que representan transformación y amor eterno. Es el detalle perfecto para momentos que merecen ser inolvidables. Incluye tarjeta dedicatoria Flores seleccionadas de alta calidad Presentación premium lista para regalar",
+  "precio": 149.0,
+  "precioRegular": 199.0,
+  "categoria": "Rojos",
+  "categorias": [
+   "Rojos",
+   "Buchones",
+   "Día de la madre"
+  ],
+  "foto": "MOU-054.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-055",
+  "nombre": "Reina Imperial",
+  "descripcion": "Un arreglo imponente que simboliza un amor intenso, profundo y sin medida. Diseñado para quienes no saben amar a medias y desean dejar una huella inolvidable en el corazón de quien lo recibe. Contiene: - 100 Rosas Premium - Forrado Deluxe - Dedicatoria Personalizada",
+  "precio": 299.0,
+  "precioRegular": 349.0,
+  "categoria": "Rojos",
+  "categorias": [
+   "Rojos",
+   "Buchones"
+  ],
+  "foto": "MOU-055.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-056",
+  "nombre": "Collar Cereza (Acero Inoxidable)",
+  "descripcion": "Acero inoxidable de alta calidad Resistente al agua y a la oxidación No pierde color con el uso diario Acabado brillante y duradero Diseño versátil y atemporal Ideal para uso diario o para regalo Incluye caja especial mouregal Incluye Aretes",
+  "precio": 89.0,
+  "precioRegular": 99.0,
+  "categoria": "Rojos",
+  "categorias": [
+   "Rojos",
+   "Complementa tu Sorpresa"
+  ],
+  "foto": "MOU-056.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-057",
+  "nombre": "Collar Pasión (Acero Inoxidable)",
+  "descripcion": "Acero inoxidable de alta calidad Resistente al agua y a la oxidación No pierde color con el uso diario Acabado brillante y duradero Diseño versátil y atemporal Ideal para uso diario o para regalo Incluye caja de terciopelo",
+  "precio": 79.0,
+  "precioRegular": 99.0,
+  "categoria": "Rojos",
+  "categorias": [
+   "Rojos",
+   "Complementa tu Sorpresa"
+  ],
+  "foto": "MOU-057.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-058",
+  "nombre": "Eres mi sol Morado",
+  "descripcion": "Un detalle pensado para celebrar los lazos más sinceros. Contiene: 01 Girasol Astromelias Lluvia Dedicatoria personalizada",
+  "precio": 39.9,
+  "precioRegular": 49.9,
+  "categoria": "morados",
+  "categorias": [
+   "morados",
+   "Girasoles",
+   "Día de las flores moradas"
+  ],
+  "foto": "MOU-058.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-059",
+  "nombre": "Primavera Morada",
+  "descripcion": "Cada detalle de este ramo está pensado para reflejar energía, ternura y luz interior, ideal para regalar en cualquier ocasión especial. Contiene: 01 Collar de Tulipán o Girasol (Gratis) 04 Girasoles Estatis morado Astromelias Dedicatoria Personalizada",
+  "precio": 89.9,
+  "precioRegular": 99.9,
+  "categoria": "morados",
+  "categorias": [
+   "morados",
+   "Girasoles",
+   "Pack Cumpleañero",
+   "Día de las flores moradas"
+  ],
+  "foto": "MOU-059.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-060",
+  "nombre": "Suspiro morado",
+  "descripcion": "Ramo estilo Coreano perfecto para regalar en esos momentos donde el corazón quiere decir “me encantas” sin necesidad de hablar. Contiene: 06 Rosas Rosadas Astromelias moradas Claveles Estatis morado Acompáñamiento Dedicatoria personalizada",
+  "precio": 79.0,
+  "precioRegular": 99.9,
+  "categoria": "morados",
+  "categorias": [
+   "morados",
+   "Día de las flores moradas"
+  ],
+  "foto": "MOU-060.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-061",
+  "nombre": "Romantic Mood",
+  "descripcion": "Ramo de 09 tulipanes, ideal para sorprender con estilo, elegancia y sentimiento.",
+  "precio": 199.0,
+  "precioRegular": 219.0,
+  "categoria": "morados",
+  "categorias": [
+   "morados",
+   "Tulipanes",
+   "Día de la madre"
+  ],
+  "foto": "MOU-061.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-062",
+  "nombre": "Box Mujer",
+  "descripcion": "Box especial mujer Porque es fuerte, valiente, guerrera un box que lo dice todo. Incluye: - Ramo de rosas Rosadas con Gerbera Blanco o Rosado Según stock - Peluche Capibara o según stock - Dedicatoria Personalizada",
+  "precio": 99.0,
+  "precioRegular": 129.0,
+  "categoria": "morados",
+  "categorias": [
+   "morados",
+   "Gerberas",
+   "Pack Cumpleañero"
+  ],
+  "foto": "MOU-062.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-063",
+  "nombre": "Tulip de Autor Pink + Peluche",
+  "descripcion": "Un ramo delicado de tulipanes y flores suaves que transmite elegancia y calma, acompañado de un peluche I Love You. Diseñado con una estética limpia y romántica. Contiene: 5 tulipanes (colores variados) Clavelones (según stock) Acompañamiento Dedicatoria",
+  "precio": 129.0,
+  "precioRegular": 149.0,
+  "categoria": "Tulipanes",
+  "categorias": [
+   "Tulipanes"
+  ],
+  "foto": "MOU-063.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-064",
+  "nombre": "Dulce encanto Tulip",
+  "descripcion": "Una elegante caja floral donde los delicados tulipanes rosados se unen a flores cuidadosamente seleccionadas para crear un detalle lleno de ternura, admiración y dulzura. Sus tonos suaves transmiten cariño sincero y esos sentimientos que hacen sonreír el corazón. Incluye: 05 Tulipanes Rosados Clavelones Astromelias Dedicatoria Personalizada",
+  "precio": 139.0,
+  "precioRegular": 149.0,
+  "categoria": "Tulipanes",
+  "categorias": [
+   "Tulipanes"
+  ],
+  "foto": "MOU-064.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-065",
+  "nombre": "Amanecer Dorado",
+  "descripcion": "Ramo de 20 girasoles radiantes, Ideal para regalar en aniversarios, cumpleaños o simplemente para iluminar el día de alguien especial. Cada girasol representa una razón para sonreír, un nuevo amanecer lleno de amor y esperanza. Un detalle que brilla tanto como los sentimientos que deseas expresar.",
+  "precio": 149.0,
+  "precioRegular": 199.0,
+  "categoria": "Girasoles",
+  "categorias": [
+   "Girasoles",
+   "Buchones",
+   "Flores Amarillas"
+  ],
+  "foto": "MOU-065.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-066",
+  "nombre": "Golden Sun",
+  "descripcion": "Un ramo radiante compuesto por 12 girasoles frescos, símbolo de alegría, energía y amor sincero. Acompañado de delicados detalles florales en tonos claros y un envoltorio moderno que realza su calidez natural, este ramo es perfecto para transmitir optimismo, gratitud y buenos deseos. Ideal para cumpleaños, celebraciones especiales o para iluminar el día de alguien importante",
+  "precio": 129.0,
+  "precioRegular": 159.0,
+  "categoria": "Girasoles",
+  "categorias": [
+   "Girasoles",
+   "Flores Amarillas",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-066.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-067",
+  "nombre": "Yo Te Amo",
+  "descripcion": "Tres gerberas que representan un sentimiento simple pero eterno: ‘Yo te amo’ Incluye: Dedicatoria Personalizada",
+  "precio": 79.0,
+  "precioRegular": 99.0,
+  "categoria": "Gerberas",
+  "categorias": [
+   "Gerberas"
+  ],
+  "foto": "MOU-067.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-068",
+  "nombre": "Dulce Ternura",
+  "descripcion": "Ideal para expresar cariño, ternura y dulzura Contenido: 01 Corona dorada 02 Chocolates Princesa 03 Gerberas 03 Rosas Rosadas Margaritas Claveles Astromelias Acompañamiento Dedicatoria personalizada",
+  "precio": 99.0,
+  "precioRegular": 149.0,
+  "categoria": "Gerberas",
+  "categorias": [
+   "Gerberas"
+  ],
+  "foto": "MOU-068.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-069",
+  "nombre": "Enamorado de ti Luxury",
+  "descripcion": "Colección Luxury | Mouregal Una declaración de amor convertida en flores. Un majestuoso buchón que transmite un mensaje especial: “Estoy enamorado de ti”, complementado con margaritas y clavelones en una delicada armonía de tonos románticos. “24 rosas para conquistar tu corazón y 6 gerberas para confesarte que estoy enamorado de ti”. Contiene: Buchón 24 Rosas 06 Gerberas 06 Clavelones Margaritas Dedicatoria personalizada",
+  "precio": 249.0,
+  "precioRegular": 289.0,
+  "categoria": "Gerberas",
+  "categorias": [
+   "Gerberas",
+   "Buchones",
+   "Colección Deluxe"
+  ],
+  "foto": "MOU-069.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-070",
+  "nombre": "Aura Escarlata Black",
+  "descripcion": "Ramo de 50 Rosas Rojas Premium Un imponente ramo compuesto por 50 rosas rojas frescas, símbolo de amor profundo, pasión y entrega absoluta. Presentado en una envoltura negra elegante que realza la intensidad del rojo, decorado con delicadas mariposas doradas que representan transformación y amor eterno. Es el detalle perfecto para momentos que merecen ser inolvidables. Incluye tarjeta dedicatoria Flores seleccionadas de alta calidad Presentación premium lista para regalar",
+  "precio": 199.0,
+  "precioRegular": 249.9,
+  "categoria": "Buchones",
+  "categorias": [
+   "Buchones"
+  ],
+  "foto": "MOU-070.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-071",
+  "nombre": "Reina Imperial Cumpleañera",
+  "descripcion": "Un arreglo majestuoso creado para celebrar a la reina del día. Compuesto por un abundante bouquet de rosas rojas premium, cuidadosamente seleccionadas y presentadas en un elegante forrado blanco, con delicados detalles brillantes que realzan su lujo. Incluye una cinta personalizada con el mensaje “Feliz Cumpleaños, mi reina”, lazo satinado y presentación impecable, ideal para sorprender y emocionar desde el primer instante. Contiene: - 100 Rosas Premium - Forrado Deluxe - Dedicatoria Personalizada",
+  "precio": 299.0,
+  "precioRegular": 349.0,
+  "categoria": "Buchones",
+  "categorias": [
+   "Buchones"
+  ],
+  "foto": "MOU-071.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-072",
+  "nombre": "Ramo de Autor – Señora Liz | Deluxe Edition",
+  "descripcion": "Una creación exclusiva de Mouregal, diseñada y elaborada personalmente por nuestra maestra florista, la Señora Liz. Cada ramo de autor es una pieza única, creada con una delicada selección de flores premium de temporada, combinando colores, texturas y variedades para lograr un diseño elegante, armonioso y lleno de personalidad. ¿Qué flores puede incluir? Gerberas, lirios, anturios, clavelones, claveles, rosas en distintas variedades y otras flores especiales, según disponibilidad de temporada. Personaliza la inspiración de tu ramo: * Elige tu flor principal favorita. * Cuéntanos qué otras flores te gustaría incluir. * Indícanos tus colores o tonalidades preferidas. * Deja que la Señora Liz cree una composición exclusiva inspirada en tus gustos. Importante: Los tulipanes no forman parte de las flores a elección dentro del precio base. Pueden incorporarse con un costo adicional, sujeto a disponibilidad. Cada ramo de autor es irrepetible. La fotografía es referencial, ya que el diseño final dependerá de las flores de temporada y de la inspiración artística de nuestra florista. Términos y condiciones – Ramo de Autor 1. Cada ramo es una creación exclusiva de la Señora Liz. No realizamos réplicas exactas de las fotografías. 2. El cliente podrá elegir su flor principal, flores favoritas y tonalidades preferidas, sujetas a disponibilidad. 3. La selección, combinación y distribución final de las flores queda a criterio de nuestra maestra florista. 4. Trabajamos con flores premium de temporada, por lo que las variedades pueden variar. 5. Los tulipanes tienen un costo adicional y están sujetos a disponibilidad. 6. Una vez iniciada la elaboración, no se aceptan modificaciones al diseño. 7. Las cancelaciones y devoluciones se evalúan conforme a la normativa vigente. Tú eliges la inspiración, la Señora Liz crea la magia.",
+  "precio": 159.0,
+  "precioRegular": 199.0,
+  "categoria": "Colección Deluxe",
+  "categorias": [
+   "Colección Deluxe"
+  ],
+  "foto": "MOU-072.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-073",
+  "nombre": "Box Secret Luxury",
+  "descripcion": "Una exclusiva composición floral inspirada en el estilo europeo, donde la elegancia, la naturalidad y el romanticismo se fusionan en un diseño único. Elaborado con 24 rosas naturales, mini rosas, lisianthus, clavelones, achilea, verónicas, statice y margaritas, cuidadosamente distribuidas para crear un jardín floral lleno de movimiento, textura y armonía. Sus delicados tonos rosados, lilas y blancos realzan la sofisticación de este box premium, convirtiéndolo en una pieza perfecta para ocasiones especiales. «La elegancia europea convertida en un detalle inolvidable».",
+  "precio": 249.9,
+  "precioRegular": 299.9,
+  "categoria": "Colección Deluxe",
+  "categorias": [
+   "Colección Deluxe"
+  ],
+  "foto": "MOU-073.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-074",
+  "nombre": "Hello Amor",
+  "descripcion": "Ideal para sorprender con dulzura y arrancar sonrisas desde el primer instante. Contiene: 01 peluche Hello Kitty 01 Globo Feliz día Cartera de flores (el tipo de flores puede variar de acuerdo a la temporada) Dedicatoria personalizada",
+  "precio": 139.0,
+  "precioRegular": 149.0,
+  "categoria": "Pack Cumpleañero",
+  "categorias": [
+   "Pack Cumpleañero",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-074.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-075",
+  "nombre": "Promesa de Amor",
+  "descripcion": "Colección Amor 2026 – Mouregal Porque hay regalos que no se marchitan. Este ramo de rosas rojas viene acompañado de un *collar de corazón gratuito*, símbolo de un amor que se cuida y se recuerda cada día. Ideal para decir eres mi San Valentín de una forma especial y eterna. Contiene Collar de Corazón (Acero Inoxidable) 06 Rosas Rojas Claveles Rojos Astromelias Rojas Cola de Conejo (Flores Preservadas) Follaje Dedicatoria Personalizada",
+  "precio": 99.9,
+  "precioRegular": 149.9,
+  "categoria": "Pack Cumpleañero",
+  "categorias": [
+   "Pack Cumpleañero",
+   "San Valentín"
+  ],
+  "foto": "MOU-075.jpg",
+  "observacion": "Nombre repetido en el catálogo (2 fichas distintas)"
+ },
+ {
+  "sku": "MOU-076",
+  "nombre": "Collar Abrazo Gold Mamá",
+  "descripcion": "Un detalle que dice más que mil palabras. Este delicado collar de acero inoxidable en tono dorado representa un abrazo eterno, ese vínculo que permanece incluso en la distancia. Su diseño minimalista y elegante lo convierte en el complemento perfecto para acompañar momentos especiales y regalos con significado. Ideal para sorprender a mamá, a tu pareja o a alguien que ocupa un lugar único en tu corazón. Porque hay abrazos que no se olvidan… y ahora pueden llevarse siempre. Material: Acero inoxidable (alta durabilidad, no se oxida) Acabado: Dorado brillante Incluye: Caja Mouregal lista para regalo",
+  "precio": 79.0,
+  "precioRegular": 99.0,
+  "categoria": "Complementa tu Sorpresa",
+  "categorias": [
+   "Complementa tu Sorpresa",
+   "Día de la madre"
+  ],
+  "foto": "MOU-076.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-077",
+  "nombre": "Chocolate Princesa",
+  "descripcion": "Delicado chocolate con relleno suave y cremoso, cubierto por una fina capa de chocolate que se derrite en cada bocado. Su sabor clásico y equilibrado lo convierte en un detalle ideal para endulzar cualquier momento. Presentado en formato individual, es perfecto para box personalizados, arreglos florales y regalos especiales.",
+  "precio": 4.9,
+  "precioRegular": 7.9,
+  "categoria": "Complementa tu Sorpresa",
+  "categorias": [
+   "Complementa tu Sorpresa"
+  ],
+  "foto": "MOU-077.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-078",
+  "nombre": "Pringles 37 gr",
+  "descripcion": "Clásicas y crujientes papas Pringles sabor Original, elaboradas con finas láminas de papa y un equilibrio perfecto de sal. Su textura ligera y crocante las convierte en el snack ideal para compartir o disfrutar en cualquier momento. Presentadas en su icónico envase, son el complemento perfecto para box personalizados, regalos sorpresa y detalles especiales.",
+  "precio": 12.9,
+  "precioRegular": 14.9,
+  "categoria": "Complementa tu Sorpresa",
+  "categorias": [
+   "Complementa tu Sorpresa",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-078.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-079",
+  "nombre": "Vizzio Caja",
+  "descripcion": "Delicioso chocolate con almendra entera, recubierta por una suave y cremosa capa de chocolate que equilibra perfectamente dulzura y textura. El chocolate Vizzio ofrece una experiencia crujiente por fuera y delicada por dentro, presentado en una práctica y elegante caja individual. Un detalle clásico y sabroso, ideal para complementar regalos, box personalizados y momentos especiales.",
+  "precio": 10.9,
+  "precioRegular": 14.9,
+  "categoria": "Complementa tu Sorpresa",
+  "categorias": [
+   "Complementa tu Sorpresa"
+  ],
+  "foto": "MOU-079.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-080",
+  "nombre": "Ferrero Rocher x8und",
+  "descripcion": "Delicioso chocolate premium elaborado con avellana entera, relleno cremoso y una fina capa de chocolate con leche cubierta de crujientes trozos de avellana. Cada Ferrero Rocher está envuelto individualmente, conservando su frescura y presentación sofisticada. Un detalle clásico y exquisito que aporta un toque de lujo y dulzura a cualquier regalo.",
+  "precio": 39.9,
+  "precioRegular": 59.9,
+  "categoria": "Complementa tu Sorpresa",
+  "categorias": [
+   "Complementa tu Sorpresa"
+  ],
+  "foto": "MOU-080.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-081",
+  "nombre": "Ferrero Rocher Caja x4und",
+  "descripcion": "Delicioso chocolate premium elaborado con avellana entera, relleno cremoso y una fina capa de chocolate con leche cubierta de crujientes trozos de avellana. Cada Ferrero Rocher está envuelto individualmente, conservando su frescura y presentación sofisticada. Un detalle clásico y exquisito que aporta un toque de lujo y dulzura a cualquier regalo.",
+  "precio": 24.9,
+  "precioRegular": 29.9,
+  "categoria": "Complementa tu Sorpresa",
+  "categorias": [
+   "Complementa tu Sorpresa"
+  ],
+  "foto": "MOU-081.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-082",
+  "nombre": "Ferrero Rocher x3und",
+  "descripcion": "Delicioso chocolate premium elaborado con avellana entera, relleno cremoso y una fina capa de chocolate con leche cubierta de crujientes trozos de avellana. Cada Ferrero Rocher está envuelto individualmente, conservando su frescura y presentación sofisticada. Un detalle clásico y exquisito que aporta un toque de lujo y dulzura a cualquier regalo.",
+  "precio": 14.9,
+  "precioRegular": 19.9,
+  "categoria": "Complementa tu Sorpresa",
+  "categorias": [
+   "Complementa tu Sorpresa"
+  ],
+  "foto": "MOU-082.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-083",
+  "nombre": "Peluche ILoVEYou",
+  "descripcion": "Tierno peluche importado de 15 cm, elaborado con material suave y acolchado al tacto, ideal para transmitir cariño y ternura. Incluye un detalle de corazón, que lo convierte en el complemento perfecto para expresar amor, gratitud o afecto.",
+  "precio": 29.9,
+  "precioRegular": null,
+  "categoria": "Complementa tu Sorpresa",
+  "categorias": [
+   "Complementa tu Sorpresa",
+   "Día de la madre"
+  ],
+  "foto": "MOU-083.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-084",
+  "nombre": "Sublime Extremo",
+  "descripcion": "Delicioso chocolate con maní crocante, envuelto en una suave capa de chocolate con leche que combina intensidad y cremosidad en cada bocado. Su sabor clásico y textura inconfundible lo convierten en uno de los favoritos para disfrutar en cualquier momento. Presentado en formato individual, es ideal para box personalizados, arreglos florales y regalos especiales.",
+  "precio": 5.9,
+  "precioRegular": 7.9,
+  "categoria": "Complementa tu Sorpresa",
+  "categorias": [
+   "Complementa tu Sorpresa"
+  ],
+  "foto": "MOU-084.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-085",
+  "nombre": "Galleta Flower",
+  "descripcion": "Deliciosas galletas sabor mantequilla, crujientes y suaves al paladar, presentadas en una elegante lata metálica con diseño floral, perfecta para reutilizar. Su sabor clásico y textura delicada las convierten en el acompañamiento ideal para momentos especiales.",
+  "precio": 37.9,
+  "precioRegular": 39.9,
+  "categoria": "Complementa tu Sorpresa",
+  "categorias": [
+   "Complementa tu Sorpresa"
+  ],
+  "foto": "MOU-085.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-086",
+  "nombre": "Corazón Innato",
+  "descripcion": "Delicioso chocolate presentado en una elegante caja con forma de corazón, ideal para expresar sentimientos especiales. Su sabor suave y envolvente lo convierte en un detalle perfecto para acompañar regalos llenos de amor.",
+  "precio": 29.9,
+  "precioRegular": 39.9,
+  "categoria": "Complementa tu Sorpresa",
+  "categorias": [
+   "Complementa tu Sorpresa",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-086.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-087",
+  "nombre": "Chocolate Innato premium 70%",
+  "descripcion": "Chocolate Innato Línea Premium – Cranberries (70% Cacao) Exquisito chocolate 70% cacao, elaborado con cacao peruano, que combina la intensidad del chocolate oscuro con el toque frutal de los cranberries y un delicado contraste de sal. Su perfil equilibrado y sofisticado ofrece una experiencia única para paladares que buscan algo especial.",
+  "precio": 39.9,
+  "precioRegular": 49.9,
+  "categoria": "Complementa tu Sorpresa",
+  "categorias": [
+   "Complementa tu Sorpresa"
+  ],
+  "foto": "MOU-087.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-088",
+  "nombre": "Chocolate Innato con Leche (39% Cacao)",
+  "descripcion": "Suave y cremoso chocolate con leche elaborado con cacao peruano, que ofrece un equilibrio perfecto entre dulzura e intensidad. Su textura delicada y sabor envolvente lo convierten en una opción ideal para quienes disfrutan de un chocolate fino y reconfortante.",
+  "precio": 39.9,
+  "precioRegular": 49.9,
+  "categoria": "Complementa tu Sorpresa",
+  "categorias": [
+   "Complementa tu Sorpresa"
+  ],
+  "foto": "MOU-088.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-089",
+  "nombre": "Peluche Osito Rosa",
+  "descripcion": "Peluche de calidad premium con rosa de terciopelo ideal para demostrar amor en fechas especiales como San Valentín, es el complemento perfecto que buscas Mide 22 cm de alto",
+  "precio": 49.0,
+  "precioRegular": 59.0,
+  "categoria": "Complementa tu Sorpresa",
+  "categorias": [
+   "Complementa tu Sorpresa",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-089.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-090",
+  "nombre": "Sueño Nupcial",
+  "descripcion": "Un bouquet que refleja la pureza y serenidad del gran día. Combinación de lirio, rosas y flores blancas que evocan la elegancia del amor verdadero. Ideal para novias que desean un estilo clásico, luminoso y lleno de significado.",
+  "precio": 149.0,
+  "precioRegular": 179.0,
+  "categoria": "Compromiso",
+  "categorias": [
+   "Compromiso"
+  ],
+  "foto": "MOU-090.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-091",
+  "nombre": "Promesa Eterna",
+  "descripcion": "Un ramo perfecto para aniversarios o momentos de compromiso Contenido: 10 Rosas Blancas Lluvia Dedicatoria personalizada",
+  "precio": 99.0,
+  "precioRegular": null,
+  "categoria": "Compromiso",
+  "categorias": [
+   "Compromiso",
+   "Para ÉL"
+  ],
+  "foto": "MOU-091.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-092",
+  "nombre": "Sueño Azul",
+  "descripcion": "La serenidad del azul y la pureza del blanco se unen en un ramo que simboliza confianza, paz y sentimientos sinceros. Un detalle elegante para demostrar admiración, gratitud o cariño a alguien verdaderamente especial. Contiene: 06 Rosas Azules Margaritas Blancas Claveles Blancos Lluvia Dedicatoria personalizada",
+  "precio": 79.0,
+  "precioRegular": 89.0,
+  "categoria": "Para ÉL",
+  "categorias": [
+   "Para ÉL",
+   "Papá",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-092.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-093",
+  "nombre": "Príncipe Azul",
+  "descripcion": "Buchón de 24 Rosas Azules, pensado para expresar amor leal y verdadero. Ideal para Aniversarios, mesarios, cumpleaños o simplemente hacerse ese día algo especial. Incluye: Dedicatoria Personalizada",
+  "precio": 149.0,
+  "precioRegular": 179.0,
+  "categoria": "Para ÉL",
+  "categorias": [
+   "Para ÉL",
+   "Papá",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-093.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-094",
+  "nombre": "Mi Motor",
+  "descripcion": "Ramo elegante y sofisticado Ideal para cumpleaños, aniversarios o cualquier momento especial… Contenido 03 Rosas Azules 03 Rosas Blancas 01 Hotweels modelo premium (Previa coordinación) Dedicatoria Personalizada (Pedido mínimo 48 horas antes o previa coordinación)",
+  "precio": 159.0,
+  "precioRegular": null,
+  "categoria": "Para ÉL",
+  "categorias": [
+   "Para ÉL",
+   "Día de la Policía"
+  ],
+  "foto": "MOU-094.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-095",
+  "nombre": "Mi amor uniformado",
+  "descripcion": "Nuestro box en bolsa premium Mouregal incluye un adorable oso policía con uniforme oficial, un globo metálico verde con mensaje “Mi Policía”, un chocolate Sublime para endulzar su jornada y una tarjeta exclusiva Mouregal lista para personalizar.",
+  "precio": 55.0,
+  "precioRegular": 79.0,
+  "categoria": "Para ÉL",
+  "categorias": [
+   "Para ÉL",
+   "Papá",
+   "Día de la Policía",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-095.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-096",
+  "nombre": "Eres el Mejor",
+  "descripcion": "Porque no existe un manual para ser un gran padre, pero tú lo has hecho de la mejor manera: con amor, esfuerzo y dedicación. Un detalle especial para recordarte cuánto te admiramos. Incluye: Caja de madera Tomatodo caliente/frío Mini box 03 Rosas azules Mini Globo Dedicatoria personalizada",
+  "precio": 69.0,
+  "precioRegular": 89.0,
+  "categoria": "Para ÉL",
+  "categorias": [
+   "Para ÉL"
+  ],
+  "foto": "MOU-096.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-097",
+  "nombre": "Mini Box El Mejor",
+  "descripcion": "Un detalle especial para reconocer a ese hombre que dejan huella con su esfuerzo, cariño y dedicación. Perfecto para sorprender a papá en su día, felicitar un logro importante o simplemente recordarle a alguien cuánto lo admiras. Incluye: . Peluche . Globo . Pelotita . Sublime . Caja premium . Dedicatoria personalizada",
+  "precio": 44.9,
+  "precioRegular": 69.0,
+  "categoria": "Para ÉL",
+  "categorias": [
+   "Para ÉL",
+   "Papá"
+  ],
+  "foto": "MOU-097.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-098",
+  "nombre": "Papá Campeón",
+  "descripcion": "Porque cada consejo, cada esfuerzo y cada abrazo te han convertido en el verdadero campeón de nuestra vida. Un detalle especial para celebrar a quien siempre da lo mejor por su familia. Incluye: Ramo de 03 Girasoles Acompañamiento Mini Trofeo Dedicatoria personalizada",
+  "precio": 59.0,
+  "precioRegular": 79.0,
+  "categoria": "Para ÉL",
+  "categorias": [
+   "Para ÉL"
+  ],
+  "foto": "MOU-098.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-099",
+  "nombre": "Abrazo de Papá",
+  "descripcion": "Un detalle que celebra su amor incondicional, su fortaleza y cada abrazo que nos hizo sentir seguros. Un box especial para agradecer a ese hombre que siempre estuvo ahí, guiándonos con el corazón. Ideal para el Día del Padre, cumpleaños o simplemente para recordarle cuánto lo quieres. Incluye: Dedicatoria Personalizada",
+  "precio": 89.0,
+  "precioRegular": 99.0,
+  "categoria": "Para ÉL",
+  "categorias": [
+   "Para ÉL"
+  ],
+  "foto": "MOU-099.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-100",
+  "nombre": "Mi Policía Favorito",
+  "descripcion": "Un detalle creado para celebrar al héroe que cuida tus días. Una presentación especial que expresa orgullo, cariño y agradecimiento. Incluye 01 peluche premium de policía 01 Ferrero x4und 01 Ramo Rosa verde (artificial) y flores preservadas Dedicatoria Personalizada",
+  "precio": 74.9,
+  "precioRegular": 99.0,
+  "categoria": "Papá",
+  "categorias": [
+   "Papá",
+   "Día de la Policía"
+  ],
+  "foto": "MOU-100.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-101",
+  "nombre": "Héroe de Corazón",
+  "descripcion": "Pensado para sorprender a policías que inspiran, cuidan y protegen cada día. Perfecto para agradecer su vocación, su entrega y ese corazón noble que los convierte en verdaderos héroes dentro y fuera del servicio. Contiene: Canasta de Torora 01 Peluche Policía 01 Tasa (Gracias por Todo) 01 Pringles 03 Mini chocolate Sublime 01 Globo ‘Eres Mi Héroe’ Dedicatoria Personalizada",
+  "precio": 79.0,
+  "precioRegular": 89.0,
+  "categoria": "Papá",
+  "categorias": [
+   "Papá",
+   "Día de la Policía"
+  ],
+  "foto": "MOU-101.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-102",
+  "nombre": "Abuelo de mi corazón",
+  "descripcion": "Un detalle creado para celebrar a ese abuelo que con su cariño, consejos y enseñanzas ha dejado huellas imborrables en nuestras vidas. Porque su amor es un regalo que nos acompaña para siempre. Incluye: Peluche abuelo UP Set Reloj + lapicero Globo Personalizado Caja Premium Dedicatoria personalizada",
+  "precio": 79.0,
+  "precioRegular": 99.0,
+  "categoria": "Papá",
+  "categorias": [
+   "Papá"
+  ],
+  "foto": "MOU-102.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-103",
+  "nombre": "Box eres mi campeón",
+  "descripcion": "Un detalle creado para esa persona que siempre da lo mejor de sí, que inspira con su esfuerzo y ocupa un lugar especial en tu corazón. Perfecto para sorprender a papá, celebrar un logro o recordarle a alguien lo importante que es para ti. Incluye: Peluche temática del mundial (Brasil, argentina a elección) Globo Mini Ramo Rosa azul Vizzio Dedicatoria personalizada",
+  "precio": 79.9,
+  "precioRegular": 89.0,
+  "categoria": "Papá",
+  "categorias": [
+   "Papá"
+  ],
+  "foto": "MOU-103.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-104",
+  "nombre": "Aurora Amarilla",
+  "descripcion": "Un ramo vibrante y sofisticado que combina rosas amarillas y blancas en abundancia, realzadas con detalles florales y follaje que aportan textura y elegancia. Su energía cálida simboliza alegría, optimismo y admiración, convirtiéndolo en el regalo perfecto para celebrar logros, cumpleaños o iluminar cualquier día Contiene: - 12 rosas - silverdolar - claveles - pompones - Forrado especial - Dedicatoria personalizada",
+  "precio": 109.0,
+  "precioRegular": 124.0,
+  "categoria": "Flores Amarillas",
+  "categorias": [
+   "Flores Amarillas",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-104.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-105",
+  "nombre": "Dulce Frenesí Dorado",
+  "descripcion": "Un ramo delicado y lleno de calma, compuesto por elegantes lirios blancos y suaves rosas amarillas, acompañados de flores claras que aportan frescura y armonía. Su paleta luminosa transmite paz, esperanza y ternura, ideal para expresar cariño sincero, gratitud o buenos deseos en momentos especiales Contiene: - 1 Lirio Blanco - 6 rosas - astromelias - claveles - silverdolar - forrado especial - dedicatoria personalizada",
+  "precio": 79.0,
+  "precioRegular": 99.0,
+  "categoria": "Flores Amarillas",
+  "categorias": [
+   "Flores Amarillas"
+  ],
+  "foto": "MOU-105.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-106",
+  "nombre": "Sol Pío Suave",
+  "descripcion": "Contenido: - 01 Peluche de Patito - 06 Rosas Amarillas - Astromelias y flores de acompañamiento - Tarjeta Personalizada",
+  "precio": 89.0,
+  "precioRegular": 109.0,
+  "categoria": "Flores Amarillas",
+  "categorias": [
+   "Flores Amarillas"
+  ],
+  "foto": "MOU-106.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-107",
+  "nombre": "Ramo Maquillaje Estándar",
+  "descripcion": null,
+  "precio": 89.0,
+  "precioRegular": null,
+  "categoria": "Ramos maquillaje",
+  "categorias": [
+   "Ramos maquillaje"
+  ],
+  "foto": "MOU-107.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-108",
+  "nombre": "Ramo Maquillaje Deluxe",
+  "descripcion": null,
+  "precio": 149.0,
+  "precioRegular": null,
+  "categoria": "Ramos maquillaje",
+  "categorias": [
+   "Ramos maquillaje",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-108.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-109",
+  "nombre": "Ramo Maquillaje Premium",
+  "descripcion": null,
+  "precio": 199.0,
+  "precioRegular": null,
+  "categoria": "Ramos maquillaje",
+  "categorias": [
+   "Ramos maquillaje"
+  ],
+  "foto": "MOU-109.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-110",
+  "nombre": "Héroe Favorito Luxury",
+  "descripcion": "Perfecto para sorprender a ese policía que siempre vela por tu seguridad, tu familia y tu corazón. Un homenaje sincero para decirle: “Gracias por todo lo que haces”. Incluye: 01 Peluche PNP 01 Mini globo Corazón 01 Hotweels (al azar) 01 Pilsen 01 Ferrero Rocher X3 und 01 Pringles Caja Corazón premium Dedicatoria Personalizada",
+  "precio": 99.0,
+  "precioRegular": 120.0,
+  "categoria": "Día de la Policía",
+  "categorias": [
+   "Día de la Policía"
+  ],
+  "foto": "MOU-110.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-111",
+  "nombre": "Susurro Pink",
+  "descripcion": "Una versión delicada y pura que resalta lo más importante del amor. Susurro Pink combina rosas rosadas, claveles llenos de ternura y finos detalles verdes que crean un arreglo armonioso, suave y lleno de significado. Incluye: Dedicatoria personalizada",
+  "precio": 49.0,
+  "precioRegular": 69.0,
+  "categoria": "Día de la madre",
+  "categorias": [
+   "Día de la madre",
+   "Favoritos",
+   "Rosados",
+   "Todos los artículos"
+  ],
+  "foto": "MOU-111.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-112",
+  "nombre": "Susurro de Amor",
+  "descripcion": "Colección Amor 2026 - Mouregal Un delicado ramo de 3 rosas rojas, envueltas con elegancia, pensado para expresar lo que a veces las palabras no alcanzan. Un detalle sutil, romántico y lleno de sentimiento, perfecto para decir te amo este San Valentín. Incluye tarjeta dedicatoria",
+  "precio": 49.9,
+  "precioRegular": 59.0,
+  "categoria": "Día de la madre",
+  "categorias": [
+   "Día de la madre",
+   "San Valentín"
+  ],
+  "foto": "MOU-112.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-113",
+  "nombre": "Brillo de mamá",
+  "descripcion": "Un ramo que captura la luz más pura: la de mamá. “Brillo de Mamá” combina delicadas rosas rosadas, claveles llenos de ternura y toques naturales que envuelven cada detalle en una armonía suave y elegante. Su presentación en tonos pastel con acabados transparentes y lazo decorativo lo convierten en un regalo tan especial como ella. Incluye: Collar abrazo de mamá (Acero inoxidable) 03 Rosas Astromelias Claveles Lluvia Dedicatoria personalizada",
+  "precio": 89.9,
+  "precioRegular": 109.9,
+  "categoria": "Día de la madre",
+  "categorias": [
+   "Día de la madre"
+  ],
+  "foto": "MOU-113.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-114",
+  "nombre": "Eterno Abrazo de Mamá",
+  "descripcion": "Un detalle que no solo se entrega… se siente. Este delicado ramo combina la suavidad de flores premium en tonos rosé y rojos intensos, creando una armonía que expresa amor, gratitud y ternura en cada pétalo. Acompañado de un elegante collar, este diseño trasciende el momento para convertirse en un recuerdo que mamá podrá llevar siempre consigo. Contiene: 01 Collar (Fabricado en Acero Inoxidable) 03 Rosas Rojas 03 Rosas Rosadas Claveles Rosados Colita de Conejo (flor preservada) 01 Gerbera (Rojo, Rosado o blanco según stock) Dedicatoria Personalizada",
+  "precio": 99.0,
+  "precioRegular": 149.0,
+  "categoria": "Día de la madre",
+  "categorias": [
+   "Día de la madre"
+  ],
+  "foto": "MOU-114.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-115",
+  "nombre": "Eterno cariño de Mamá",
+  "descripcion": "Diseñado para expresar gratitud, amor y admiración, este arreglo es el regalo perfecto para esa mujer que ha sido tu guía, tu refugio y tu mayor inspiración. Incluye presentación premium, tarjeta especial “Feliz día Mamá” y acabados elegantes que lo convierten en un detalle inolvidable. Contiene: 02 Girasoles 06 Rosas Rojas Claveles importados Claveles nacionales Margaritas Banda feliz día mamá Dedicatoria personalizada Forrado Luxury Ramo en Base",
+  "precio": 149.0,
+  "precioRegular": 179.0,
+  "categoria": "Día de la madre",
+  "categorias": [
+   "Día de la madre"
+  ],
+  "foto": "MOU-115.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-116",
+  "nombre": "12 Rosas, 1 Amor",
+  "descripcion": "Colección Amor 2026 – Mouregal Descripción: Doce rosas rojas cuidadosamente presentadas en caja, creadas para expresar un solo sentimiento: amor verdadero. Este box incluye un detalle especial que lo convierte en un recuerdo eterno, ideal para decir mi San Valentín por siempre de una forma elegante y significativa. Un regalo que no solo se entrega, se guarda. Incluye: Dedicatoria Personalizada",
+  "precio": 125.9,
+  "precioRegular": 149.9,
+  "categoria": "San Valentín",
+  "categorias": [
+   "San Valentín"
+  ],
+  "foto": "MOU-116.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-117",
+  "nombre": "Corazón de Amor",
+  "descripcion": "Colección Amor 2026 – Mouregal Un box creado para expresar amor sincero y momentos que se quedan en el corazón. Contiene: 01 Box Flores Rojas Seleccionadas 01 Peluche Iloveyou 01 Ferrero Rocher 01 Portaretratos Personalizado Caja corazón Deluxe Dedicatoria Personalizada Cada detalle ha sido pensado para emocionar, sorprender y transmitir un sentimiento profundo, convirtiéndolo en el regalo ideal para San Valentín, aniversarios o para decir te amo de una forma especial.",
+  "precio": 169.0,
+  "precioRegular": 199.0,
+  "categoria": "San Valentín",
+  "categorias": [
+   "San Valentín"
+  ],
+  "foto": "MOU-117.jpg",
+  "observacion": null
+ },
+ {
+  "sku": "MOU-118",
+  "nombre": "Mi Dulce Tentación",
+  "descripcion": "Colección Amor 2026 - Mouregal Un box que despierta suspiros desde el primer instante. Dulce Tentación combina flores frescas en delicados tonos rosados, rojos y blancos. El regalo perfecto para sorprender, enamorar y crear un momento inolvidable en este San Valentín. Contiene: . Caja con Rosas, claveles, gerbera y acompañamientos(los colores pueden variar de acuerdo a temporada) . Peluche ILoveyou . Globo Corazón (te amo) . Dedicatoria Personalizada",
+  "precio": 119.0,
+  "precioRegular": 149.0,
+  "categoria": "San Valentín",
+  "categorias": [
+   "San Valentín"
+  ],
+  "foto": "MOU-118.jpg",
+  "observacion": null
+ }
+]

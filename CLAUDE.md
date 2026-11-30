@@ -33,6 +33,9 @@ cd apps/web && npx ng build      # verifica plantillas y tipos de la web
 - Producción **no** usa `db:seed`.
   - Los usuarios se crean con `pnpm --filter api usuario:crear --email … --nombre "…" --rol …`. Sin `--password`, genera una contraseña y la muestra una vez.
   - El catálogo de ejemplo, opcional, se carga con `pnpm --filter api db:seed:produccion`.
+  - El catálogo real de WhatsApp (118 ramos) se importa con `pnpm --filter api catalogo:importar [--dry-run]`. Lee `src/db/catalogo-whatsapp.json`, que sale de `INFODEMOURGAL/Mouregal_productos.xlsx` (fuera de git).
+    - Crea cada ramo con talla M, su precio y la foto `/productos/catalogo/<sku>.webp`, **sin receta**. Mientras no tenga receta, no se puede vender.
+    - Es idempotente y no duplica nombres que ya existen.
 - La lista de dependencias con scripts de instalación permitidos (`onlyBuiltDependencies`) está en `pnpm-workspace.yaml`. pnpm 10 ya no la lee desde `package.json`.
 
 Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery@mouregal.pe`, contraseña `dev12345`.
@@ -221,5 +224,8 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
 2. Revisar en Excel de escritorio los `.xlsx` exportados (se validó la estructura del ZIP y el XML, pero no se abrieron en Excel).
 3. **Producción:** la UI de resolver consultas no tiene campo para `ajustePrecio` (el API sí lo acepta).
 4. **Rate limit en memoria** (pasar a Redis si hay varias instancias) y **notificaciones reales** (hoy son stub).
-5. **Imágenes del catálogo:** las fotos de producto que usa la web son `.webp` optimizados en `apps/web/public/productos/`. Los originales (`FOTOS/`, ~1 GB de .DNG/.MOV) **no están en git**: un archivo pasa el límite de 100 MB de GitHub. Se guardan fuera del repo (Drive o disco).
+5. **Imágenes del catálogo:** hay dos orígenes.
+   - Las fotos que vienen con la web son `.webp` optimizados en `apps/web/public/productos/`. Las del catálogo de WhatsApp están en `catalogo/`, a 720 px, convertidas con ffmpeg desde `INFODEMOURGAL/Mouregal_fotos`.
+   - Las que se suben en **Recetas → Foto del producto** (admin) se reducen en el navegador, se guardan en `<FOTOS_DIR>/productos` y se sirven en la ruta pública `GET /api/productos/imagenes/:archivo` (sin token, porque las usa `<img>`).
+   - `srcImagen()` del `ProductosService` web les antepone `apiUrl`, porque en desarrollo la web y el API están en orígenes distintos. Los originales (`FOTOS/`, ~1 GB de .DNG/.MOV) **no están en git**: un archivo pasa el límite de 100 MB de GitHub. Se guardan fuera del repo (Drive o disco).
 6. **Diseño Mouregal, pantallas nuevas** (ver `docs/diseno/DISENO_MOUREGAL.md`, sección 4): ya están Todos los pedidos (`/pedidos`), ajuste por conteo (Inventario) y Usuarios y permisos (`/config/usuarios`, endpoints `GET /usuarios/todos`, `POST /usuarios`, `PATCH /usuarios/:id`, `POST /usuarios/:id/clave`). También Venta rápida (`POST /pedidos/venta-rapida`), Caja (`/caja`) y Clientes (`/clientes`), con tests en `src/test/diseno.e2e.spec.ts`. Faltan comprobantes SUNAT (necesita proveedor OSE) e Integraciones.
