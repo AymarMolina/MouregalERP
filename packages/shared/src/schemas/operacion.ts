@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ESTADO_OC, FORMATO_IDENTIDAD, METODO_PAGO, TIPO_IDENTIDAD, TIPO_PAGO, type TipoIdentidad } from "../enums";
+import { CATEGORIA_GASTO, ESTADO_OC, FORMATO_IDENTIDAD, METODO_PAGO, TIPO_IDENTIDAD, TIPO_PAGO, type TipoIdentidad } from "../enums";
 
 const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha en formato AAAA-MM-DD");
 const positivo = z.coerce.number().finite().positive();
@@ -110,3 +110,20 @@ export const rangoFechasSchema = z
   .object({ desde: fecha, hasta: fecha })
   .refine((r) => r.desde <= r.hasta, { message: "'desde' debe ser anterior o igual a 'hasta'" });
 export type RangoFechas = z.infer<typeof rangoFechasSchema>;
+
+/**
+ * Gasto operativo (luz, agua, sueldos…). Llega como multipart junto a la foto
+ * opcional del comprobante, así que los números vienen como texto.
+ */
+export const gastoInputSchema = z.object({
+  categoria: z.enum(CATEGORIA_GASTO),
+  monto: z.coerce.number().positive("El monto debe ser mayor que 0").max(1_000_000),
+  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida"),
+  /** Mes al que corresponde (AAAA-MM): el recibo de luz de octubre se paga en noviembre. */
+  periodo: z.string().regex(/^\d{4}-\d{2}$/, "Mes inválido"),
+  descripcion: z.string().trim().max(300).optional(),
+  /** A quién se le pagó (la persona en sueldos, la empresa en servicios). */
+  beneficiario: z.string().trim().max(120).optional(),
+  metodo: z.string().trim().max(40).optional(),
+});
+export type GastoInput = z.infer<typeof gastoInputSchema>;

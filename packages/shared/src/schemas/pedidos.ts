@@ -191,3 +191,13 @@ export const despacharInputSchema = z.object({
   repartidorId: z.string().uuid().optional(),
 });
 export type DespacharInput = z.infer<typeof despacharInputSchema>;
+
+/**
+ * Costo real del envío: lo que se le pagó al taxi o motorizado (la tarifa que
+ * paga el cliente es otra). Llega como multipart junto a la foto de la evidencia.
+ */
+export const costoEnvioRealInputSchema = z.object({
+  monto: z.coerce.number().positive("El monto debe ser mayor que 0").max(2000, "El monto parece muy alto"),
+  transportista: z.string().trim().max(120).optional(),
+});
+export type CostoEnvioRealInput = z.infer<typeof costoEnvioRealInputSchema>;

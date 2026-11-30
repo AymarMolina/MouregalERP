@@ -2,6 +2,10 @@ import { Component, OnInit, computed, inject, signal, viewChild } from "@angular
 import { FormsModule } from "@angular/forms";
 import { mensajeError } from "../../core/http/errores";
 import { ReportesApi } from "../../core/operacion/operacion.service";
+import { PedidosService } from "../../core/pedidos/pedidos.service";
+import { GastosService, type EstadoResultados } from "../../core/gastos/gastos.service";
+import { ActivatedRoute } from "@angular/router";
+import { ETIQUETA_CATEGORIA_GASTO, type CategoriaGasto } from "@erp/shared";
 import type {
   ReporteCobros,
   ReporteEnvios,
@@ -20,7 +24,7 @@ import { IconComponent } from "../../shared/icon/icon.component";
 import { ReporteVentasComponent } from "./reporte-ventas.component";
 import { VistaPreviaComponent, type DatoResumen } from "../../shared/tabla/vista-previa.component";
 
-type Pestana = "resumen" | "cobros" | "margen" | "merma" | "vendidos" | "envios";
+type Pestana = "resumen" | "cobros" | "margen" | "merma" | "vendidos" | "envios" | "resultados";
 
 @Component({
   selector: "app-reportes",
@@ -29,6 +33,42 @@ type Pestana = "resumen" | "cobros" | "margen" | "merma" | "vendidos" | "envios"
 })
 export class ReportesComponent implements OnInit {
   private readonly api = inject(ReportesApi);
+  private readonly pedidosApi = inject(PedidosService);
+  private readonly gastosApi = inject(GastosService);
+  private readonly route = inject(ActivatedRoute);
+
+  /** Estado de resultados por mes (cobrado − costos − gastos). */
+  readonly resultados = signal<EstadoResultados | null>(null);
+  readonly etiquetaGasto = ETIQUETA_CATEGORIA_GASTO;
+  readonly tablaResultados = new Tabla(() => this.resultados()?.filas ?? [], {
+    id: (f) => f.periodo,
+    porPagina: 12,
+    nombreCsv: "estado-de-resultados",
+    titulo: "Estado de resultados",
+    placeholderBusqueda: "Buscar mes",
+    totales: ["cobrado", "floresEInsumos", "mermaAlmacen", "envios", "gastos", "utilidad"],
+    csv: (f) => ({
+      mes: this.nombreMes(f.periodo),
+      cobrado: f.cobrado,
+      floresEInsumos: f.insumos,
+      mermaAlmacen: f.mermaAlmacen,
+      envios: f.envios,
+      gastos: f.gastos,
+      utilidad: f.utilidad,
+    }),
+  });
+  /** Gastos del rango por categoría, de mayor a menor. */
+  readonly gastosPorCategoria = computed(() =>
+    Object.entries(this.resultados()?.totales.gastosPorCategoria ?? {})
+      .map(([c, monto]) => ({ categoria: c as CategoriaGasto, monto: monto ?? 0 }))
+      .sort((a, b) => b.monto - a.monto),
+  );
+
+  nombreMes(periodo: string): string {
+    const meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    const [a, m] = periodo.split("-").map(Number);
+    return `${meses[m - 1]} ${a}`;
+  }
 
   readonly soles = soles;
   readonly cantidad = cantidad;
@@ -39,6 +79,7 @@ export class ReportesComponent implements OnInit {
     { id: "merma", label: "Merma" },
     { id: "vendidos", label: "Más vendidos" },
     { id: "envios", label: "Envíos" },
+    { id: "resultados", label: "Utilidad" },
   ];
   readonly atajos = [
     { label: "7 días", dias: 7 },
@@ -105,8 +146,49 @@ export class ReportesComponent implements OnInit {
     nombreCsv: "reporte-envios",
     placeholderBusqueda: "Buscar distrito",
     totales: ["viajes", "cobrado", "costo", "diferencia"],
-    csv: (f) => ({ distrito: f.distrito, vehiculo: f.vehiculo, viajes: f.viajes, cobrado: f.cobrado, costo: f.costo, diferencia: f.diferencia }),
+    csv: (f) => ({ distrito: f.distrito, vehiculo: f.vehiculo, viajes: f.viajes, cobrado: f.cobrado, costo: f.costo, diferencia: f.diferencia, sinCostoReal: f.sinCostoReal }),
   });
+
+  /** Un renglón por envío: cobrado al cliente contra lo pagado al taxi o motorizado. */
+  readonly tablaEnviosDetalle = new Tabla(() => this.envios()?.detalle ?? [], {
+    id: (f) => f.pedidoId,
+    porPagina: 15,
+    nombreCsv: "reporte-costo-real-envios",
+    titulo: "Costo real de los envíos",
+    placeholderBusqueda: "Buscar pedido, distrito o transportista",
+    totales: ["cobrado", "pagado", "diferencia"],
+    csv: (f) => ({
+      salida: this.fechaHora(f.salida),
+      pedido: f.codigo,
+      distrito: f.distrito,
+      vehiculo: f.vehiculo,
+      transportista: f.transportista ?? "",
+      cobrado: f.cobrado,
+      pagado: f.costoReal ?? "",
+      diferencia: f.diferencia ?? "",
+      foto: f.tieneEvidencia ? "Sí" : "No",
+      registradoPor: f.registradoPor ?? "",
+    }),
+  });
+
+  /** Foto de la evidencia abierta desde el reporte. */
+  readonly fotoEnvio = signal<{ codigo: string; url: string | null; error?: string } | null>(null);
+
+  async verFotoEnvio(pedidoId: string, codigo: string): Promise<void> {
+    this.fotoEnvio.set({ codigo, url: null });
+    try {
+      const url = URL.createObjectURL(await this.pedidosApi.evidenciaEnvio(pedidoId));
+      this.fotoEnvio.set({ codigo, url });
+    } catch (err) {
+      this.fotoEnvio.set({ codigo, url: null, error: mensajeError(err, "No se pudo cargar la foto") });
+    }
+  }
+
+  cerrarFotoEnvio(): void {
+    const f = this.fotoEnvio();
+    if (f?.url) URL.revokeObjectURL(f.url);
+    this.fotoEnvio.set(null);
+  }
 
   readonly tablaCobros = new Tabla(() => this.cobros()?.filas ?? [], {
     id: (f) => f.pagoId,
@@ -203,6 +285,20 @@ export class ReportesComponent implements OnInit {
             : [],
         };
       }
+      case "resultados": {
+        const t = this.resultados()?.totales;
+        return {
+          tabla: this.tablaResultados as Tabla<unknown>,
+          titulo: "Estado de resultados",
+          resumen: t
+            ? [
+                { etiqueta: "Cobrado", valor: soles(t.cobrado) },
+                { etiqueta: "Costos y gastos", valor: soles(t.insumos + t.mermaAlmacen + t.envios + t.gastos) },
+                { etiqueta: "Utilidad", valor: soles(t.utilidad) },
+              ]
+            : [],
+        };
+      }
       case "envios": {
         const t = this.envios()?.totales;
         return {
@@ -234,6 +330,8 @@ export class ReportesComponent implements OnInit {
   );
 
   async ngOnInit(): Promise<void> {
+    // Desde Gastos: "Ver utilidad del mes" abre esta pestaña.
+    if (this.route.snapshot.queryParamMap.get("ver") === "resultados") this.pestana.set("resultados");
     await this.cargar();
   }
 
@@ -294,14 +392,17 @@ export class ReportesComponent implements OnInit {
     this.error.set(null);
     const r = { desde: this.desde(), hasta: this.hasta() };
     try {
-      const [ventas, margen, merma, vendidos, envios, cobros] = await Promise.all([
+      const [ventas, margen, merma, vendidos, envios, cobros, resultados] = await Promise.all([
         this.api.ventas(r),
         this.api.margen(r),
         this.api.merma(r),
         this.api.masVendidos(r),
         this.api.envios(r),
         this.api.cobros(r),
+        // Por meses completos: del mes de "desde" al mes de "hasta".
+        this.gastosApi.resultados(r.desde.slice(0, 7), r.hasta.slice(0, 7)),
       ]);
+      this.resultados.set(resultados);
       this.ventas.set(ventas);
       this.margen.set(margen);
       this.merma.set(merma);

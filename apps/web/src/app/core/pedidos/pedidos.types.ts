@@ -118,6 +118,11 @@ export interface Pedido {
   repartidorId: string | null;
   /** Primera impresión de la comanda (etiqueta del ramo); null si nunca se imprimió. */
   comandaImpresaAt: string | null;
+  /** Costo real del envío (lo pagado al taxi o motorizado), quién lo llevó y si hay foto. */
+  envioCostoReal: string | null;
+  envioTransportista: string | null;
+  envioEvidencia: string | null;
+  envioRegistradoAt: string | null;
   /** Nombre y teléfono del cliente y nombre del distrito (en la lista y en el detalle). */
   cliente?: string | null;
   telefonoCliente?: string | null;

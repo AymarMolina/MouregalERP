@@ -249,7 +249,11 @@ export class KardexService {
   ): Promise<{ stock: number }> {
     return this.db.transaction(async (tx) => {
       const [insumo] = await tx
-        .select({ nombre: insumos.nombre, stockActual: insumos.stockActual, unidadBase: insumos.unidadBase })
+        .select({
+          nombre: insumos.nombre,
+          stockActual: insumos.stockActual,
+          unidadBase: insumos.unidadBase,
+        })
         .from(insumos)
         .where(eq(insumos.id, input.insumoId))
         .for('update')

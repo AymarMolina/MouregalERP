@@ -57,7 +57,10 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "Análisis",
-    items: [{ path: "/reportes", label: "Reportes", icon: "reportes", roles: ["admin"] }],
+    items: [
+      { path: "/reportes", label: "Reportes", icon: "reportes", roles: ["admin"] },
+      { path: "/gastos", label: "Gastos", icon: "ticket", roles: ["admin"] },
+    ],
   },
 ];
 

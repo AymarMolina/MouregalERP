@@ -66,6 +66,20 @@ export class PedidosService {
     return firstValueFrom(this.http.post<{ primeraVez: boolean }>(`${this.base}/${id}/comanda-impresa`, {}));
   }
 
+  /** Costo real del envío con la foto de la evidencia (sin foto: solo corrige el monto). */
+  registrarCostoEnvio(id: string, monto: number, transportista: string, evidencia: Blob | null): Promise<{ envioCostoReal: string; envioTransportista: string | null; tieneEvidencia: boolean }> {
+    const form = new FormData();
+    form.append("monto", String(monto));
+    if (transportista.trim()) form.append("transportista", transportista.trim());
+    if (evidencia) form.append("evidencia", evidencia, "evidencia.jpg");
+    return firstValueFrom(this.http.post<{ envioCostoReal: string; envioTransportista: string | null; tieneEvidencia: boolean }>(`${this.base}/${id}/costo-envio`, form));
+  }
+
+  /** Foto de la evidencia del envío (con el token, por eso como Blob). */
+  evidenciaEnvio(id: string): Promise<Blob> {
+    return firstValueFrom(this.http.get(`${this.base}/${id}/costo-envio/evidencia`, { responseType: "blob" }));
+  }
+
   historial(id: string): Promise<HistorialEstado[]> {
     return firstValueFrom(this.http.get<HistorialEstado[]>(`${this.base}/${id}/historial`));
   }

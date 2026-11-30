@@ -120,6 +120,12 @@ export const routes: Routes = [
         data: { roles: ["admin"] },
       },
       {
+        path: "gastos",
+        loadComponent: () => import("./pages/gastos/gastos.component").then((m) => m.GastosComponent),
+        canActivate: [roleGuard],
+        data: { roles: ["admin"] },
+      },
+      {
         path: "reportes",
         loadComponent: () => import("./pages/reportes/reportes.component").then((m) => m.ReportesComponent),
         canActivate: [roleGuard],

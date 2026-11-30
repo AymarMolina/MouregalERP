@@ -9,3 +9,4 @@ export * from './pagos';
 export * from './compras';
 export * from './integraciones';
 export * from './caja';
+export * from './gastos';

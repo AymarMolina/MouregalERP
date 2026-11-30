@@ -116,7 +116,29 @@
             <dd>{{ p.direccion }}@if (p.referencia) { <span class="text-muted"> ({{ p.referencia }})</span> }</dd>
             <dt class="text-muted">Vehículo</dt>
             <dd><span class="badge badge-neutral">{{ p.vehiculo }}</span></dd>
+            <dt class="text-muted">Costo del envío</dt>
+            <dd class="flex flex-wrap items-center gap-2">
+              <span>Cobrado <strong class="tabular-nums">{{ soles(p.costoEnvio) }}</strong></span>
+              <span class="text-muted">·</span>
+              @if (p.envioCostoReal !== null) {
+                <span>Pagado <strong class="tabular-nums">{{ soles(p.envioCostoReal) }}</strong>@if (p.envioTransportista) { <span class="text-muted"> ({{ p.envioTransportista }})</span> }</span>
+              } @else {
+                <span class="text-muted">Pagado: sin registrar</span>
+              }
+              @if (puedeRegistrarEnvio() && (p.estado === "listo" || p.estado === "en_camino" || p.estado === "entregado")) {
+                <button type="button" class="btn-text px-1 text-[14px]" (click)="costoEnvioAbierto.set(true)">
+                  {{ p.envioCostoReal !== null ? "Ver foto o corregir" : "Registrar con foto" }}
+                </button>
+              }
+            </dd>
           </dl>
+          @if (costoEnvioAbierto()) {
+            <app-costo-envio
+              [envio]="{ id: p.id, codigo: p.codigo, costoEnvio: p.costoEnvio, envioCostoReal: p.envioCostoReal, envioTransportista: p.envioTransportista, tieneEvidencia: !!p.envioEvidencia }"
+              (cerrar)="costoEnvioAbierto.set(false)"
+              (guardado)="costoEnvioGuardado($event)"
+            />
+          }
           @if (p.ubicacionLat !== null && p.ubicacionLng !== null) {
             <div class="mt-4"><app-mapa [lat]="p.ubicacionLat" [lng]="p.ubicacionLng" alto="h-56" /></div>
           }

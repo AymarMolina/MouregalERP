@@ -14,11 +14,12 @@ import type { HistorialEstado, PedidoDetalle } from "../../core/pedidos/pedidos.
 import { ComandaService } from "../../core/comanda/comanda.service";
 import { IconComponent } from "../../shared/icon/icon.component";
 import { VistaComandaComponent } from "../../shared/comanda/vista-comanda.component";
+import { CostoEnvioComponent } from "../../shared/envio/costo-envio.component";
 import { CLASE_ESTADO_PAGO, CLASE_ESTADO_PEDIDO, ETIQUETA_CANAL, ETIQUETA_ESTADO_PEDIDO, fecha, hora, soles } from "../../core/util/formato";
 
 @Component({
   selector: "app-pedido-detalle",
-  imports: [DatePipe, RouterLink, MapaComponent, CobroComponent, IconComponent, VistaComandaComponent],
+  imports: [DatePipe, RouterLink, MapaComponent, CobroComponent, IconComponent, VistaComandaComponent, CostoEnvioComponent],
   templateUrl: "./pedido-detalle.component.html",
 })
 export class PedidoDetalleComponent implements OnInit {
@@ -27,6 +28,16 @@ export class PedidoDetalleComponent implements OnInit {
   readonly comanda = inject(ComandaService);
   /** Vista previa de la comanda (con su botón de imprimir). */
   readonly verComanda = signal(false);
+  /** Costo real del envío: lo registran quien pide el taxi (vendedora o delivery) y el admin. */
+  readonly puedeRegistrarEnvio = computed(() => ["admin", "vendedora", "delivery"].includes(this.auth.user()?.rol ?? ""));
+  readonly costoEnvioAbierto = signal(false);
+
+  costoEnvioGuardado(r: { envioCostoReal: string; envioTransportista: string | null; tieneEvidencia: boolean }): void {
+    this.costoEnvioAbierto.set(false);
+    this.pedido.update((p) =>
+      p ? { ...p, envioCostoReal: r.envioCostoReal, envioTransportista: r.envioTransportista, envioEvidencia: p.envioEvidencia ?? "si" } : p,
+    );
+  }
   private readonly pagosApi = inject(PagosApi);
   private readonly auth = inject(AuthService);
 
