@@ -70,6 +70,27 @@ describe('Flujo de pedido (integración, Postgres en memoria)', () => {
     expect(pagos[0].linkUrl).toContain(pagos[0].id);
   });
 
+  it('la comanda trae cliente y distrito, y solo la primera marca de impresa cuenta', async () => {
+    const pedido = await e.pedidos.crear(
+      await pedidoBase(e, { talla: 'S' }),
+      actor('vendedora'),
+    );
+    const detalle = await e.pedidos.findOne(pedido.id);
+    expect(detalle.cliente).toBeTruthy();
+    expect(detalle.distrito).toBe('Miraflores');
+    expect(detalle.comandaImpresaAt).toBeNull();
+
+    // Dos computadoras con impresión automática: solo una la imprime.
+    const [a, b] = await Promise.all([
+      e.pedidos.marcarComandaImpresa(pedido.id),
+      e.pedidos.marcarComandaImpresa(pedido.id),
+    ]);
+    expect([a.primeraVez, b.primeraVez].sort()).toEqual([false, true]);
+    expect(
+      (await e.pedidos.findOne(pedido.id)).comandaImpresaAt,
+    ).not.toBeNull();
+  });
+
   it('opción deshabilitada y pedido rechazado cuando el disponible no alcanza', async () => {
     // Rosa blanca: apertura 30 tallos. Un ramo M lleva 24 → dos ramos no caben.
     const rosaBlanca = await e.insumo('ROS-BLA');

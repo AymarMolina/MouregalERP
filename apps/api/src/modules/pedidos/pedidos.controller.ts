@@ -6,6 +6,8 @@ import {
   Get,
   Param,
   Patch,
+  HttpCode,
+  HttpStatus,
   Post,
   Query,
   Req,
@@ -79,6 +81,14 @@ export class PedidosController {
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.pedidos.findOne(id);
+  }
+
+  /** Marca la comanda como impresa; `primeraVez` dice si esta llamada fue la primera. */
+  @Roles('admin', 'vendedora', 'produccion')
+  @Post(':id/comanda-impresa')
+  @HttpCode(HttpStatus.OK)
+  marcarComandaImpresa(@Param('id', ParseUUIDPipe) id: string) {
+    return this.pedidos.marcarComandaImpresa(id);
   }
 
   @Roles('admin', 'vendedora', 'produccion', 'delivery')

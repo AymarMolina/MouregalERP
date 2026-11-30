@@ -114,6 +114,12 @@ export interface Pedido {
   totalPagado: string;
   encargadaId: string | null;
   repartidorId: string | null;
+  /** Primera impresión de la comanda (etiqueta del ramo); null si nunca se imprimió. */
+  comandaImpresaAt: string | null;
+  /** Nombre y teléfono del cliente y nombre del distrito (en la lista y en el detalle). */
+  cliente?: string | null;
+  telefonoCliente?: string | null;
+  distrito?: string | null;
   createdAt: string;
 }
 

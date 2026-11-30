@@ -6,6 +6,7 @@ import {
   Ban,
   Calendar,
   Camera,
+  Printer,
   ChartColumn,
   ChevronDown,
   ChevronLeft,
@@ -117,6 +118,7 @@ const ICONOS = {
   descargar: Download,
   excel: FileSpreadsheet,
   foto: Camera,
+  imprimir: Printer,
 } as const;
 
 export type NombreIcono = keyof typeof ICONOS;

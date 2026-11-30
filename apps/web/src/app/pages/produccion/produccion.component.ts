@@ -24,6 +24,7 @@ import { usarPolling } from "../../core/util/polling";
 import { CLASE_ESTADO_PEDIDO, ETIQUETA_ESTADO_PEDIDO } from "../../core/util/formato";
 import { BuscadorComponent } from "../../shared/buscador/buscador.component";
 import { coincideBusqueda } from "../../shared/tabla/tabla";
+import { ComandaService } from "../../core/comanda/comanda.service";
 import { descargarExcel } from "../../shared/tabla/excel";
 
 interface LineaConsumo {
@@ -40,6 +41,8 @@ interface LineaConsumo {
 export class ProduccionComponent implements OnInit {
   private readonly avisosFlotantes = inject(AvisosService);
   private readonly pedidosService = inject(PedidosService);
+  /** Comandas: botón del panel e impresión automática de los pedidos nuevos. */
+  readonly comanda = inject(ComandaService);
   private readonly consultasService = inject(ConsultasService);
   private readonly usuariosService = inject(UsuariosService);
   private readonly fb = inject(FormBuilder);
@@ -195,6 +198,8 @@ export class ProduccionComponent implements OnInit {
     this.pendientes.set(pendientes.sort(porEntrega));
     this.enArmado.set(enArmado.sort(porEntrega));
     this.listos.set(listos.sort(porEntrega));
+    // Pedido nuevo en Producción → su comanda sale sola (si esta computadora lo tiene encendido).
+    if (this.comanda.autoDesde()) void this.comanda.imprimirNuevos([...pendientes, ...enArmado]);
   }
 
   async seleccionar(pedido: PedidoDetalle): Promise<void> {

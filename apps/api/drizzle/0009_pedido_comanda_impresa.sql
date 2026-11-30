@@ -1,0 +1,1 @@
+ALTER TABLE "pedidos" ADD COLUMN "comanda_impresa_at" timestamp with time zone;
