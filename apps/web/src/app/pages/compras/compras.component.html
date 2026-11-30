@@ -39,6 +39,9 @@
         <input type="checkbox" class="checkbox" [ngModel]="soloAComprar()" (ngModelChange)="soloAComprar.set($event)" />
         Solo insumos a comprar
       </label>
+      <div class="pb-0.5">
+        <app-buscador [(valor)]="busquedaSugeridas" placeholder="Buscar insumo" />
+      </div>
       <p class="max-w-md pb-1 text-muted">
         Sugerido = mínimo + reservado + demanda estimada − stock. La demanda es el consumo promedio de los últimos 28 días.
         Se descuenta lo ya pedido en órdenes abiertas.

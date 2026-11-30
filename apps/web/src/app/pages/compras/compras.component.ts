@@ -18,6 +18,8 @@ import type {
   Proveedor,
 } from "../../core/operacion/operacion.types";
 import { CLASE_ESTADO_OC, cantidad, fecha, soles } from "../../core/util/formato";
+import { BuscadorComponent } from "../../shared/buscador/buscador.component";
+import { coincideBusqueda } from "../../shared/tabla/tabla";
 
 type Pestana = "sugeridas" | "ordenes" | "proveedores";
 
@@ -52,7 +54,7 @@ const ETIQUETA_OC: Record<EstadoOc, string> = {
 
 @Component({
   selector: "app-compras",
-  imports: [FormsModule, ReactiveFormsModule, IconComponent, RowMenuComponent, ...TABLA_CONTROLES],
+  imports: [FormsModule, ReactiveFormsModule, IconComponent, RowMenuComponent, BuscadorComponent, ...TABLA_CONTROLES],
   templateUrl: "./compras.component.html",
 })
 export class ComprasComponent implements OnInit {
@@ -103,8 +105,11 @@ export class ComprasComponent implements OnInit {
   readonly filasCompra = signal<FilaCompra[]>([]);
   readonly cargandoSugeridas = signal(false);
   readonly proveedorParaOrden = signal("");
+  readonly busquedaSugeridas = signal("");
   readonly filasVisibles = computed(() =>
-    this.soloAComprar() ? this.filasCompra().filter((f) => f.sugerida.aComprar > 0 || f.marcada) : this.filasCompra(),
+    (this.soloAComprar() ? this.filasCompra().filter((f) => f.sugerida.aComprar > 0 || f.marcada) : this.filasCompra()).filter(
+      (f) => coincideBusqueda(this.busquedaSugeridas(), f.sugerida.nombre, f.sugerida.codigo),
+    ),
   );
   readonly marcadas = computed(() => this.filasCompra().filter((f) => f.marcada));
   readonly totalOrden = computed(() => this.marcadas().reduce((acc, f) => acc + Number(f.costoTotal || 0), 0));

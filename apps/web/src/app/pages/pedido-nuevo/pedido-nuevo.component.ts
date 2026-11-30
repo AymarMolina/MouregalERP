@@ -20,6 +20,8 @@ import type { ResultadoCotizacion, ResultadoCotizacionPedido } from "../../core/
 import { cantidad, diasDesdeHoy, hoyLima, soles } from "../../core/util/formato";
 import type { NombreIcono } from "../../shared/icon/icon.component";
 import { CobroComponent, type EstadoCobro } from "../../shared/cobro/cobro.component";
+import { BuscadorComponent } from "../../shared/buscador/buscador.component";
+import { coincideBusqueda } from "../../shared/tabla/tabla";
 
 /** Ítem ya agregado al pedido, con lo necesario para mostrarlo. */
 interface ItemCarrito {
@@ -59,7 +61,7 @@ const ETIQUETAS_CAMPOS: Record<string, string> = {
 
 @Component({
   selector: "app-pedido-nuevo",
-  imports: [ReactiveFormsModule, IconComponent, MapaComponent, CobroComponent],
+  imports: [ReactiveFormsModule, IconComponent, MapaComponent, CobroComponent, BuscadorComponent],
   templateUrl: "./pedido-nuevo.component.html",
 })
 export class PedidoNuevoComponent implements OnInit {
@@ -114,6 +116,11 @@ export class PedidoNuevoComponent implements OnInit {
   readonly esRecojo = computed(() => this.tipoEntrega() === "recojo");
 
   readonly productos = signal<Producto[]>([]);
+  /** Buscador de la grilla de arreglos: por nombre o por lo que dice la descripción (flores, colores). */
+  readonly busquedaProducto = signal("");
+  readonly productosVisibles = computed(() =>
+    this.productos().filter((p) => coincideBusqueda(this.busquedaProducto(), p.nombre, p.descripcion)),
+  );
   readonly distritos = signal<Distrito[]>([]);
   readonly loading = signal(true);
   readonly cotizando = signal(false);

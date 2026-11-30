@@ -9,6 +9,8 @@ import { mensajeError } from "../../core/http/errores";
 import { CotizacionesService, PedidosService } from "../../core/pedidos/pedidos.service";
 import type { ResultadoCotizacionPedido } from "../../core/pedidos/pedidos.types";
 import { soles } from "../../core/util/formato";
+import { BuscadorComponent } from "../../shared/buscador/buscador.component";
+import { coincideBusqueda } from "../../shared/tabla/tabla";
 import { IconComponent } from "../../shared/icon/icon.component";
 
 type Metodo = "efectivo" | "yape" | "plin" | "tarjeta";
@@ -28,7 +30,7 @@ interface Linea {
  */
 @Component({
   selector: "app-venta-rapida",
-  imports: [FormsModule, RouterLink, IconComponent],
+  imports: [FormsModule, RouterLink, IconComponent, BuscadorComponent],
   templateUrl: "./venta-rapida.component.html",
 })
 export class VentaRapidaComponent implements OnInit {
@@ -46,6 +48,10 @@ export class VentaRapidaComponent implements OnInit {
   ];
 
   readonly productos = signal<Producto[]>([]);
+  readonly busquedaProducto = signal("");
+  readonly productosVisibles = computed(() =>
+    this.productos().filter((p) => coincideBusqueda(this.busquedaProducto(), p.nombre, p.descripcion)),
+  );
   readonly cargando = signal(true);
   readonly carrito = signal<Linea[]>([]);
   readonly cotizacion = signal<ResultadoCotizacionPedido | null>(null);

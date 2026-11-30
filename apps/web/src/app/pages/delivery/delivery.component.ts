@@ -12,13 +12,15 @@ import { mensajeError } from "../../core/http/errores";
 import { DeliveryApi } from "../../core/operacion/operacion.service";
 import type { PedidoDelivery, TableroDelivery } from "../../core/operacion/operacion.types";
 import { CLASE_ESTADO_PEDIDO, ETIQUETA_ESTADO_PEDIDO, cuando, hora, hoyLima, soles } from "../../core/util/formato";
+import { BuscadorComponent } from "../../shared/buscador/buscador.component";
+import { coincideBusqueda } from "../../shared/tabla/tabla";
 import { usarPolling } from "../../core/util/polling";
 
 type Columna = { titulo: string; vacio: string; pedidos: PedidoDelivery[] };
 
 @Component({
   selector: "app-delivery",
-  imports: [FormsModule, RouterLink, IconComponent, FotosPedidoComponent],
+  imports: [FormsModule, RouterLink, IconComponent, FotosPedidoComponent, BuscadorComponent],
   templateUrl: "./delivery.component.html",
 })
 export class DeliveryComponent implements OnInit {
@@ -35,6 +37,8 @@ export class DeliveryComponent implements OnInit {
 
   readonly fecha = signal(hoyLima());
   readonly tablero = signal<TableroDelivery | null>(null);
+  /** Buscador del tablero: código, receptor, cliente, teléfono, distrito o dirección. */
+  readonly busqueda = signal("");
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly aviso = signal<string | null>(null);
@@ -76,17 +80,21 @@ export class DeliveryComponent implements OnInit {
     const t = this.tablero();
     if (!t) return [];
     const uid = this.auth.user()?.id;
-    const visibles = this.soloMios() ? t.pedidos.filter((p) => !p.repartidorId || p.repartidorId === uid) : t.pedidos;
+    const q = this.busqueda();
+    const visibles = (this.soloMios() ? t.pedidos.filter((p) => !p.repartidorId || p.repartidorId === uid) : t.pedidos).filter((p) =>
+      coincideBusqueda(q, p.codigo, p.nombreReceptor, p.telefonoReceptor, p.clienteNombre, p.clienteTelefono, p.distrito, p.direccion),
+    );
+    const vacio = (texto: string) => (q.trim() ? "Ningún pedido coincide con la búsqueda." : texto);
     return [
       {
         titulo: "Listos para despachar",
-        vacio: "No hay pedidos listos.",
+        vacio: vacio("No hay pedidos listos."),
         pedidos: visibles.filter((p) => p.estado === "listo"),
       },
-      { titulo: "En camino", vacio: "Nada en camino.", pedidos: visibles.filter((p) => p.estado === "en_camino") },
+      { titulo: "En camino", vacio: vacio("Nada en camino."), pedidos: visibles.filter((p) => p.estado === "en_camino") },
       {
         titulo: "Entregados del día",
-        vacio: "Aún no hay entregas.",
+        vacio: vacio("Aún no hay entregas."),
         pedidos: visibles.filter((p) => p.estado === "entregado"),
       },
     ];

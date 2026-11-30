@@ -182,7 +182,11 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
     - Busca en las columnas de `csv` o en `buscar` de `OpcionesTabla`, sin importar tildes ni mayúsculas. Deben coincidir todas las palabras.
     - El texto de ayuda va en `placeholderBusqueda`. Excel y PDF exportan lo filtrado.
     - Las pantallas que ya tienen su propio buscador arriba (Hoy, Pagos, Todos los pedidos) usan `[buscador]="false"`.
-    - Las tablas sin `Tabla` (Usuarios, Movimientos de caja) filtran con `palabrasDeBusqueda()`/`normalizarBusqueda()` de `shared/tabla/tabla.ts`.
+    - Las listas sin `Tabla` usan `<app-buscador [(valor)]="busqueda" placeholder="…" />` (`shared/buscador/`) y filtran con `coincideBusqueda(busqueda, ...campos)` de `shared/tabla/tabla.ts`. Son:
+      - la grilla de arreglos de Nuevo pedido y Venta rápida (nombre y descripción);
+      - Compras sugeridas;
+      - los tableros de Producción y Delivery;
+      - Usuarios y Movimientos de caja.
 - **Filtros por estado = pestañas** (`tabs`) con contador, no píldoras.
 - **Íconos** en `shared/icon/icon.component.ts` (Lucide con nombres en español). Siempre con `title` y `aria-label`.
 - **Gráficos con Chart.js** mediante `shared/charts/area-chart.component.ts` y `bar-chart.component.ts`, con plugins comunes en `chart-base.ts`.

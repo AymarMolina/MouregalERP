@@ -218,18 +218,36 @@
               </button>
             </div>
 
+            @if (productos().length) {
+              <div class="mt-4 flex flex-wrap items-center gap-3">
+                <app-buscador
+                  [(valor)]="busquedaProducto"
+                  placeholder="Buscar arreglo por nombre o flor"
+                  ancho="!max-w-none flex-[1_1_320px]"
+                />
+                <span class="text-[14px] text-muted">
+                  {{ busquedaProducto() ? productosVisibles().length + " de " + productos().length : productos().length }} arreglos
+                </span>
+              </div>
+            }
+
             @if (!productos().length) {
               <p
                 class="mt-5 rounded-xl border border-dashed border-brand-line px-4 py-10 text-center text-muted"
               >
                 No hay productos activos en el catálogo.
               </p>
+            } @else if (!productosVisibles().length) {
+              <div class="mt-5 rounded-xl border border-dashed border-brand-line px-4 py-10 text-center">
+                <p class="font-semibold">Ningún arreglo coincide con "{{ busquedaProducto() }}"</p>
+                <button type="button" class="btn-text mt-2" (click)="busquedaProducto.set('')">Ver todos</button>
+              </div>
             }
 
             <div
               class="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 2xl:grid-cols-4"
             >
-              @for (p of productos(); track p.id) {
+              @for (p of productosVisibles(); track p.id) {
                 @let precio = precioDesde(p);
                 <button
                   type="button"
