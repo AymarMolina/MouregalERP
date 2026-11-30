@@ -111,7 +111,9 @@
                       <span class="grid h-full w-full place-items-center text-muted"><app-icon name="foto" [size]="14" /></span>
                     }
                   </button>
-                  <span class="font-medium text-text">{{ p.nombre }}</span>
+                  <button type="button" class="text-left font-medium text-text hover:text-brand hover:underline" (click)="seleccionar(p)" [title]="'Editar ' + p.nombre">
+                    {{ p.nombre }}
+                  </button>
                 </div>
               </td>
               <td class="text-right">{{ tallaDe(p, "S")?.precioBase }}</td>
@@ -141,188 +143,242 @@
     </div>
   }
 
+  <!-- Editar producto: modal con la foto y el nombre arriba y tres pestañas. -->
   @if (seleccionado(); as producto) {
-    <div class="card space-y-6">
-      <div class="flex items-center justify-between border-b border-line pb-4">
-        <h2 class="panel-title">{{ producto.nombre }}</h2>
-        <button type="button" class="btn-action" (click)="cerrarDetalle()" title="Cerrar" aria-label="Cerrar"><app-icon name="cerrar" [size]="18" /></button>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-5" data-tour="recetas-foto">
-        <button
-          type="button"
-          class="h-40 w-32 shrink-0 overflow-hidden rounded-xl border border-line bg-brand-band transition enabled:hover:ring-2 enabled:hover:ring-brand/40"
-          [disabled]="!esAdmin()"
-          (click)="abrirFoto(producto)"
-          [attr.aria-label]="esAdmin() ? 'Abrir foto del producto' : 'Foto del producto'"
-          [title]="esAdmin() ? 'Abrir foto del producto' : producto.nombre"
-        >
-          @if (producto.imagenUrl) {
-            <img [src]="producto.imagenUrl" alt="" class="h-full w-full object-cover" />
-          } @else {
-            <span class="grid h-full w-full place-items-center text-muted"><app-icon name="foto" [size]="22" /></span>
-          }
-        </button>
-        <div class="space-y-2">
-          <h3 class="font-medium">Foto del producto</h3>
-          <p class="max-w-md text-muted">{{ producto.imagenUrl ? "Se muestra en Nuevo pedido y Venta rápida." : "Este producto todavía no tiene foto." }}</p>
-          @if (esAdmin()) {
-            <button type="button" class="btn-secondary" (click)="abrirFoto(producto)">{{ producto.imagenUrl ? "Cambiar foto" : "Agregar foto" }}</button>
-          }
-        </div>
-      </div>
-
-      <form [formGroup]="detalleForm" (ngSubmit)="guardarDetalle()" data-tour="recetas-datos" class="grid grid-cols-4 gap-4 items-end">
-        <div>
-          <label class="field-label">Nombre</label>
-          <input formControlName="nombre" class="input" />
-        </div>
-        <div class="col-span-2">
-          <label class="field-label">Descripción</label>
-          <input formControlName="descripcion" class="input" />
-        </div>
-        <div class="flex items-center gap-2 pb-2">
-          <input type="checkbox" formControlName="usaPapel" id="detUsaPapel" class="checkbox" />
-          <label for="detUsaPapel">Usa papel</label>
-        </div>
-        <div>
-          <label class="field-label">Flor principal</label>
-          <select formControlName="florPrincipalId" class="input">
-            @for (i of insumosFlor(); track i.id) { <option [value]="i.id">{{ i.nombre }}</option> }
-          </select>
-        </div>
-        <div>
-          <label class="field-label">Papel por defecto</label>
-          <select formControlName="papelDefaultId" class="input">
-            <option value="">—</option>
-            @for (i of insumosPapel(); track i.id) { <option [value]="i.id">{{ i.nombre }}</option> }
-          </select>
-        </div>
-        <div></div>
-        <div></div>
-        <div>
-          <label class="field-label">Precio S (S/)</label>
-          <input type="number" step="0.01" formControlName="precioS" class="input" />
-        </div>
-        <div>
-          <label class="field-label">Precio M (S/)</label>
-          <input type="number" step="0.01" formControlName="precioM" class="input" />
-        </div>
-        <div>
-          <label class="field-label">Precio L (S/)</label>
-          <input type="number" step="0.01" formControlName="precioL" class="input" />
-        </div>
-        @if (esAdmin()) {
-          <div>
-            <button type="submit" class="btn-primary w-full">Guardar datos</button>
-          </div>
-        }
-      </form>
-
-      <div class="border-t border-line pt-5" data-tour="recetas-flores">
-        <h3 class="mb-2 font-medium">Flores permitidas (cambio)</h3>
-        <div class="mb-3 flex flex-wrap gap-x-5 gap-y-2">
-          @for (i of insumosFlor(); track i.id) {
-            @if (i.id !== producto.florPrincipalId) {
-              <label class="flex items-center gap-1.5">
-                <input
-                  type="checkbox"
-                  class="checkbox"
-                  [checked]="floresPermitidas().has(i.id)"
-                  (change)="toggleFlorPermitida(i.id)"
-                />
-                {{ i.nombre }}
-              </label>
-            }
-          }
-        </div>
-        @if (esAdmin()) {
-          <button type="button" (click)="guardarFloresPermitidas()" class="btn-secondary">
-            Guardar flores permitidas
-          </button>
-        }
-        <p class="mt-2 text-muted">El ajuste de precio de cada flor se define en Reglas de cambio (tipo "flor").</p>
-      </div>
-
-      <div class="border-t border-line pt-5">
-        <div class="mb-3 flex items-center justify-between">
-          <h3 class="font-medium">Receta</h3>
-          <div class="flex items-center gap-1 rounded-md bg-sidebar p-1" data-tour="recetas-tallas">
-            @for (t of tallas; track t) {
-              <button
-                type="button"
-                (click)="cambiarTalla(t)"
-                class="rounded px-3 py-1 font-medium transition"
-                [class.bg-surface]="tallaActiva() === t"
-                [class.shadow-sm]="tallaActiva() === t"
-                [class.text-muted]="tallaActiva() !== t"
-              >
-                {{ t }}
-              </button>
-            }
-          </div>
-        </div>
-
-        <div class="table-wrap mb-4" [formGroup]="recetaForm" data-tour="recetas-lineas">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Insumo</th>
-                <th>Cantidad</th>
-                <th>Rol</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody formArrayName="lineas">
-              @for (linea of lineas.controls; track $index) {
-                <tr [formGroupName]="$index">
-                  <td>
-                    <select formControlName="insumoId" class="input py-1">
-                      @for (i of insumos(); track i.id) { <option [value]="i.id">{{ i.nombre }}</option> }
-                    </select>
-                  </td>
-                  <td>
-                    <input type="number" [step]="pasoDe(linea.value.insumoId)" min="0" formControlName="cantidad" class="input w-28 py-1" />
-                    <span class="ml-1 text-xs text-muted">{{ unidadDe(linea.value.insumoId) }}</span>
-                  </td>
-                  <td>
-                    <select formControlName="rol" class="input w-36 py-1">
-                      @for (r of roles; track r) { <option [value]="r">{{ r }}</option> }
-                    </select>
-                  </td>
-                  <td>
-                    @if (esAdmin()) {
-                      <button type="button" class="btn-action btn-action-danger" (click)="quitarLinea($index)" title="Quitar línea" aria-label="Quitar línea"><app-icon name="eliminar" [size]="16" /></button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-
-        @if (esAdmin()) {
-          <div class="flex flex-wrap items-center gap-3" data-tour="recetas-guardar">
-            <button type="button" (click)="agregarLinea()" class="btn-secondary">+ Agregar línea</button>
+    <div class="modal-fondo" (click)="fondoDetalle($event)">
+      <div class="modal h-[min(780px,100%)] max-w-[1100px]" role="dialog" aria-modal="true" aria-labelledby="detalle-titulo">
+        <div class="modal-cabecera items-center">
+          <div class="flex min-w-0 items-center gap-4">
             <button
               type="button"
-              (click)="guardarReceta()"
-              [disabled]="guardandoReceta()"
-              class="btn-primary"
+              class="h-[60px] w-12 shrink-0 overflow-hidden rounded-lg border border-line bg-brand-band transition enabled:hover:ring-2 enabled:hover:ring-brand/40"
+              [disabled]="!esAdmin()"
+              (click)="abrirFoto(producto)"
+              [attr.aria-label]="esAdmin() ? (producto.imagenUrl ? 'Cambiar foto' : 'Agregar foto') : 'Foto del producto'"
+              [title]="esAdmin() ? (producto.imagenUrl ? 'Cambiar foto' : 'Agregar foto') : producto.nombre"
+              data-tour="recetas-foto"
             >
-              Guardar receta {{ tallaActiva() }}
+              @if (producto.imagenUrl) {
+                <img [src]="producto.imagenUrl" alt="" class="h-full w-full object-cover" />
+              } @else {
+                <span class="grid h-full w-full place-items-center text-muted"><app-icon name="foto" [size]="18" /></span>
+              }
             </button>
-            @if (recetaMensaje()) {
-              <span class="badge badge-success">{{ recetaMensaje() }}</span>
+            <div class="min-w-0">
+              <h2 id="detalle-titulo" class="truncate text-[22px] font-bold text-brand-darker">{{ producto.nombre }}</h2>
+              <p class="text-[14px] text-muted">{{ resumenTallas(producto) }}</p>
+            </div>
+          </div>
+          <button type="button" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] hover:bg-brand-soft" (click)="cerrarDetalle()" aria-label="Cerrar" title="Cerrar">
+            <app-icon name="cerrar" [size]="20" />
+          </button>
+        </div>
+
+        <div class="px-6 pt-3">
+          <nav class="tabs" aria-label="Secciones del producto">
+            <button type="button" class="tab" [class.tab-active]="pestana() === 'datos'" (click)="pestana.set('datos')">Datos y precios</button>
+            <button type="button" class="tab" [class.tab-active]="pestana() === 'receta'" (click)="pestana.set('receta')">
+              Receta <span class="tab-count">{{ lineas.length }}</span>
+            </button>
+            <button type="button" class="tab" [class.tab-active]="pestana() === 'flores'" (click)="pestana.set('flores')">
+              Flores permitidas <span class="tab-count">{{ floresPermitidas().size }}</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="modal-cuerpo flex-1">
+          @switch (pestana()) {
+            @case ("datos") {
+              <div class="grid gap-6 md:grid-cols-[220px_minmax(0,1fr)]">
+              <div>
+                <button
+                  type="button"
+                  class="group relative block aspect-[4/5] w-full overflow-hidden rounded-xl border border-line bg-brand-band"
+                  [disabled]="!esAdmin()"
+                  (click)="abrirFoto(producto)"
+                  [attr.aria-label]="esAdmin() ? (producto.imagenUrl ? 'Cambiar foto' : 'Agregar foto') : 'Foto del producto'"
+                >
+                  @if (producto.imagenUrl) {
+                    <img [src]="producto.imagenUrl" alt="" class="h-full w-full object-cover" />
+                  } @else {
+                    <span class="flex h-full w-full flex-col items-center justify-center gap-2 text-muted"><app-icon name="foto" [size]="24" />Sin foto</span>
+                  }
+                  @if (esAdmin()) {
+                    <span class="absolute inset-x-0 bottom-0 bg-white/90 py-2 text-center text-[14px] font-semibold text-brand-darker opacity-90 transition group-hover:opacity-100">
+                      {{ producto.imagenUrl ? "Cambiar foto" : "Agregar foto" }}
+                    </span>
+                  }
+                </button>
+              </div>
+              <form [formGroup]="detalleForm" id="form-datos" (ngSubmit)="guardarDetalle()" data-tour="recetas-datos" class="grid grid-cols-1 content-start gap-4 md:grid-cols-3">
+                <div class="md:col-span-3">
+                  <label class="field-label" for="det-nombre">Nombre</label>
+                  <input id="det-nombre" formControlName="nombre" class="input" />
+                </div>
+                <div class="md:col-span-3">
+                  <label class="field-label" for="det-desc">Descripción</label>
+                  <textarea id="det-desc" formControlName="descripcion" rows="5" class="input"></textarea>
+                </div>
+                <div>
+                  <label class="field-label" for="det-flor">Flor principal</label>
+                  <select id="det-flor" formControlName="florPrincipalId" class="input">
+                    @for (i of insumosFlor(); track i.id) { <option [value]="i.id">{{ i.nombre }}</option> }
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="det-papel">Papel por defecto</label>
+                  <select id="det-papel" formControlName="papelDefaultId" class="input">
+                    <option value="">—</option>
+                    @for (i of insumosPapel(); track i.id) { <option [value]="i.id">{{ i.nombre }}</option> }
+                  </select>
+                </div>
+                <div class="flex items-center gap-2 md:pt-7">
+                  <input type="checkbox" formControlName="usaPapel" id="detUsaPapel" class="checkbox" />
+                  <label for="detUsaPapel">Usa papel</label>
+                </div>
+                <div>
+                  <label class="field-label" for="det-s">Precio S (S/)</label>
+                  <input id="det-s" type="number" step="0.01" min="0" formControlName="precioS" class="input" />
+                </div>
+                <div>
+                  <label class="field-label" for="det-m">Precio M (S/)</label>
+                  <input id="det-m" type="number" step="0.01" min="0" formControlName="precioM" class="input" />
+                </div>
+                <div>
+                  <label class="field-label" for="det-l">Precio L (S/)</label>
+                  <input id="det-l" type="number" step="0.01" min="0" formControlName="precioL" class="input" />
+                </div>
+                <p class="text-[14px] text-muted md:col-span-3">Deja una talla en 0 si el ramo no se vende en ese tamaño.</p>
+              </form>
+              </div>
             }
-            <span class="ml-auto text-muted">Copiar a:</span>
-            @for (t of tallas; track t) {
-              @if (t !== tallaActiva()) {
-                <button type="button" (click)="copiarA(t)" class="btn-secondary">{{ t }}</button>
+
+            @case ("receta") {
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="text-[14px] text-muted">Insumos que lleva el ramo en esta talla. Se reservan al vender y se descuentan al armarlo.</p>
+                @if (tallasDe(producto).length > 1) {
+                  <div class="flex items-center gap-1 rounded-md bg-sidebar p-1" data-tour="recetas-tallas">
+                    @for (t of tallasDe(producto); track t.talla) {
+                      <button
+                        type="button"
+                        (click)="cambiarTalla(t.talla)"
+                        class="rounded px-3 py-1 font-medium transition"
+                        [class.bg-surface]="tallaActiva() === t.talla"
+                        [class.shadow-sm]="tallaActiva() === t.talla"
+                        [class.text-muted]="tallaActiva() !== t.talla"
+                      >
+                        Talla {{ t.talla }}
+                      </button>
+                    }
+                  </div>
+                } @else {
+                  <span class="text-[14px] font-medium" data-tour="recetas-tallas">Talla {{ tallaActiva() }}</span>
+                }
+              </div>
+
+              @if (lineas.length) {
+                <div class="table-wrap" [formGroup]="recetaForm" data-tour="recetas-lineas">
+                  <table class="table">
+                    <thead>
+                      <tr>
+                        <th>Insumo</th>
+                        <th>Cantidad</th>
+                        <th>Rol</th>
+                        <th class="w-10"><span class="sr-only">Quitar</span></th>
+                      </tr>
+                    </thead>
+                    <tbody formArrayName="lineas">
+                      @for (linea of lineas.controls; track $index) {
+                        <tr [formGroupName]="$index">
+                          <td>
+                            <select formControlName="insumoId" class="input py-1" aria-label="Insumo">
+                              <option value="">Elige un insumo</option>
+                              @for (i of insumos(); track i.id) { <option [value]="i.id">{{ i.nombre }}</option> }
+                            </select>
+                          </td>
+                          <td class="whitespace-nowrap">
+                            <input type="number" [step]="pasoDe(linea.value.insumoId)" min="0" formControlName="cantidad" class="input w-28 py-1" aria-label="Cantidad" />
+                            <span class="ml-1 text-xs text-muted">{{ unidadDe(linea.value.insumoId) }}</span>
+                          </td>
+                          <td>
+                            <select formControlName="rol" class="input w-36 py-1" aria-label="Rol">
+                              @for (r of roles; track r) { <option [value]="r">{{ r }}</option> }
+                            </select>
+                          </td>
+                          <td>
+                            @if (esAdmin()) {
+                              <button type="button" class="btn-action btn-action-danger" (click)="quitarLinea($index)" title="Quitar línea" aria-label="Quitar línea"><app-icon name="eliminar" [size]="16" /></button>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <div class="rounded-xl border border-dashed border-brand-input bg-brand-band px-6 py-10 text-center" data-tour="recetas-lineas">
+                  <p class="text-[16px] font-semibold">Este ramo todavía no tiene receta en talla {{ tallaActiva() }}</p>
+                  <p class="mt-1 text-[14px] text-muted">Sin receta no se puede vender. Agrega las flores, el papel y lo demás que lleva.</p>
+                  @if (esAdmin()) {
+                    <button type="button" (click)="agregarLinea()" class="btn-primary mt-4">+ Agregar el primer insumo</button>
+                  }
+                </div>
+              }
+
+              @if (esAdmin() && lineas.length) {
+                <div class="flex flex-wrap items-center gap-3" data-tour="recetas-guardar">
+                  <button type="button" (click)="agregarLinea()" class="btn-secondary">+ Agregar línea</button>
+                  @if (recetaMensaje()) {
+                    <span class="badge badge-success">{{ recetaMensaje() }}</span>
+                  }
+                  @if (tallasDe(producto).length > 1) {
+                    <span class="ml-auto text-muted">Copiar esta receta a:</span>
+                    @for (t of tallasDe(producto); track t.talla) {
+                      @if (t.talla !== tallaActiva()) {
+                        <button type="button" (click)="copiarA(t.talla)" class="btn-secondary">Talla {{ t.talla }}</button>
+                      }
+                    }
+                  }
+                </div>
               }
             }
-          </div>
-        }
+
+            @case ("flores") {
+              <div data-tour="recetas-flores">
+                <p class="mb-4 text-[14px] text-muted">Flores por las que el cliente puede cambiar la principal. El recargo de cada una se define en Reglas de cambio (tipo "flor").</p>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  @for (i of insumosFlor(); track i.id) {
+                    @if (i.id !== producto.florPrincipalId) {
+                      <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2.5 hover:bg-brand-band">
+                        <input type="checkbox" class="checkbox" [checked]="floresPermitidas().has(i.id)" (change)="toggleFlorPermitida(i.id)" />
+                        {{ i.nombre }}
+                      </label>
+                    }
+                  }
+                </div>
+              </div>
+            }
+          }
+        </div>
+
+        <div class="modal-pie">
+          <button type="button" class="btn-secondary" (click)="cerrarDetalle()">Cerrar</button>
+          @if (esAdmin()) {
+            @switch (pestana()) {
+              @case ("datos") {
+                <button type="submit" form="form-datos" class="btn-primary">Guardar datos</button>
+              }
+              @case ("receta") {
+                <button type="button" (click)="guardarReceta()" [disabled]="guardandoReceta() || !lineas.length" class="btn-primary">
+                  {{ guardandoReceta() ? "Guardando..." : "Guardar receta talla " + tallaActiva() }}
+                </button>
+              }
+              @case ("flores") {
+                <button type="button" (click)="guardarFloresPermitidas()" class="btn-primary">Guardar flores permitidas</button>
+              }
+            }
+          }
+        </div>
       </div>
     </div>
   }
