@@ -5,6 +5,8 @@ import { AvisosService } from "../../core/avisos/avisos.service";
 import { CajaService, type EstadoCaja } from "../../core/caja/caja.service";
 import { mensajeError } from "../../core/http/errores";
 import { hoyLima, soles } from "../../core/util/formato";
+import { IconComponent } from "../../shared/icon/icon.component";
+import { normalizarBusqueda, palabrasDeBusqueda } from "../../shared/tabla/tabla";
 
 const METODOS: { valor: string; etiqueta: string }[] = [
   { valor: "yape", etiqueta: "Yape" },
@@ -26,7 +28,7 @@ const horaDe = (iso: string) => {
 /** Caja por vendedora (diseño Mouregal): abrir, registrar egresos y cerrar con el cuadre. */
 @Component({
   selector: "app-caja",
-  imports: [FormsModule],
+  imports: [FormsModule, IconComponent],
   templateUrl: "./caja.component.html",
 })
 export class CajaComponent implements OnInit {
@@ -61,6 +63,13 @@ export class CajaComponent implements OnInit {
     const c = Number(this.contado());
     if (!a || this.contado() === "" || isNaN(c)) return null;
     return Math.round((c - a.efectivoEsperado) * 100) / 100;
+  });
+
+  readonly busquedaMovimientos = signal("");
+  readonly movimientosVisibles = computed(() => {
+    const palabras = palabrasDeBusqueda(this.busquedaMovimientos());
+    if (!palabras.length) return this.movimientos();
+    return this.movimientos().filter((m) => palabras.every((p) => normalizarBusqueda(m.detalle).includes(p)));
   });
 
   /** Cobros y movimientos en una sola lista, del más reciente al más antiguo. */

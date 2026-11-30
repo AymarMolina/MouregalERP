@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from "@angular/core";
+import { Component, inject, OnInit, signal, computed } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { DESCUENTO_MAX_VENDEDORA_PCT, ROL_USUARIO, type RolUsuario } from "@erp/shared";
 import { AuthService } from "../../core/auth/auth.service";
@@ -6,6 +6,7 @@ import { AvisosService } from "../../core/avisos/avisos.service";
 import { DialogoService } from "../../core/dialogo/dialogo.service";
 import { mensajeError } from "../../core/http/errores";
 import { UsuariosAdminService, type UsuarioAdmin } from "../../core/pedidos/usuarios-admin.service";
+import { normalizarBusqueda, palabrasDeBusqueda } from "../../shared/tabla/tabla";
 import { IconComponent } from "../../shared/icon/icon.component";
 
 const ETIQUETA_ROL: Record<RolUsuario, string> = {
@@ -49,6 +50,16 @@ export class ConfigUsuariosComponent implements OnInit {
   readonly permisos = PERMISOS;
 
   readonly usuarios = signal<UsuarioAdmin[]>([]);
+  readonly busquedaUsuarios = signal("");
+  /** Usuarios que coinciden con el buscador (nombre, correo o rol; sin importar tildes). */
+  readonly usuariosVisibles = computed(() => {
+    const palabras = palabrasDeBusqueda(this.busquedaUsuarios());
+    if (!palabras.length) return this.usuarios();
+    return this.usuarios().filter((x) => {
+      const t = normalizarBusqueda(`${x.nombre} ${x.email} ${x.rol}`);
+      return palabras.every((p) => t.includes(p));
+    });
+  });
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
   readonly trabajando = signal<string | null>(null);

@@ -68,6 +68,7 @@ export class ReportesComponent implements OnInit {
     id: (f) => `${f.producto}|${f.talla}`,
     porPagina: 10,
     nombreCsv: "reporte-margen",
+    placeholderBusqueda: "Buscar producto",
     totales: ["unidades", "ingresos", "costo", "margen"],
     csv: (f) => ({ producto: f.producto, talla: f.talla, unidades: f.unidades, ingresos: f.ingresos, costo: f.costo, margen: f.margen, margenPct: f.margenPct }),
   });
@@ -75,6 +76,7 @@ export class ReportesComponent implements OnInit {
     id: (f) => f.insumoId,
     porPagina: 10,
     nombreCsv: "reporte-merma",
+    placeholderBusqueda: "Buscar insumo",
     totales: ["valorProduccion", "valorAlmacen", "valorCancelacion", "valorTotal"],
     csv: (f) => ({
       codigo: f.codigo,
@@ -93,6 +95,7 @@ export class ReportesComponent implements OnInit {
     id: (f) => `${f.producto}|${f.talla}`,
     porPagina: 10,
     nombreCsv: "reporte-mas-vendidos",
+    placeholderBusqueda: "Buscar producto",
     totales: ["unidades", "pedidos", "ingresos"],
     csv: (f) => ({ producto: f.producto, talla: f.talla, unidades: f.unidades, pedidos: f.pedidos, ingresos: f.ingresos }),
   });
@@ -100,6 +103,7 @@ export class ReportesComponent implements OnInit {
     id: (f) => `${f.distrito}|${f.vehiculo}`,
     porPagina: 10,
     nombreCsv: "reporte-envios",
+    placeholderBusqueda: "Buscar distrito",
     totales: ["viajes", "cobrado", "costo", "diferencia"],
     csv: (f) => ({ distrito: f.distrito, vehiculo: f.vehiculo, viajes: f.viajes, cobrado: f.cobrado, costo: f.costo, diferencia: f.diferencia }),
   });
@@ -108,6 +112,7 @@ export class ReportesComponent implements OnInit {
     id: (f) => f.pagoId,
     porPagina: 15,
     nombreCsv: "reporte-cobros",
+    placeholderBusqueda: "Buscar pedido o cliente",
     totales: ["monto"],
     csv: (f) => ({
       fecha: this.fechaHora(f.pagadoAt),

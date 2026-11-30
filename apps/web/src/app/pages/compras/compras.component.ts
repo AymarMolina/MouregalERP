@@ -120,6 +120,7 @@ export class ComprasComponent implements OnInit {
     id: (o) => o.id,
     porPagina: 10,
     nombreCsv: "ordenes-compra",
+    placeholderBusqueda: "Buscar orden o proveedor",
     titulo: "Órdenes de compra",
     totales: ["total"],
     csv: (o) => ({
@@ -138,6 +139,7 @@ export class ComprasComponent implements OnInit {
     id: (p) => p.id,
     porPagina: 10,
     nombreCsv: "proveedores",
+    placeholderBusqueda: "Buscar proveedor",
     titulo: "Proveedores",
     csv: (p) => ({
       nombre: p.nombre,

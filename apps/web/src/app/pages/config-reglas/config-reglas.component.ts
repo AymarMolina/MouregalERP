@@ -52,6 +52,7 @@ export class ConfigReglasComponent implements OnInit {
     id: (r) => r.id,
     porPagina: 10,
     nombreCsv: "reglas-cambio",
+    placeholderBusqueda: "Buscar regla o flor",
     titulo: "Reglas de cambio",
     formatos: { ajuste: "cantidad" },
     csv: (r) => ({

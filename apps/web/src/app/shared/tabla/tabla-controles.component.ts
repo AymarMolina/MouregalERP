@@ -3,13 +3,55 @@ import { IconComponent } from "../icon/icon.component";
 import type { Tabla } from "./tabla";
 import { VistaPreviaComponent } from "./vista-previa.component";
 
-/** "Página 1 de 4" con flechas, para la esquina superior derecha de la tabla. */
+/**
+ * Buscador de la tabla: filtra por todas las columnas (sin importar tildes ni
+ * mayúsculas) y vuelve a la página 1. Esc o la X lo limpian.
+ */
+@Component({
+  selector: "app-buscador-tabla",
+  imports: [IconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "contents" },
+  template: `
+    <label class="search !min-w-[14rem] sm:!max-w-[18rem]">
+      <app-icon name="buscar" [size]="16" class="pointer-events-none absolute left-2.5 text-muted" />
+      <input
+        type="text"
+        [value]="tabla.busqueda()"
+        (input)="tabla.buscar($any($event.target).value)"
+        (keydown.escape)="tabla.buscar('')"
+        [placeholder]="tabla.placeholderBusqueda"
+        [attr.aria-label]="tabla.placeholderBusqueda"
+        class="!pr-8"
+      />
+      @if (tabla.busqueda()) {
+        <button
+          type="button"
+          class="absolute right-1.5 flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-brand-soft hover:text-text"
+          (click)="tabla.buscar('')"
+          title="Limpiar búsqueda"
+          aria-label="Limpiar búsqueda"
+        >
+          <app-icon name="cerrar" [size]="14" />
+        </button>
+      }
+    </label>
+  `,
+})
+export class BuscadorTablaComponent {
+  @Input({ required: true }) tabla!: Tabla<any>;
+}
+
+/** "Página 1 de 4" con flechas, para la esquina superior derecha de la tabla. Incluye el buscador. */
 @Component({
   selector: "app-paginacion",
-  imports: [IconComponent, VistaPreviaComponent],
+  imports: [IconComponent, VistaPreviaComponent, BuscadorTablaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: "ml-auto flex items-center gap-2 text-[12px] text-muted" },
+  host: { class: "ml-auto flex flex-wrap items-center justify-end gap-2 text-[12px] text-muted" },
   template: `
+    @if (buscador && tabla.buscable) {
+      <app-buscador-tabla [tabla]="tabla" />
+    }
     @if (tabla.exportable) {
       <button
         type="button"
@@ -62,15 +104,19 @@ import { VistaPreviaComponent } from "./vista-previa.component";
 })
 export class PaginacionComponent {
   @Input({ required: true }) tabla!: Tabla<any>;
+  /** false en las tablas que ya tienen su propio buscador arriba. */
+  @Input() buscador = true;
   /** Vista previa del documento (PDF / Excel con formato). */
   readonly previa = signal(false);
 
   rango(): string {
     const total = this.tabla.total();
-    if (total === 0) return "0 resultados";
+    const buscando = !!this.tabla.busqueda().trim();
+    if (total === 0) return buscando ? "Sin resultados" : "0 resultados";
     const desde = (this.tabla.paginaActual() - 1) * this.tabla.porPagina + 1;
     const hasta = Math.min(total, desde + this.tabla.porPagina - 1);
-    return `${desde}–${hasta} de ${total}`;
+    const rango = `${desde}–${hasta} de ${total}`;
+    return buscando ? `${rango} (de ${this.tabla.totalSinBuscar()})` : rango;
   }
 }
 
@@ -137,4 +183,4 @@ export class CheckFilaComponent {
   @Input() etiqueta = "Seleccionar fila";
 }
 
-export const TABLA_CONTROLES = [PaginacionComponent, SeleccionBarComponent, CheckTodosComponent, CheckFilaComponent] as const;
+export const TABLA_CONTROLES = [BuscadorTablaComponent, PaginacionComponent, SeleccionBarComponent, CheckTodosComponent, CheckFilaComponent] as const;

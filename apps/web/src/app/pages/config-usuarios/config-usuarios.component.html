@@ -12,6 +12,16 @@
   }
 
   <section class="table-wrap mb-8" aria-label="Usuarios">
+    <div class="table-head">
+      <h2 class="table-title">Usuarios</h2>
+      <div class="ml-auto flex items-center gap-2 text-[12px] text-muted">
+        <label class="search !min-w-[14rem] sm:!max-w-[18rem]">
+          <app-icon name="buscar" [size]="16" class="pointer-events-none absolute left-2.5 text-muted" />
+          <input type="text" [value]="busquedaUsuarios()" (input)="busquedaUsuarios.set($any($event.target).value)" (keydown.escape)="busquedaUsuarios.set('')" placeholder="Buscar nombre, correo o rol" aria-label="Buscar nombre, correo o rol" />
+        </label>
+        <span class="tabular">{{ usuariosVisibles().length }} de {{ usuarios().length }}</span>
+      </div>
+    </div>
     <div class="overflow-x-auto">
       <table class="table min-w-[760px]">
         <thead>
@@ -24,7 +34,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (u of usuarios(); track u.id) {
+          @for (u of usuariosVisibles(); track u.id) {
             <tr [class.opacity-60]="!u.activo">
               <td class="font-semibold">{{ u.nombre }} @if (esYo(u)) { <span class="text-[13px] font-normal text-muted">(tú)</span> }</td>
               <td class="text-muted">{{ u.email }}</td>

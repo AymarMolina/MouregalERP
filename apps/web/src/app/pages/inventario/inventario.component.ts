@@ -119,6 +119,7 @@ export class InventarioComponent implements OnInit {
     id: (i) => i.id,
     porPagina: 15,
     nombreCsv: "insumos",
+    placeholderBusqueda: "Buscar insumo",
     titulo: "Inventario de insumos",
     formatos: { minimo: "cantidad", stock: "cantidad" },
     csv: (i) => ({
@@ -168,6 +169,7 @@ export class InventarioComponent implements OnInit {
     id: (m) => m.id,
     porPagina: 10,
     nombreCsv: "kardex",
+    placeholderBusqueda: "Buscar insumo o movimiento",
     titulo: "Kardex de movimientos",
     formatos: { saldo: "cantidad", entrada: "cantidad", salida: "cantidad" },
     csv: (m) => ({
