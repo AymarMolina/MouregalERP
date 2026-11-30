@@ -22,6 +22,8 @@ import { cantidad, cuando } from "../../core/util/formato";
 import type { NombreIcono } from "../../shared/icon/icon.component";
 import { usarPolling } from "../../core/util/polling";
 import { CLASE_ESTADO_PEDIDO, ETIQUETA_ESTADO_PEDIDO } from "../../core/util/formato";
+import { BuscadorComponent } from "../../shared/buscador/buscador.component";
+import { coincideBusqueda } from "../../shared/tabla/tabla";
 import { descargarExcel } from "../../shared/tabla/excel";
 
 interface LineaConsumo {
@@ -32,7 +34,7 @@ interface LineaConsumo {
 
 @Component({
   selector: "app-produccion",
-  imports: [ReactiveFormsModule, IconComponent, FotosPedidoComponent, RegistrarMermaComponent],
+  imports: [ReactiveFormsModule, IconComponent, FotosPedidoComponent, RegistrarMermaComponent, BuscadorComponent],
   templateUrl: "./produccion.component.html",
 })
 export class ProduccionComponent implements OnInit {
@@ -111,10 +113,21 @@ export class ProduccionComponent implements OnInit {
   readonly columnas = computed<
     { clave: string; titulo: string; ayuda: string; vacio: string; icono: NombreIcono; pedidos: PedidoDetalle[] }[]
   >(() => [
-    { clave: "pendiente", titulo: "Pendiente", ayuda: "Por armar", vacio: "Sin pedidos por armar", icono: "reloj", pedidos: this.pendientes() },
-    { clave: "en_armado", titulo: "En armado", ayuda: "En la mesa", vacio: "Nada en armado", icono: "flor", pedidos: this.enArmado() },
-    { clave: "listo", titulo: "Listo", ayuda: "Para despacho", vacio: "Nada listo todavía", icono: "check", pedidos: this.listos() },
+    { clave: "pendiente", titulo: "Pendiente", ayuda: "Por armar", vacio: this.vacio("Sin pedidos por armar"), icono: "reloj", pedidos: this.filtrar(this.pendientes()) },
+    { clave: "en_armado", titulo: "En armado", ayuda: "En la mesa", vacio: this.vacio("Nada en armado"), icono: "flor", pedidos: this.filtrar(this.enArmado()) },
+    { clave: "listo", titulo: "Listo", ayuda: "Para despacho", vacio: this.vacio("Nada listo todavía"), icono: "check", pedidos: this.filtrar(this.listos()) },
   ]);
+
+  /** Buscador del tablero: código del pedido, receptor o arreglo. */
+  readonly busqueda = signal("");
+
+  private filtrar(pedidos: PedidoDetalle[]): PedidoDetalle[] {
+    return pedidos.filter((p) => coincideBusqueda(this.busqueda(), p.codigo, p.nombreReceptor, this.resumenItems(p)));
+  }
+
+  private vacio(texto: string): string {
+    return this.busqueda().trim() ? "Ningún pedido coincide con la búsqueda" : texto;
+  }
 
   /** Minutos que faltan para la entrega (negativo = atrasado), en hora de Lima. */
   private minutosParaEntrega(p: PedidoDetalle): number {

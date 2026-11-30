@@ -36,6 +36,14 @@ export function palabrasDeBusqueda(texto: string): string[] {
   return normalizarBusqueda(texto).split(/\s+/).filter(Boolean);
 }
 
+/** true si todas las palabras de la búsqueda aparecen en alguno de los campos (búsqueda vacía: siempre). */
+export function coincideBusqueda(busqueda: string, ...campos: (string | number | null | undefined)[]): boolean {
+  const palabras = palabrasDeBusqueda(busqueda);
+  if (!palabras.length) return true;
+  const texto = normalizarBusqueda(campos.filter((c) => c !== null && c !== undefined).join(" "));
+  return palabras.every((p) => texto.includes(p));
+}
+
 /**
  * Estado de una tabla de datos: paginación y selección múltiple.
  * La fuente es una señal (o función que lee señales), así que la tabla se

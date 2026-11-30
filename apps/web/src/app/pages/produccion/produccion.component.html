@@ -4,7 +4,8 @@
       <h1 class="page-title">Producción</h1>
       <p class="page-subtitle">Pedidos por armar, en armado y listos para despacho. Se actualiza cada 15 segundos.</p>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+    <app-buscador [(valor)]="busqueda" placeholder="Buscar pedido, receptor o arreglo" />
     <button type="button" class="btn-secondary" (click)="abrirMerma()" title="Flores que se marchitaron o dañaron fuera de un pedido">Registrar merma</button>
     <button type="button" class="btn-secondary" data-tour="prod-excel" (click)="exportarExcel()" [disabled]="loading()" title="Hoja de producción: un renglón por producto">
       <app-icon name="excel" [size]="16" class="text-green-700" /> Excel

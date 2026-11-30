@@ -6,6 +6,15 @@
     </div>
   </div>
 
+  @if (productos().length) {
+    <div class="mb-4 flex flex-wrap items-center gap-3">
+      <app-buscador [(valor)]="busquedaProducto" placeholder="Buscar arreglo por nombre o flor" ancho="!max-w-none flex-[1_1_320px] sm:!max-w-[28rem]" />
+      <span class="text-[14px] text-muted">
+        {{ busquedaProducto() ? productosVisibles().length + " de " + productos().length : productos().length }} arreglos
+      </span>
+    </div>
+  }
+
   <div class="flex flex-wrap items-start gap-7">
     <!-- Vitrina -->
     <section aria-label="Vitrina" class="grid min-w-0 flex-[2_1_520px] grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3" data-tour="venta-vitrina">
@@ -14,7 +23,13 @@
           <div class="skeleton h-64 rounded-[14px]"></div>
         }
       }
-      @for (p of productos(); track p.id) {
+      @if (!cargando() && productos().length && !productosVisibles().length) {
+        <div class="col-span-full rounded-[14px] border border-dashed border-brand-line px-4 py-10 text-center">
+          <p class="font-semibold">Ningún arreglo coincide con "{{ busquedaProducto() }}"</p>
+          <button type="button" class="btn-text mt-2" (click)="busquedaProducto.set('')">Ver todos</button>
+        </div>
+      }
+      @for (p of productosVisibles(); track p.id) {
         <div class="flex flex-col gap-2 rounded-[14px] border border-brand-line bg-white p-3">
           <div class="flex h-[140px] items-center justify-center overflow-hidden rounded-[10px] bg-brand-soft">
             @if (p.imagenUrl) {

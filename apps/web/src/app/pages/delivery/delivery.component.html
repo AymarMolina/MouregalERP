@@ -5,6 +5,7 @@
       <p class="page-subtitle">Despacho y entrega. Se actualiza solo cada 15 segundos.</p>
     </div>
     <div class="flex flex-wrap items-center gap-3">
+      <app-buscador [(valor)]="busqueda" placeholder="Buscar pedido, receptor o distrito" />
       <label class="flex items-center gap-2 text-text" data-tour="deliv-solo-mios">
         <input type="checkbox" class="checkbox" [ngModel]="soloMios()" (ngModelChange)="soloMios.set($event)" />
         Solo mis pedidos y sin asignar
