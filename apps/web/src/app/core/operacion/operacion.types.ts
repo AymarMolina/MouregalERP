@@ -249,11 +249,13 @@ export interface ReporteCobros {
     tipo: string;
     metodo: string;
     monto: number;
-    pedidoId: string;
-    numero: number;
+    /** null en los pagos del Club de suscripción (tipo "club"). */
+    pedidoId: string | null;
+    numero: number | null;
     codigo: string;
-    estadoPedido: EstadoPedido;
+    estadoPedido: EstadoPedido | null;
     cliente: string;
+    suscripcionId: string | null;
   }[];
   porMetodo: { metodo: string; cobros: number; monto: number }[];
   totales: { cobros: number; monto: number };

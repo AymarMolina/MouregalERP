@@ -153,18 +153,23 @@ export class GastosService {
 
     const [cobrosR, insumosR, enviosR, gastosMes] = await Promise.all([
       this.db.execute<{ periodo: string; total: string }>(sql`
-        select ${mes('pagado_at')} as periodo, sum(monto) as total
-        from pagos where estado = 'pagado' and pagado_at is not null and ${enRango('pagado_at')}
-        group by 1`),
+        select periodo, sum(total) as total from (
+          select ${mes('pagado_at')} as periodo, monto as total
+          from pagos where estado = 'pagado' and pagado_at is not null and ${enRango('pagado_at')}
+          union all
+          select ${mes('pagado_at')}, monto
+          from suscripcion_pagos where ${enRango('pagado_at')}
+        ) c group by 1`),
       this.db.execute<{
         periodo: string;
         referencia: string;
         total: string;
       }>(sql`
-        select ${mes('fecha')} as periodo, referencia_tipo as referencia,
+        select ${mes('fecha')} as periodo,
+          case when referencia_tipo = 'club' then 'pedido' else referencia_tipo end as referencia,
           sum(salida * costo_unitario) as total
         from kardex_movimientos
-        where referencia_tipo in ('pedido', 'almacen') and salida > 0 and ${enRango('fecha')}
+        where referencia_tipo in ('pedido', 'club', 'almacen') and salida > 0 and ${enRango('fecha')}
         group by 1, 2`),
       this.db.execute<{ periodo: string; total: string; n: number }>(sql`
         select ${mes('envio_registrado_at')} as periodo, sum(envio_costo_real) as total, count(*)::int as n

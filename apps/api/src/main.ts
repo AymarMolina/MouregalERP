@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Request, Response, NextFunction } from 'express';
 import { AppModule } from './app.module';
+import { configurarCors } from './common/cors';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 
 /**
@@ -23,10 +24,8 @@ async function bootstrap(): Promise<void> {
     app.set('trust proxy', 1);
   }
   // CORS_ORIGIN="https://erp.ejemplo.pe,http://localhost:4200"; sin definir se permite todo (solo desarrollo).
-  const origenes = process.env.CORS_ORIGIN?.split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
-  app.enableCors(origenes?.length ? { origin: origenes } : undefined);
+  // /api/public/club/* usa CLUB_CORS_ORIGINS (la tienda Shopify).
+  configurarCors(app);
   app.useGlobalFilters(new HttpExceptionFilter());
 
   if (process.env.NODE_ENV === 'production' && existsSync(WEB_DIST)) {

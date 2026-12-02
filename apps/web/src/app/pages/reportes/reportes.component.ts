@@ -203,7 +203,7 @@ export class ReportesComponent implements OnInit {
       tipo: f.tipo,
       metodo: f.metodo,
       monto: f.monto,
-      estadoPedido: ETIQUETA_ESTADO_PEDIDO[f.estadoPedido],
+      estadoPedido: f.estadoPedido ? ETIQUETA_ESTADO_PEDIDO[f.estadoPedido] : "Club de flores",
     }),
   });
 

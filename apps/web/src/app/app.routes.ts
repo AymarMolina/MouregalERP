@@ -126,6 +126,30 @@ export const routes: Routes = [
         data: { roles: ["admin"] },
       },
       {
+        path: "club",
+        loadComponent: () => import("./pages/club/club.component").then((m) => m.ClubComponent),
+        canActivate: [roleGuard],
+        data: { roles: ["admin", "vendedora"] },
+      },
+      {
+        path: "club/entregas",
+        loadComponent: () => import("./pages/club/club-entregas.component").then((m) => m.ClubEntregasComponent),
+        canActivate: [roleGuard],
+        data: { roles: ["admin", "vendedora", "delivery"] },
+      },
+      {
+        path: "club/configuracion",
+        loadComponent: () => import("./pages/club/club-config.component").then((m) => m.ClubConfigComponent),
+        canActivate: [roleGuard],
+        data: { roles: ["admin"] },
+      },
+      {
+        path: "club/:id",
+        loadComponent: () => import("./pages/club/club-detalle.component").then((m) => m.ClubDetalleComponent),
+        canActivate: [roleGuard],
+        data: { roles: ["admin", "vendedora"] },
+      },
+      {
         path: "reportes",
         loadComponent: () => import("./pages/reportes/reportes.component").then((m) => m.ReportesComponent),
         canActivate: [roleGuard],

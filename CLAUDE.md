@@ -82,6 +82,7 @@ Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery@mouregal.pe`, 
 - `0009_pedido_comanda_impresa` (2026-11-30) — agrega `pedidos.comanda_impresa_at`. Aplicada en la rama de desarrollo de Neon.
 - `0010_pedido_anonimo` (2026-11-30) — agrega `pedidos.anonimo` (boolean, por defecto false). Aplicada en la rama de desarrollo de Neon.
 - `0011_pedido_costo_real_envio` (2026-11-30) — agrega `pedidos.envio_costo_real`, `envio_transportista`, `envio_evidencia`(+`_mime`), `envio_registrado_por` y `envio_registrado_at`. Aplicada en la rama de desarrollo de Neon.
+- `0013_club_suscripciones` (2026-12-02) — crea `club_configuracion`, `club_distritos`, `suscripciones`, `suscripcion_direcciones`, `suscripcion_pagos` y `suscripcion_entregas` (y sus enums), y siembra la configuración (S/ 200) y 5 distritos. Solo crea; no altera tablas existentes. Reversa a mano en `drizzle-reversa/0013_club_suscripciones.down.sql`. **No aplicada aún** en Neon (se aplica sola al desplegar).
 - `0012_gastos_operativos` (2026-11-30) — crea la tabla `gastos` (fecha, periodo AAAA-MM, categoría, monto, comprobante…). Aplicada en la rama de desarrollo de Neon.
 - **Rama de desarrollo de Neon (estado al 2026-11-08):** tiene `0000` y `0001` aplicadas. Se vació (TRUNCATE de las tablas de la app, sin tocar `drizzle.__drizzle_migrations`) y se volvió a sembrar: 16 insumos que cuadran con su Kardex (solo apertura), 3 productos con receta S/M/L, 5 reglas, 3 extras, 8 distritos, 5 usuarios, **0 pedidos**. Antes tenía restos de una prueba vieja (consumos de un pedido borrado y un producto "Ramo de Prueba E2E"); ya no.
 
@@ -178,6 +179,14 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
   - Al confirmar el consumo, Producción anota «Usado» (todo lo que salió) y «Se perdió» (`merma` en cada línea de `POST /pedidos/:id/consumo`). Lo que pasa de la receta y no se perdió **va en el ramo** (a veces ponen flores de más para que luzca): cuenta como consumo, no como merma. Sin `merma` en la línea se mantiene lo anterior (todo lo de más es merma).
   - Merma fuera de un pedido: `POST /inventario/merma` `{insumoId, cantidad, motivo, nota?}` (admin, almacén y producción; motivos en `MOTIVO_MERMA`). Kardex tipo `merma` con `referencia_tipo = 'almacen'`; no deja el stock en negativo. Botón «Registrar merma» en Inventario y Producción. En «Ajustar por conteo», un faltante por «Flores marchitas» o «Rotura o daño» se registra como merma.
   - Reporte de merma: columnas producción, almacén y cancelación.
+- **Club de flores** (2026-12-02, módulo `club`, reglas puras en `packages/shared/src/club.ts`):
+  - Públicos (sin token, CORS propio por `CLUB_CORS_ORIGINS` en `common/cors.ts`): `GET /api/public/club/planes` (un solo plan, `club-mensual`; textos en `PLAN_CLUB` de shared, precio de la configuración), `GET /api/public/club/config` y `POST /api/public/club/inscripciones` (`plan_id` opcional) (5 por minuto por IP; honeypot `website` responde 200 falso sin guardar; ignora el precio que mande la tienda; 422 `{ok:false,errores}`; 403 con Origin no permitido; 409 con inscripciones cerradas).
+  - Grupo A: 1.er y 3.er sábado; grupo B: 2.º y 4.º; el 5.º sábado no hay entrega. Si al activar ya pasó el primer sábado del grupo, empieza el mes siguiente.
+  - Cada pago (`suscripcion_pagos`, uno por mes) programa las 2 entregas; la 1.ª del primer pago lleva el kit de bienvenida. "Por renovar": vence en ≤ 5 días. "Vencida": pasó su mes sin pago (se marca al consultar).
+  - Recargo mensual = el mayor de los distritos de las 2 entregas. Un distrito fuera de la lista del club no puede inscribirse.
+  - Stock: la receta del club (una talla de producto, en Configuración del club) se descuenta al marcar la entrega entregada (Kardex `consumo`, referencia `club`) y reserva las entregas de los próximos 7 días en `DisponibilidadService`.
+  - Los pagos del club suman en Caja, Reportes (ventas y cobros) y Utilidad; `pagos.pedido_id` es NOT NULL, por eso viven en su tabla y se unen en las consultas.
+  - Web: `/club`, `/club/:id`, `/club/entregas` (también delivery) y `/club/configuracion` (admin). El menú muestra pendientes de pago + por renovar.
 - **Login:** máximo 5 fallos en 15 min por IP+email (en memoria; con varias instancias habría que pasarlo a Redis). Logout incrementa `token_version`.
 
 ## Guía de diseño (UI/UX) — obligatoria

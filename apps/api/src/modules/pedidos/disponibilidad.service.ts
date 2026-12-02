@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import {
   calcularDisponible,
   recetaEfectiva,
@@ -19,6 +19,9 @@ import {
   productos,
   recetaLineas,
 } from '../../db/schema';
+
+/** Días hacia adelante en que las entregas del club reservan stock. */
+export const DIAS_RESERVA_CLUB = 7;
 
 export interface ItemParaReceta {
   id: string;
@@ -141,8 +144,11 @@ export class DisponibilidadService {
       .innerJoin(pedidos, eq(pedidoItems.pedidoId, pedidos.id))
       .where(inArray(pedidos.estado, ['pendiente', 'en_armado']));
 
-    const recetas = await this.recetasDeItems(exec, items);
-    for (const receta of recetas.values()) {
+    const [recetas, club] = await Promise.all([
+      this.recetasDeItems(exec, items),
+      this.reservadoClub(exec),
+    ]);
+    for (const receta of [...recetas.values(), club]) {
       for (const l of receta) {
         reservado.set(
           l.insumoId,
@@ -151,6 +157,39 @@ export class DisponibilidadService {
       }
     }
     return reservado;
+  }
+
+  /**
+   * Club de suscripción: las entregas pendientes de suscripciones activas de
+   * hoy a DIAS_RESERVA_CLUB días (hora de Lima) reservan la receta del club.
+   * Las más lejanas no, para no frenar las ventas de hoy con flores que se
+   * comprarán para ese sábado.
+   */
+  async reservadoClub(exec: Exec = this.db): Promise<LineaCantidad[]> {
+    const r = await exec.execute<{ insumo_id: string; cantidad: string }>(sql`
+      select rl.insumo_id, sum(rl.cantidad * e.n) as cantidad
+      from (
+        select count(*) as n from suscripcion_entregas se
+        join suscripciones s on s.id = se.suscripcion_id
+        where s.estado = 'activa'
+          and se.estado in ('programada', 'reprogramada')
+          and se.fecha between (now() at time zone 'America/Lima')::date
+            and (now() at time zone 'America/Lima')::date + ${DIAS_RESERVA_CLUB}::int
+      ) e
+      cross join club_configuracion c
+      join producto_tallas pt on pt.id = c.producto_talla_id
+      join productos p on p.id = pt.producto_id
+      join receta_lineas rl on rl.producto_talla_id = pt.id
+      where c.id = 1 and e.n > 0 and (rl.rol <> 'papel' or p.usa_papel)
+      group by rl.insumo_id`);
+    const filas = Array.isArray(r)
+      ? (r as { insumo_id: string; cantidad: string }[])
+      : ((r as { rows?: { insumo_id: string; cantidad: string }[] }).rows ??
+        []);
+    return filas.map((f) => ({
+      insumoId: f.insumo_id,
+      cantidad: Number(f.cantidad),
+    }));
   }
 
   /** Devuelve una función disponible(insumoId) = stock_actual - reservado. */

@@ -10,3 +10,4 @@ export * from './compras';
 export * from './integraciones';
 export * from './caja';
 export * from './gastos';
+export * from './club';

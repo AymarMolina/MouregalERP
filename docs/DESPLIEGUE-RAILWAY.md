@@ -53,6 +53,7 @@ No hace falta `PORT`: Railway lo pone solo.
 
 3. **Settings → Networking → Generate Domain.** Te da una URL tipo `https://mouregalerp-production.up.railway.app`.
 4. Agrega la variable `CORS_ORIGIN` con esa URL (sin `/` al final).
+   - Club de flores: `CLUB_CORS_ORIGINS` con los dominios de la tienda separados por coma. Si no se define, usa `https://mouregal-puetamm1.myshopify.com,https://mouregal.com,https://www.mouregal.com`.
 5. Si el despliegue falló por falta de variables, dale **Redeploy**.
 6. **Volumen para las fotos de los pedidos.** En el lienzo del proyecto, clic derecho sobre el servicio → **Attach Volume** (o `Ctrl+K` → "volume") con *mount path* `/data`. Sin volumen, las fotos que sube Producción se borran en cada despliegue.
    - Con un volumen, Railway no permite varias réplicas del servicio y cada despliegue tiene unos segundos sin servicio.

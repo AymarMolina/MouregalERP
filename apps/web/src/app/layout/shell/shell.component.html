@@ -38,8 +38,11 @@
         <div class="mb-5">
           <div class="px-2.5 pb-1.5 text-[12px] text-nav-muted">{{ group.label }}</div>
           @for (item of group.items; track item.path) {
-            <a [routerLink]="item.path" routerLinkActive="nav-item-activo" [routerLinkActiveOptions]="{ exact: item.path === '/pedidos' }" class="nav-item">
+            <a [routerLink]="item.path" routerLinkActive="nav-item-activo" [routerLinkActiveOptions]="{ exact: item.path === '/pedidos' || item.path === '/club' }" class="nav-item">
               {{ item.label }}
+              @if (item.contador === "club" && pendientesClub() > 0) {
+                <span class="ml-auto rounded-full bg-rosa px-1.5 text-[11px] font-semibold leading-[18px] text-white tabular-nums" [title]="tituloClub()">{{ pendientesClub() }}</span>
+              }
             </a>
           }
         </div>

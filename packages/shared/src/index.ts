@@ -7,3 +7,4 @@ export * from "./schemas/pedidos";
 export * from "./operacion-reglas";
 export * from "./schemas/operacion";
 export * from "./ubicacion";
+export * from "./club";

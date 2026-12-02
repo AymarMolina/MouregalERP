@@ -10,6 +10,8 @@ import {
   clientes,
   kardexMovimientos,
   pagos,
+  suscripcionPagos,
+  suscripciones,
   pedidoConsumos,
   pedidoHistorialEstado,
   pedidoItems,
@@ -539,7 +541,7 @@ export class ReportesService {
     const dias = Math.round((hasta.getTime() - desde.getTime()) / DIA_MS);
     const desdeAnterior = new Date(desde.getTime() - dias * DIA_MS);
 
-    const [pedidosRango, cobrosRango] = await Promise.all([
+    const [pedidosRango, cobrosPedidos, cobrosClub] = await Promise.all([
       this.db
         .select({
           id: pedidos.id,
@@ -574,7 +576,29 @@ export class ReportesService {
             lte(pagos.pagadoAt, hasta),
           ),
         ),
+      // Pagos del Club de suscripción: suman en lo cobrado.
+      this.db
+        .select({
+          pagadoAt: suscripcionPagos.pagadoAt,
+          metodo: suscripcionPagos.metodo,
+          monto: suscripcionPagos.monto,
+        })
+        .from(suscripcionPagos)
+        .where(
+          and(
+            gte(suscripcionPagos.pagadoAt, desdeAnterior),
+            lte(suscripcionPagos.pagadoAt, hasta),
+          ),
+        ),
     ]);
+    const cobrosRango: {
+      pagadoAt: Date | null;
+      metodo: string;
+      monto: string;
+    }[] = [...cobrosPedidos, ...cobrosClub];
+    const club = cobrosClub.filter(
+      (c) => c.pagadoAt >= desde && c.pagadoAt <= hasta,
+    );
 
     type FilaPedido = (typeof pedidosRango)[number];
     type FilaCobro = (typeof cobrosRango)[number];
@@ -697,6 +721,8 @@ export class ReportesService {
         unidades: items.reduce((a, i) => a + i.cantidad, 0),
         cancelados: cancelados.length,
         montoCancelado: suma(cancelados, (p) => Number(p.total)),
+        /** Pagos del Club de suscripción (ya incluidos en cobrado). */
+        club: { pagos: club.length, monto: suma(club, (c) => Number(c.monto)) },
       },
       anterior: {
         desde: fechaLima(desdeAnterior),
@@ -755,12 +781,54 @@ export class ReportesService {
         ),
       )
       .orderBy(desc(pagos.pagadoAt));
+    const club = await this.db
+      .select({
+        pagoId: suscripcionPagos.id,
+        pagadoAt: suscripcionPagos.pagadoAt,
+        metodo: suscripcionPagos.metodo,
+        monto: suscripcionPagos.monto,
+        suscripcionId: suscripciones.id,
+        codigo: suscripciones.codigo,
+        cliente: clientes.nombre,
+      })
+      .from(suscripcionPagos)
+      .innerJoin(
+        suscripciones,
+        eq(suscripciones.id, suscripcionPagos.suscripcionId),
+      )
+      .innerJoin(clientes, eq(clientes.id, suscripciones.clienteId))
+      .where(
+        and(
+          gte(suscripcionPagos.pagadoAt, desde),
+          lte(suscripcionPagos.pagadoAt, hasta),
+        ),
+      );
 
-    const detalle = filas.map((f) => ({
-      ...f,
-      pagadoAt: f.pagadoAt?.toISOString() ?? null,
-      monto: r2(Number(f.monto)),
-    }));
+    // Los pagos del Club van con tipo "club" y sin pedido (suscripcionId en su lugar).
+    const detalle = [
+      ...filas.map((f) => ({ ...f, suscripcionId: null as string | null })),
+      ...club.map((c) => ({
+        pagoId: c.pagoId,
+        pagadoAt: c.pagadoAt as Date | null,
+        tipo: 'club' as const,
+        metodo: c.metodo,
+        monto: c.monto,
+        pedidoId: null,
+        numero: null,
+        codigo: c.codigo,
+        estadoPedido: null,
+        cliente: c.cliente,
+        suscripcionId: c.suscripcionId as string | null,
+      })),
+    ]
+      .sort(
+        (a, b) => (b.pagadoAt?.getTime() ?? 0) - (a.pagadoAt?.getTime() ?? 0),
+      )
+      .map((f) => ({
+        ...f,
+        pagadoAt: f.pagadoAt?.toISOString() ?? null,
+        monto: r2(Number(f.monto)),
+      }));
     const porMetodo = new Map<
       string,
       { metodo: string; cobros: number; monto: number }

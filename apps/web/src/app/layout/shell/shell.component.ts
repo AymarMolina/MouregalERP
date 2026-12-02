@@ -2,7 +2,9 @@ import { Component, computed, HostListener, inject, signal } from "@angular/core
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { filter } from "rxjs";
 import { AuthService } from "../../core/auth/auth.service";
+import { ClubService } from "../../core/club/club.service";
 import { ConexionService } from "../../core/offline/conexion.service";
+import { usarPolling } from "../../core/util/polling";
 import { TourService } from "../../core/tour/tour.service";
 import { AvisosComponent } from "../../shared/avisos/avisos.component";
 import { DialogoComponent } from "../../shared/dialogo/dialogo.component";
@@ -20,6 +22,17 @@ export class ShellComponent {
   readonly tour = inject(TourService);
 
   readonly conexion = inject(ConexionService);
+  private readonly club = inject(ClubService);
+
+  /** Club: inscripciones nuevas sin pagar + suscripciones por renovar (aviso en el menú). */
+  readonly pendientesClub = computed(() => {
+    const r = this.club.resumenActual();
+    return r ? r.pendientesPago + r.porRenovar : 0;
+  });
+  readonly tituloClub = computed(() => {
+    const r = this.club.resumenActual();
+    return r ? `${r.pendientesPago} pendientes de pago, ${r.porRenovar} por renovar` : "";
+  });
 
   readonly user = this.auth.user;
   /** Menú lateral en pantallas angostas (tablet vertical, celular). */
@@ -65,6 +78,7 @@ export class ShellComponent {
       if (item) return item.label;
     }
     if (url.startsWith("/pedidos/")) return "Detalle del pedido";
+    if (url.startsWith("/club/")) return "Suscripción del club";
     return "";
   });
 
@@ -79,6 +93,13 @@ export class ShellComponent {
   });
 
   constructor() {
+    // Aviso del Club en el menú: al entrar y cada minuto (solo quien ve el Club).
+    const refrescarClub = async () => {
+      const rol = this.user()?.rol;
+      if (rol === "admin" || rol === "vendedora") await this.club.resumen();
+    };
+    void refrescarClub().catch(() => undefined);
+    usarPolling(refrescarClub, 60_000);
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
       this.currentUrl.set(this.router.url);
       this.menuAbierto.set(false);

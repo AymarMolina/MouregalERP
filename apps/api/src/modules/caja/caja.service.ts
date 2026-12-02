@@ -8,7 +8,14 @@ import {
 import { and, desc, eq, gte, isNull } from 'drizzle-orm';
 import { DB } from '../../db/db.module';
 import type { Db } from '../../db/client';
-import { cajaMovimientos, cajas, pagos, pedidos } from '../../db/schema';
+import {
+  cajaMovimientos,
+  cajas,
+  pagos,
+  pedidos,
+  suscripcionPagos,
+  suscripciones,
+} from '../../db/schema';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -115,7 +122,7 @@ export class CajaService {
   }
 
   private async resumen(caja: typeof cajas.$inferSelect) {
-    const [cobros, movimientos] = await Promise.all([
+    const [cobrosPedidos, cobrosClub, movimientos] = await Promise.all([
       this.db
         .select({
           id: pagos.id,
@@ -135,12 +142,36 @@ export class CajaService {
           ),
         )
         .orderBy(desc(pagos.pagadoAt)),
+      // Pagos del Club que cobró esta persona: cuentan igual que los de pedidos.
+      this.db
+        .select({
+          id: suscripcionPagos.id,
+          metodo: suscripcionPagos.metodo,
+          monto: suscripcionPagos.monto,
+          pagadoAt: suscripcionPagos.pagadoAt,
+          codigo: suscripciones.codigo,
+          referencia: suscripcionPagos.referencia,
+        })
+        .from(suscripcionPagos)
+        .innerJoin(
+          suscripciones,
+          eq(suscripciones.id, suscripcionPagos.suscripcionId),
+        )
+        .where(
+          and(
+            eq(suscripcionPagos.registradoPor, caja.usuarioId),
+            gte(suscripcionPagos.pagadoAt, caja.abiertaAt),
+          ),
+        ),
       this.db
         .select()
         .from(cajaMovimientos)
         .where(eq(cajaMovimientos.cajaId, caja.id))
         .orderBy(desc(cajaMovimientos.createdAt)),
     ]);
+    const cobros = [...cobrosPedidos, ...cobrosClub].sort(
+      (a, b) => (b.pagadoAt?.getTime() ?? 0) - (a.pagadoAt?.getTime() ?? 0),
+    );
     const porMetodo: Record<string, number> = {};
     for (const c of cobros)
       porMetodo[c.metodo] = r2((porMetodo[c.metodo] ?? 0) + Number(c.monto));

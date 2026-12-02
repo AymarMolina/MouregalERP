@@ -118,11 +118,11 @@
                 <tr [class.fila-sel]="tablaCobros.marcado(f)">
                   <td class="col-check"><app-check-fila [tabla]="tablaCobros" [fila]="f" [etiqueta]="'Seleccionar cobro del pedido ' + f.codigo" /></td>
                   <td class="tabular">{{ fechaHora(f.pagadoAt) }}</td>
-                  <td><a [routerLink]="['/pedidos', f.pedidoId]" class="font-semibold text-text hover:underline">{{ f.codigo }}</a></td>
+                  <td><a [routerLink]="f.pedidoId ? ['/pedidos', f.pedidoId] : ['/club', f.suscripcionId]" class="font-semibold text-text hover:underline">{{ f.codigo }}</a></td>
                   <td>{{ f.cliente }}</td>
                   <td class="capitalize">{{ f.tipo }}</td>
                   <td class="capitalize">{{ f.metodo }}</td>
-                  <td>{{ etiquetaEstado[f.estadoPedido] }}</td>
+                  <td>{{ f.estadoPedido ? etiquetaEstado[f.estadoPedido] : "Club de flores" }}</td>
                   <td class="text-right font-medium text-text">{{ soles(f.monto) }}</td>
                 </tr>
               } @empty {
