@@ -1,0 +1,617 @@
+import { Component, computed, inject, signal } from "@angular/core";
+import { RouterLink } from "@angular/router";
+import { ESTADO_PEDIDO_SHOPIFY_ETIQUETA, WEBHOOKS_SHOPIFY, type EstadoPedidoShopify } from "@erp/shared";
+import { AvisosService } from "../../core/avisos/avisos.service";
+import { DistritosService } from "../../core/catalogo/distritos.service";
+import type { Distrito } from "../../core/catalogo/catalogo.types";
+import { DialogoService } from "../../core/dialogo/dialogo.service";
+import { mensajeError } from "../../core/http/errores";
+import {
+  ShopifyService,
+  type EstadoShopify,
+  type PanelVinculos,
+  type PedidoShopifyFila,
+  type RegistroShopify,
+  type VarianteShopifyPanel,
+} from "../../core/shopify/shopify.service";
+import { fecha, soles } from "../../core/util/formato";
+import { BuscadorComponent } from "../../shared/buscador/buscador.component";
+import { IconComponent } from "../../shared/icon/icon.component";
+import { Tabla, coincideBusqueda } from "../../shared/tabla/tabla";
+import { TABLA_CONTROLES } from "../../shared/tabla/tabla-controles.component";
+
+type Pestana = "pedidos" | "vincular" | "registro" | "ajustes";
+
+const CLASE_ESTADO: Record<EstadoPedidoShopify, string> = {
+  creado: "badge-success",
+  requiere_revision: "badge-warn",
+  cancelado: "badge-neutral",
+  error: "badge-warn",
+};
+
+/** Integraciones → Shopify: pedidos que llegan, vínculos por SKU, registro y ajustes. */
+@Component({
+  selector: "app-integraciones",
+  imports: [RouterLink, IconComponent, BuscadorComponent, ...TABLA_CONTROLES],
+  template: `
+    <div class="px-4 pb-14 pt-6 sm:px-10">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Shopify</h1>
+          <p class="page-subtitle">La tienda es la vitrina; el ERP manda en recetas, stock y pedidos. Se unen por SKU.</p>
+        </div>
+        <button type="button" class="btn-primary" [disabled]="sincronizando() || !estado()?.configurado" (click)="sincronizar()">
+          {{ sincronizando() ? "Sincronizando..." : "Sincronizar ahora" }}
+        </button>
+      </div>
+
+      @if (error()) {
+        <p class="mb-4 rounded-[10px] bg-[#FBE4E2] px-3.5 py-2.5 text-[14px] text-[#9B1C15]" role="alert">{{ error() }}</p>
+      }
+
+      @if (estado(); as s) {
+        <div class="mb-6 grid gap-4 sm:grid-cols-4">
+          <div class="kpi">
+            <div>
+              <div class="kpi-label">Conexión</div>
+              <div class="kpi-value text-[20px]" [class.text-error]="!s.configurado">{{ s.configurado ? "Configurada" : "Sin configurar" }}</div>
+              <div class="kpi-delta">{{ s.tienda ?? "Falta SHOPIFY_SHOP" }} · API {{ s.version }}</div>
+            </div>
+          </div>
+          <div class="kpi">
+            <div>
+              <div class="kpi-label">Webhooks</div>
+              <div class="kpi-value text-[20px]" [class.text-error]="!s.webhooksConSecreto">{{ s.webhooksConSecreto ? "Con firma" : "Sin secreto" }}</div>
+              <div class="kpi-delta">{{ s.webhooksConSecreto ? "Se valida cada pedido" : "Falta SHOPIFY_API_SECRET" }}</div>
+            </div>
+          </div>
+          <div class="kpi">
+            <div>
+              <div class="kpi-label">Productos vinculados</div>
+              <div class="kpi-value">{{ s.vinculos }}</div>
+              <div class="kpi-delta">{{ s.ubicacion ? "Stock a la ubicación configurada" : "Falta SHOPIFY_LOCATION_ID" }}</div>
+            </div>
+          </div>
+          <button type="button" class="kpi text-left" (click)="pestana.set('pedidos')">
+            <div>
+              <div class="kpi-label">Requieren revisión</div>
+              <div class="kpi-value" [class.saldo]="enRevision() > 0">{{ enRevision() }}</div>
+              <div class="kpi-delta">Pedidos de la tienda sin crear en el ERP</div>
+            </div>
+          </button>
+        </div>
+      }
+
+      <nav class="tabs mb-4" aria-label="Secciones de Shopify">
+        <button type="button" class="tab" [class.tab-active]="pestana() === 'pedidos'" (click)="pestana.set('pedidos')">Pedidos de la tienda <span class="tab-count">{{ pedidos().length }}</span></button>
+        <button type="button" class="tab" [class.tab-active]="pestana() === 'vincular'" (click)="abrirVincular()">Vincular con Shopify</button>
+        <button type="button" class="tab" [class.tab-active]="pestana() === 'registro'" (click)="pestana.set('registro')">Registro <span class="tab-count">{{ fallidos() }}</span></button>
+        <button type="button" class="tab" [class.tab-active]="pestana() === 'ajustes'" (click)="pestana.set('ajustes')">Ajustes</button>
+      </nav>
+
+      @switch (pestana()) {
+        @case ("pedidos") {
+          <div class="table-wrap">
+            <div class="table-head">
+              <h2 class="table-title">Pedidos recibidos de Shopify</h2>
+              <app-paginacion [tabla]="tablaPedidos" />
+            </div>
+            <div class="overflow-x-auto">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Pedido</th>
+                    <th>Cliente</th>
+                    <th>Entrega</th>
+                    <th>Productos</th>
+                    <th class="text-right">Total</th>
+                    <th>Estado</th>
+                    <th class="w-28"><span class="sr-only">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of tablaPedidos.filas(); track p.id) {
+                    <tr>
+                      <td>
+                        <div class="font-semibold">{{ p.nombre }}</div>
+                        @if (p.pedidoId) {
+                          <a [routerLink]="['/pedidos', p.pedidoId]" class="text-[13px] hover:underline">{{ p.codigo }}</a>
+                        }
+                      </td>
+                      <td>
+                        <div>{{ p.clienteNombre }}</div>
+                        <div class="text-[13px] text-muted tabular-nums">{{ p.telefono ?? "Sin teléfono" }}</div>
+                      </td>
+                      <td class="text-[13px]">
+                        <div>{{ p.entrega.fechaEntrega ? fecha(p.entrega.fechaEntrega) : "Sin fecha" }} · {{ p.entrega.horario ?? "sin horario" }}</div>
+                        <div class="text-muted">{{ p.entrega.distritoNombre ?? "Sin distrito" }}</div>
+                      </td>
+                      <td class="text-[13px]">
+                        @for (l of p.lineas; track $index) {
+                          <div [class.text-saldo]="!l.productoTallaId">{{ l.cantidad }} × {{ l.titulo }} <span class="text-muted">{{ l.sku ?? "" }}</span></div>
+                        }
+                      </td>
+                      <td class="text-right tabular-nums">
+                        {{ soles(p.total) }}
+                        <div class="text-[12px] text-muted">{{ etiquetaPago(p.estadoPago) }}</div>
+                      </td>
+                      <td>
+                        <span [class]="'badge ' + claseEstado[p.estado]">{{ etiquetaEstado[p.estado] }}</span>
+                        @for (m of p.motivos; track $index) {
+                          <div class="mt-1 text-[12px]" [class.text-saldo]="p.estado === 'requiere_revision'">{{ m }}</div>
+                        }
+                      </td>
+                      <td>
+                        @if (p.estado === "requiere_revision" || p.estado === "error") {
+                          <button type="button" class="btn-secondary" (click)="abrirReintento(p)">Reintentar</button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="7" class="py-12 text-center">
+                        <p class="font-semibold">Aún no llegan pedidos de Shopify</p>
+                        <p class="text-[14px] text-muted">Registra los webhooks (pestaña Ajustes) y haz un pedido de prueba en la tienda.</p>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
+        @case ("vincular") {
+          <div class="mb-4 flex flex-wrap items-center gap-3">
+            <button type="button" class="btn-secondary" [disabled]="vinculando()" (click)="autoVincular()">Auto-vincular por SKU</button>
+            <span class="text-[13px] text-muted">El SKU del ERP sale de la foto del catálogo: MOU-001-M (o MOU-001 si tiene una sola talla).</span>
+          </div>
+          @if (sinCalzar().length) {
+            <div class="card mb-4 p-4">
+              <h2 class="panel-title mb-2">No calzan por SKU ({{ sinCalzar().length }})</h2>
+              <p class="mb-2 text-[13px] text-muted">Vincúlalos a mano abajo o corrige el SKU en Shopify.</p>
+              <div class="flex flex-wrap gap-1.5">
+                @for (s of sinCalzar(); track s.id) {
+                  <span class="chip">{{ s.sku ?? "sin SKU" }} · {{ s.titulo }}</span>
+                }
+              </div>
+            </div>
+          }
+          @if (panel(); as pv) {
+            <div class="mb-4">
+              <app-buscador [(valor)]="busquedaVariantes" placeholder="Buscar por producto o SKU" />
+            </div>
+            <div class="table-wrap">
+              <div class="table-head">
+                <h2 class="table-title">Variantes de Shopify</h2>
+                <app-paginacion [tabla]="tablaVariantes" [buscador]="false" />
+              </div>
+              <div class="overflow-x-auto">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>Producto en Shopify</th>
+                      <th>SKU</th>
+                      <th class="text-right">Precio Shopify</th>
+                      <th>Producto del ERP</th>
+                      <th class="text-right">Stock publicado</th>
+                      <th class="w-10"><span class="sr-only">Acciones</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (v of tablaVariantes.filas(); track v.id) {
+                      <tr>
+                        <td><div class="font-medium">{{ v.productoTitulo }}</div><div class="text-[12px] text-muted">{{ v.titulo }}</div></td>
+                        <td class="font-mono text-[13px]">{{ v.sku ?? "—" }}</td>
+                        <td class="text-right tabular-nums">{{ soles(v.precio) }}</td>
+                        <td>
+                          @if (v.vinculo) {
+                            <div class="font-medium">{{ v.vinculo.producto }} {{ v.vinculo.talla }}</div>
+                            <div class="text-[12px] text-muted">
+                              {{ soles(v.vinculo.precio ?? 0) }} en el ERP
+                              @if (v.vinculo.conReceta === false) { · <span class="text-saldo">sin receta</span> }
+                            </div>
+                          } @else {
+                            <select class="input min-w-[240px]" (change)="vincular(v, $any($event.target).value)" [attr.aria-label]="'Vincular ' + v.productoTitulo">
+                              <option value="">{{ v.sugerida ? "Sugerido: " + v.sugerida.producto + " " + v.sugerida.talla : "Elegir producto del ERP…" }}</option>
+                              @if (v.sugerida) {
+                                <option [value]="v.sugerida.productoTallaId">{{ v.sugerida.producto }} {{ v.sugerida.talla }} (por SKU)</option>
+                              }
+                              @for (t of tallasLibres(); track t.productoTallaId) {
+                                <option [value]="t.productoTallaId">{{ t.producto }} {{ t.talla }}{{ t.conReceta ? "" : " · sin receta" }}</option>
+                              }
+                            </select>
+                          }
+                        </td>
+                        <td class="text-right tabular-nums">{{ v.vinculo?.ultimoStock ?? "—" }}</td>
+                        <td>
+                          @if (v.vinculo) {
+                            <button type="button" class="btn-action" (click)="desvincular(v)" title="Desvincular" aria-label="Desvincular"><app-icon name="cerrar" [size]="16" /></button>
+                          }
+                        </td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="6" class="py-8 text-center text-muted">Sin variantes en Shopify.</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <p class="mt-3 text-[13px] text-muted">{{ tallasLibres().length }} productos del ERP (por talla) siguen sin vincular.</p>
+          } @else if (!error()) {
+            <div class="skeleton h-40"></div>
+          }
+        }
+
+        @case ("registro") {
+          <div class="table-wrap">
+            <div class="table-head">
+              <h2 class="table-title">Registro de sincronización</h2>
+              <app-paginacion [tabla]="tablaRegistro" />
+            </div>
+            <div class="overflow-x-auto">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Cuándo</th>
+                    <th>Tipo</th>
+                    <th>Qué pasó</th>
+                    <th>Resultado</th>
+                    <th class="w-28"><span class="sr-only">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of tablaRegistro.filas(); track r.id) {
+                    <tr>
+                      <td class="whitespace-nowrap text-[13px] tabular-nums">{{ fechaHora(r.createdAt) }}</td>
+                      <td>{{ tipoRegistro[r.tipo] ?? r.tipo }}</td>
+                      <td class="text-[13px]">
+                        {{ r.descripcion }}
+                        @if (r.solicitud || r.respuesta) {
+                          <details class="mt-1 text-[12px] text-muted">
+                            <summary class="cursor-pointer">Ver lo enviado y la respuesta</summary>
+                            <pre class="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-brand-soft p-2">{{ json(r) }}</pre>
+                          </details>
+                        }
+                      </td>
+                      <td>
+                        <span [class]="'badge ' + (r.ok ? 'badge-success' : 'badge-warn')">{{ r.ok ? "Bien" : "Error" }}</span>
+                        @if (r.error) {
+                          <div class="mt-1 text-[12px] text-saldo">{{ r.error }}</div>
+                        }
+                      </td>
+                      <td>
+                        @if (!r.ok && r.referencia) {
+                          <button type="button" class="btn-secondary" (click)="reintentarRegistro(r)">Reintentar</button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="5" class="py-8 text-center text-muted">Sin movimientos todavía.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
+        @case ("ajustes") {
+          @if (estado(); as s) {
+            <section class="card mb-5 p-5">
+              <h2 class="panel-title mb-3">Qué se envía a Shopify</h2>
+              <label class="mb-3 flex items-start gap-3">
+                <input type="checkbox" class="mt-0.5 h-5 w-5 accent-[#C2185B]" [checked]="ajustes().sincronizarStock" (change)="cambiarAjuste('sincronizarStock', $any($event.target).checked)" />
+                <span><span class="font-semibold">Stock</span><span class="block text-[13px] text-muted">Publica cuántos ramos se pueden armar con lo disponible (stock − reservado). Sin insumos, 0.</span></span>
+              </label>
+              <label class="mb-3 flex items-start gap-3">
+                <input type="checkbox" class="mt-0.5 h-5 w-5 accent-[#C2185B]" [checked]="ajustes().sincronizarPrecios" (change)="cambiarAjuste('sincronizarPrecios', $any($event.target).checked)" />
+                <span><span class="font-semibold">Precios</span><span class="block text-[13px] text-muted">Al cambiar el precio de un producto vinculado en el ERP, cambia el de su variante en Shopify. Nunca toca títulos, fotos ni descripciones.</span></span>
+              </label>
+              <label class="block max-w-[220px]">
+                <span class="field-label">Tope de unidades publicadas</span>
+                <input type="number" min="1" max="1000" class="input" [value]="ajustes().topeStock" (input)="cambiarAjuste('topeStock', +$any($event.target).value)" />
+              </label>
+              <button type="button" class="btn-secondary mt-4" [disabled]="guardando()" (click)="guardarAjustes()">{{ guardando() ? "Guardando..." : "Guardar ajustes" }}</button>
+            </section>
+
+            <section class="card p-5">
+              <h2 class="panel-title mb-1">Webhooks para registrar en Shopify</h2>
+              <p class="mb-3 text-[13px] text-muted">Formato JSON. Shopify los firma con el secreto de la app (SHOPIFY_API_SECRET).</p>
+              <div class="space-y-2">
+                @for (w of webhooks; track w.ruta) {
+                  <div class="flex flex-wrap items-center gap-2 rounded-[10px] border border-brand-line p-2">
+                    <span class="w-36 font-semibold">{{ w.topic }}</span>
+                    <code class="flex-1 break-all text-[13px]">{{ origen }}/api/webhooks/shopify/{{ w.ruta }}</code>
+                    <button type="button" class="btn-action" (click)="copiar(origen + '/api/webhooks/shopify/' + w.ruta)" title="Copiar" aria-label="Copiar URL"><app-icon name="copiar" [size]="16" /></button>
+                  </div>
+                }
+              </div>
+              @if (!s.configurado) {
+                <p class="mt-3 text-[13px] text-saldo">Faltan variables en Railway: SHOPIFY_SHOP, SHOPIFY_ADMIN_TOKEN, SHOPIFY_API_SECRET y SHOPIFY_LOCATION_ID.</p>
+              }
+            </section>
+          }
+        }
+      }
+    </div>
+
+    @if (reintento(); as p) {
+      <div class="modal-fondo" (click)="$event.target === $event.currentTarget && reintento.set(null)">
+        <div class="modal max-w-[560px]" role="dialog" aria-modal="true" aria-labelledby="reintento-titulo">
+          <div class="modal-cabecera items-center">
+            <h2 id="reintento-titulo" class="text-[22px] font-bold text-brand-darker">Reintentar {{ p.nombre }}</h2>
+            <button type="button" class="flex h-11 w-11 items-center justify-center rounded-[10px] hover:bg-brand-soft" (click)="reintento.set(null)" aria-label="Cerrar" title="Cerrar"><app-icon name="cerrar" [size]="20" /></button>
+          </div>
+          <div class="modal-cuerpo">
+            <ul class="mb-4 list-disc pl-5 text-[14px] text-saldo">
+              @for (m of p.motivos; track $index) {
+                <li>{{ m }}</li>
+              }
+            </ul>
+            <p class="mb-3 text-[13px] text-muted">Si faltaba vincular un SKU, vincúlalo primero. Completa aquí lo que no llegó de la tienda (vacío: se usa lo del pedido).</p>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="block">
+                <span class="field-label">Fecha de entrega</span>
+                <input type="date" class="input" [value]="ajuste.fechaEntrega ?? ''" (input)="ajuste.fechaEntrega = $any($event.target).value || undefined" />
+              </label>
+              <label class="block">
+                <span class="field-label">Horario</span>
+                <input class="input" placeholder="Tarde (2 pm – 4 pm)" [value]="ajuste.horario ?? ''" (input)="ajuste.horario = $any($event.target).value || undefined" />
+              </label>
+              <label class="block sm:col-span-2">
+                <span class="field-label">Distrito</span>
+                <select class="input" (change)="ajuste.distritoId = $any($event.target).value || undefined">
+                  <option value="">El del pedido</option>
+                  @for (d of distritos(); track d.id) {
+                    <option [value]="d.id">{{ d.nombre }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            @if (errorReintento()) {
+              <p class="mt-3 text-[14px] font-semibold text-error" role="alert">{{ errorReintento() }}</p>
+            }
+          </div>
+          <div class="modal-pie">
+            <button type="button" class="btn-secondary" (click)="reintento.set(null)">Cancelar</button>
+            <button type="button" class="btn-primary" [disabled]="guardando()" (click)="reintentar(p)">{{ guardando() ? "Creando..." : "Crear en el ERP" }}</button>
+          </div>
+        </div>
+      </div>
+    }
+  `,
+})
+export class IntegracionesComponent {
+  private readonly api = inject(ShopifyService);
+  private readonly distritosApi = inject(DistritosService);
+  private readonly avisos = inject(AvisosService);
+  private readonly dialogo = inject(DialogoService);
+
+  readonly soles = soles;
+  readonly fecha = fecha;
+  readonly etiquetaEstado = ESTADO_PEDIDO_SHOPIFY_ETIQUETA;
+  readonly claseEstado = CLASE_ESTADO;
+  readonly origen = window.location.origin;
+  readonly webhooks = Object.entries(WEBHOOKS_SHOPIFY).map(([ruta, topic]) => ({ ruta, topic }));
+  readonly tipoRegistro: Partial<Record<string, string>> = { inventario: "Stock", precio: "Precio", pedido: "Pedido", productos: "Vínculos" };
+
+  readonly pestana = signal<Pestana>("pedidos");
+  readonly estado = signal<EstadoShopify | null>(null);
+  readonly pedidos = signal<PedidoShopifyFila[]>([]);
+  readonly registro = signal<RegistroShopify[]>([]);
+  readonly panel = signal<PanelVinculos | null>(null);
+  readonly distritos = signal<Distrito[]>([]);
+  readonly sinCalzar = signal<{ id: string; sku: string | null; titulo: string }[]>([]);
+  readonly ajustes = signal({ sincronizarStock: true, sincronizarPrecios: false, topeStock: 20 });
+  readonly error = signal<string | null>(null);
+  readonly sincronizando = signal(false);
+  readonly vinculando = signal(false);
+  readonly guardando = signal(false);
+  readonly reintento = signal<PedidoShopifyFila | null>(null);
+  readonly errorReintento = signal<string | null>(null);
+  readonly busquedaVariantes = signal("");
+  ajuste: { fechaEntrega?: string; horario?: string; distritoId?: string } = {};
+
+  readonly enRevision = computed(() => this.pedidos().filter((p) => p.estado === "requiere_revision" || p.estado === "error").length);
+  readonly fallidos = computed(() => this.registro().filter((r) => !r.ok && !r.reintentadoAt).length);
+  readonly tallasLibres = computed(() => (this.panel()?.tallas ?? []).filter((t) => !t.vinculada && t.activo));
+
+  readonly tablaPedidos = new Tabla(() => this.pedidos(), {
+    id: (p) => p.id,
+    porPagina: 20,
+    nombreCsv: "pedidos-shopify",
+    titulo: "Pedidos de Shopify",
+    placeholderBusqueda: "Buscar por pedido, cliente o teléfono",
+    csv: (p) => ({
+      pedido: p.nombre,
+      erp: p.codigo ?? "",
+      cliente: p.clienteNombre,
+      telefono: p.telefono ?? "",
+      total: p.total,
+      estado: this.etiquetaEstado[p.estado],
+      motivos: p.motivos.join(" · "),
+    }),
+  });
+
+  private readonly variantesVisibles = computed(() => {
+    const q = this.busquedaVariantes();
+    return (this.panel()?.variantes ?? []).filter((v) => coincideBusqueda(q, v.productoTitulo, v.titulo, v.sku, v.vinculo?.producto));
+  });
+  readonly tablaVariantes = new Tabla(() => this.variantesVisibles(), { id: (v) => v.id, porPagina: 25 });
+
+  readonly tablaRegistro = new Tabla(() => this.registro(), {
+    id: (r) => r.id,
+    porPagina: 25,
+    nombreCsv: "registro-shopify",
+    titulo: "Registro de sincronización con Shopify",
+    csv: (r) => ({ fecha: this.fechaHora(r.createdAt), tipo: r.tipo, descripcion: r.descripcion, ok: r.ok ? "Bien" : "Error", error: r.error ?? "" }),
+  });
+
+  constructor() {
+    void this.cargar();
+    void this.distritosApi.list().then((d) => this.distritos.set(d.filter((x) => x.activo)));
+  }
+
+  async cargar(): Promise<void> {
+    try {
+      const [estado, pedidos, registro] = await Promise.all([this.api.estado(), this.api.pedidos(), this.api.registro()]);
+      this.estado.set(estado);
+      this.ajustes.set({ ...estado.config });
+      this.pedidos.set(pedidos);
+      this.registro.set(registro);
+      this.error.set(null);
+    } catch (err) {
+      this.error.set(mensajeError(err, "No se pudo cargar la integración"));
+    }
+  }
+
+  async abrirVincular(): Promise<void> {
+    this.pestana.set("vincular");
+    if (!this.panel()) await this.cargarPanel();
+  }
+
+  private async cargarPanel(): Promise<void> {
+    try {
+      this.panel.set(await this.api.vinculos());
+      this.error.set(null);
+    } catch (err) {
+      this.error.set(mensajeError(err, "No se pudieron leer los productos de Shopify"));
+    }
+  }
+
+  fechaHora(iso: string): string {
+    return new Date(iso).toLocaleString("es-PE", { timeZone: "America/Lima", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  }
+
+  json(r: RegistroShopify): string {
+    return JSON.stringify({ enviado: r.solicitud, respuesta: r.respuesta }, null, 2);
+  }
+
+  etiquetaPago(e: string | null): string {
+    const m: Record<string, string> = { paid: "Pagado", pending: "Pago pendiente", partially_paid: "Pago parcial", refunded: "Reembolsado", voided: "Anulado", authorized: "Autorizado" };
+    return e ? (m[e] ?? e) : "";
+  }
+
+  async sincronizar(): Promise<void> {
+    this.sincronizando.set(true);
+    try {
+      const r = await this.api.sincronizar();
+      this.avisos.exito(`Enviado a Shopify: ${r.stock} stock, ${r.precios} precios`);
+      await this.cargar();
+      if (this.panel()) await this.cargarPanel();
+    } catch (err) {
+      this.avisos.error(mensajeError(err, "No se pudo sincronizar"));
+    } finally {
+      this.sincronizando.set(false);
+    }
+  }
+
+  async autoVincular(): Promise<void> {
+    this.vinculando.set(true);
+    try {
+      const r = await this.api.autoVincular();
+      this.sinCalzar.set(r.sinCalzar);
+      this.avisos.exito(`${r.vinculadas.length} vinculados por SKU; ${r.sinCalzar.length} sin calzar`);
+      await Promise.all([this.cargarPanel(), this.cargar()]);
+    } catch (err) {
+      this.avisos.error(mensajeError(err, "No se pudo auto-vincular"));
+    } finally {
+      this.vinculando.set(false);
+    }
+  }
+
+  async vincular(v: VarianteShopifyPanel, productoTallaId: string): Promise<void> {
+    if (!productoTallaId) return;
+    try {
+      await this.api.vincular(productoTallaId, v.id);
+      this.avisos.exito(`${v.productoTitulo} vinculado`);
+      await Promise.all([this.cargarPanel(), this.cargar()]);
+    } catch (err) {
+      this.avisos.error(mensajeError(err, "No se pudo vincular"));
+    }
+  }
+
+  async desvincular(v: VarianteShopifyPanel): Promise<void> {
+    if (!v.vinculo) return;
+    const ok = await this.dialogo.confirmar({
+      titulo: `¿Desvincular ${v.productoTitulo} · ${v.titulo}?`,
+      detalle: "El ERP deja de publicar su stock y sus pedidos quedarán en revisión hasta vincularlo de nuevo.",
+      aceptar: "Desvincular",
+      peligro: true,
+    });
+    if (!ok) return;
+    try {
+      await this.api.desvincular(v.vinculo.id);
+      this.avisos.exito("Desvinculado");
+      await Promise.all([this.cargarPanel(), this.cargar()]);
+    } catch (err) {
+      this.avisos.error(mensajeError(err, "No se pudo desvincular"));
+    }
+  }
+
+  abrirReintento(p: PedidoShopifyFila): void {
+    this.ajuste = {};
+    this.errorReintento.set(null);
+    this.reintento.set(p);
+  }
+
+  async reintentar(p: PedidoShopifyFila): Promise<void> {
+    this.guardando.set(true);
+    this.errorReintento.set(null);
+    try {
+      const r = await this.api.reintentarPedido(p.id, this.ajuste);
+      if (r.estado === "creado") {
+        this.avisos.exito(`${p.nombre} creado en el ERP`);
+        this.reintento.set(null);
+      } else {
+        this.errorReintento.set(`Sigue pendiente: ${r.motivos.join(" · ")}`);
+      }
+      await this.cargar();
+    } catch (err) {
+      this.errorReintento.set(mensajeError(err, "No se pudo reintentar"));
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+
+  async reintentarRegistro(r: RegistroShopify): Promise<void> {
+    try {
+      await this.api.reintentarRegistro(r.id);
+      this.avisos.exito("Reintentado");
+      await this.cargar();
+    } catch (err) {
+      this.avisos.error(mensajeError(err, "No se pudo reintentar"));
+    }
+  }
+
+  cambiarAjuste<K extends "sincronizarStock" | "sincronizarPrecios" | "topeStock">(k: K, v: { sincronizarStock: boolean; sincronizarPrecios: boolean; topeStock: number }[K]): void {
+    this.ajustes.update((a) => ({ ...a, [k]: v }));
+  }
+
+  async guardarAjustes(): Promise<void> {
+    const a = this.ajustes();
+    if (a.sincronizarPrecios && !this.estado()?.config.sincronizarPrecios) {
+      const ok = await this.dialogo.confirmar({
+        titulo: "¿Enviar los precios del ERP a Shopify?",
+        detalle: "Desde ahora, cada cambio de precio de un producto vinculado cambia el precio en la tienda.",
+        aceptar: "Activar",
+      });
+      if (!ok) return;
+    }
+    this.guardando.set(true);
+    try {
+      await this.api.guardarConfig(a);
+      this.avisos.exito("Ajustes de Shopify guardados");
+      await this.cargar();
+    } catch (err) {
+      this.avisos.error(mensajeError(err, "No se pudieron guardar los ajustes"));
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+
+  async copiar(texto: string): Promise<void> {
+    await navigator.clipboard.writeText(texto);
+    this.avisos.exito("URL copiada");
+  }
+}

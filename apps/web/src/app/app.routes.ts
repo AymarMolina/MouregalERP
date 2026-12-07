@@ -187,7 +187,7 @@ export const routes: Routes = [
       },
       {
         path: "config/integraciones",
-        loadComponent: () => import("./pages/placeholder/placeholder.component").then((m) => m.PlaceholderComponent),
+        loadComponent: () => import("./pages/integraciones/integraciones.component").then((m) => m.IntegracionesComponent),
         canActivate: [roleGuard],
         data: { titulo: "Integraciones", roles: ["admin"] },
       },

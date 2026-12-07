@@ -5,7 +5,7 @@ Contexto para Claude Code. La especificación funcional completa está en [`ERP-
 ## Estado del proyecto
 
 - **Fases 1–5 del spec: hechas.** Base, catálogo e inventario, cotizador y pedidos (varios ítems), producción con Kardex y merma, delivery, pagos, compras y reportes.
-- **Fase 6 (Shopify + WhatsApp): pendiente.** Necesita credenciales de la tienda y los nombres de los campos del checkout (dedicatoria, fecha y hora de entrega). Las notificaciones al cliente hoy son un stub que solo escribe en el log (`apps/api/src/modules/notificaciones`).
+- **Fase 6 (Shopify + WhatsApp): Shopify hecho (2026-12-07), WhatsApp pendiente.** Las notificaciones al cliente hoy son un stub que solo escribe en el log (`apps/api/src/modules/notificaciones`).
 
 ## Stack y comandos
 
@@ -85,6 +85,7 @@ Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery@mouregal.pe`, 
 - `0013_club_suscripciones` (2026-12-02) — crea `club_configuracion`, `club_distritos`, `suscripciones`, `suscripcion_direcciones`, `suscripcion_pagos` y `suscripcion_entregas` (y sus enums), y siembra la configuración (S/ 200) y 5 distritos. Solo crea; no altera tablas existentes. Reversa a mano en `drizzle-reversa/0013_club_suscripciones.down.sql`. **No aplicada aún** en Neon (se aplica sola al desplegar).
 - `0012_gastos_operativos` (2026-11-30) — crea la tabla `gastos` (fecha, periodo AAAA-MM, categoría, monto, comprobante…). Aplicada en la rama de desarrollo de Neon.
 - `0014_ramos_personalizados` (2026-12-07) — crea `ramo_flores`, `ramo_flor_colores`, `ramo_envolturas`, `ramo_envoltura_colores`, `ramo_extras`, `ramo_estilos`, `ramo_reglas` (una fila, id 1), `ramo_distritos`, `ramo_pedidos`, `ramo_pagos` y `ramo_pedido_historial` (y sus enums), y siembra el catálogo con los ids de la web (precios provisionales, sin insumos), 7 horarios, 12 distritos y la recepción **cerrada**. Solo crea. Reversa en `drizzle-reversa/0014_ramos_personalizados.down.sql`. Aplicada en la rama de desarrollo de Neon (2026-12-07).
+- `0015_shopify_integracion` (2026-12-07) — crea `shopify_vinculos`, `shopify_config` (una fila, id 1), `shopify_pedidos` y `shopify_sync_log` (y su enum). Solo crea. Reversa en `drizzle-reversa/0015_shopify_integracion.down.sql`. **No aplicada aún.**
 - **Rama de desarrollo de Neon (estado al 2026-11-08):** tiene `0000` y `0001` aplicadas. Se vació (TRUNCATE de las tablas de la app, sin tocar `drizzle.__drizzle_migrations`) y se volvió a sembrar: 16 insumos que cuadran con su Kardex (solo apertura), 3 productos con receta S/M/L, 5 reglas, 3 extras, 8 distritos, 5 usuarios, **0 pedidos**. Antes tenía restos de una prueba vieja (consumos de un pedido borrado y un producto "Ramo de Prueba E2E"); ya no.
 
 ## Arquitectura y dónde vive cada regla
@@ -197,6 +198,16 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
   - Pagos en `ramo_pagos`, unidos en Caja, Reportes (ventas y cobros, tipo `ramo`) y Utilidad.
   - Web: `/ramos` (bandeja, también producción), `/ramos/:id` (ficha con WhatsApp), `/ramos/catalogo` y `/ramos/reglas` (admin). El menú muestra los nuevos y el shell avisa cuando entra uno.
   - Los ramos **no** aparecen en los tableros de Producción ni Delivery.
+- **Shopify** (2026-12-07, módulo `shopify`, reglas puras en `packages/shared/src/shopify.ts`): la tienda es la vitrina y el ERP manda. Se unen por SKU (`shopify_vinculos`: talla del ERP ↔ variante).
+  - Variables: `SHOPIFY_SHOP`, `SHOPIFY_ADMIN_TOKEN` (o `SHOPIFY_CLIENT_ID` + `SHOPIFY_API_SECRET`, client credentials de 24 h), `SHOPIFY_API_SECRET` (firma de webhooks), `SHOPIFY_LOCATION_ID`, `SHOPIFY_API_VERSION` (por defecto `2026-10`).
+  - Webhooks públicos `POST /api/webhooks/shopify/orders-create|orders-paid|orders-cancelled`: validan HMAC con el cuerpo crudo (`rawBody: true` en `main.ts`), se guardan en `integraciones_log` (idempotente) y responden 200; se procesan con `setImmediate`.
+  - Un pedido de Shopify se vuelve un `pedidos` normal (canal `shopify`, `crearDesdeShopify`): aparece en Producción y Delivery y reserva stock. **Se crea aunque falte stock** (queda advertencia), porque el cliente ya compró. La entrega sale de `line_item.properties` / `note_attributes` (`extraerDatosEntrega`).
+  - SKU sin vincular, o sin fecha, distrito o dirección: queda solo en `shopify_pedidos` como «Requiere revisión»; el admin vincula o completa y pulsa Reintentar.
+  - Cancelación: cancela el pedido (libera la reserva); si ya se entregó, no lo toca y avisa.
+  - Stock: `ShopifyCambiosInterceptor` (global) pide sincronizar tras cada escritura (debounce 5 s, solo diferencias). Publica las unidades armables (tope `tope_stock`, 20), 0 si no se puede armar. Cada 15 min se reconcilia todo y se reprocesan los webhooks pendientes.
+  - Precios: solo con el interruptor de Integraciones → Ajustes, y solo si el precio del ERP cambió desde el vínculo. Nunca toca títulos, fotos ni descripciones.
+  - SKU del ERP: sale del nombre de la foto `/productos/catalogo/<sku>.webp` (`skusCandidatos`); el ERP no tiene columna SKU.
+  - Web: `/config/integraciones` (admin): pedidos de la tienda, Vincular con Shopify, Registro con Reintentar, Ajustes y URLs de los webhooks. Tests en `src/test/shopify.e2e.spec.ts`.
 - **Login:** máximo 5 fallos en 15 min por IP+email (en memoria; con varias instancias habría que pasarlo a Redis). Logout incrementa `token_version`.
 
 ## Guía de diseño (UI/UX) — obligatoria
@@ -293,7 +304,7 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
 
 ## Pendientes conocidos
 
-1. **Fase 6:** webhooks de Shopify (HMAC + `integraciones_log` idempotente), stock por variante, fulfillments, API para el chatbot de WhatsApp y la pantalla `/config/integraciones` (hoy es un placeholder).
+1. **Fase 6:** fulfillments de Shopify (marcar entregado en la tienda) y API para el chatbot de WhatsApp.
 2. Revisar en Excel de escritorio los `.xlsx` exportados (se validó la estructura del ZIP y el XML, pero no se abrieron en Excel).
 3. **Producción:** la UI de resolver consultas no tiene campo para `ajustePrecio` (el API sí lo acepta).
 4. **Rate limit en memoria** (pasar a Redis si hay varias instancias) y **notificaciones reales** (hoy son stub).
@@ -301,4 +312,4 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
    - Las fotos que vienen con la web son `.webp` optimizados en `apps/web/public/productos/`. Las del catálogo de WhatsApp están en `catalogo/`, a 720 px, convertidas con ffmpeg desde `INFODEMOURGAL/Mouregal_fotos`.
    - Las que se suben en **Recetas → Foto del producto** (admin) se reducen en el navegador, se guardan en `<FOTOS_DIR>/productos` y se sirven en la ruta pública `GET /api/productos/imagenes/:archivo` (sin token, porque las usa `<img>`).
    - `srcImagen()` del `ProductosService` web les antepone `apiUrl`, porque en desarrollo la web y el API están en orígenes distintos. Los originales (`FOTOS/`, ~1 GB de .DNG/.MOV) **no están en git**: un archivo pasa el límite de 100 MB de GitHub. Se guardan fuera del repo (Drive o disco).
-6. **Diseño Mouregal, pantallas nuevas** (ver `docs/diseno/DISENO_MOUREGAL.md`, sección 4): ya están Todos los pedidos (`/pedidos`), ajuste por conteo (Inventario) y Usuarios y permisos (`/config/usuarios`, endpoints `GET /usuarios/todos`, `POST /usuarios`, `PATCH /usuarios/:id`, `POST /usuarios/:id/clave`). También Venta rápida (`POST /pedidos/venta-rapida`), Caja (`/caja`) y Clientes (`/clientes`), con tests en `src/test/diseno.e2e.spec.ts`. Faltan comprobantes SUNAT (necesita proveedor OSE) e Integraciones.
+6. **Diseño Mouregal, pantallas nuevas** (ver `docs/diseno/DISENO_MOUREGAL.md`, sección 4): ya están Todos los pedidos (`/pedidos`), ajuste por conteo (Inventario) y Usuarios y permisos (`/config/usuarios`, endpoints `GET /usuarios/todos`, `POST /usuarios`, `PATCH /usuarios/:id`, `POST /usuarios/:id/clave`). También Venta rápida (`POST /pedidos/venta-rapida`), Caja (`/caja`) y Clientes (`/clientes`), con tests en `src/test/diseno.e2e.spec.ts`. Faltan comprobantes SUNAT (necesita proveedor OSE).

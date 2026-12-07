@@ -31,6 +31,6 @@ import { UbicacionService } from './ubicacion.service';
     FotosService,
     EnvioCostoService,
   ],
-  exports: [DisponibilidadService],
+  exports: [DisponibilidadService, PedidosService],
 })
 export class PedidosModule {}

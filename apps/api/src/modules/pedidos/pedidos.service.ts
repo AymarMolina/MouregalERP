@@ -71,11 +71,39 @@ import { FotosService } from './fotos.service';
 import {
   ItemResolverService,
   type ItemResuelto,
+  type ItemSolicitado,
 } from './item-resolver.service';
 
 export interface Actor {
   sub: string;
   rol: RolUsuario;
+}
+
+/** Pedido de Shopify ya traducido a datos del ERP (ver ShopifyPedidosService). */
+export interface PedidoShopifyEntrada {
+  shopifyOrderId: string;
+  /** "#1001" */
+  nombre: string;
+  cliente: { nombre: string; telefono: string | null; email: string | null };
+  fechaEntrega: string;
+  horaEntrega: string;
+  distritoId: string;
+  direccion: string;
+  referencia: string | null;
+  nombreReceptor: string | null;
+  telefonoReceptor: string | null;
+  dedicatoria: string | null;
+  lineas: {
+    productoId: string;
+    talla: ItemSolicitado['talla'];
+    cantidad: number;
+    precioUnitario: number;
+  }[];
+  costoEnvio: number;
+  descuento: number;
+  total: number;
+  /** Lo ya cobrado en Shopify. */
+  pagado: number;
 }
 
 const MENSAJE_ESTADO: Record<EstadoPedido, string> = {
@@ -1150,6 +1178,182 @@ export class PedidosService {
     });
 
     return this.findOne(pedidoId);
+  }
+
+  /**
+   * Pedido que llega pagado o por pagar desde la tienda Shopify (webhook).
+   * Usa la misma receta, reserva y códigos que una venta del ERP, con dos
+   * diferencias: los precios son los cobrados en Shopify, y **no** se rechaza
+   * por falta de stock (ya se vendió): se crea igual y devuelve lo que falta
+   * para que quede como aviso. Corre dentro de la transacción de quien llama.
+   */
+  async crearDesdeShopify(tx: Tx, e: PedidoShopifyEntrada) {
+    const ctx = await this.resolver.cargarContexto(tx);
+    const items: ItemResuelto[] = [];
+    for (const l of e.lineas) {
+      const item = await this.resolver.resolver(tx, ctx, {
+        productoId: l.productoId,
+        talla: l.talla,
+        cantidad: l.cantidad,
+        extraIds: [],
+      });
+      // Vale lo cobrado en Shopify, no la lista del ERP.
+      item.precioUnitario = round2(l.precioUnitario);
+      item.subtotal = round2(l.precioUnitario * l.cantidad);
+      items.push(item);
+    }
+
+    await tx.execute(LOCK_RESERVA_STOCK);
+    const disponibleDe = await this.disponibilidad.disponibleDe(tx);
+    const faltan = faltantes(
+      sumarRecetas(items.map((i) => i.recetaEfectiva)),
+      disponibleDe,
+    ).map(
+      (f) =>
+        `${ctx.insumoPorId.get(f.insumoId)?.nombre ?? f.insumoId} (necesita ${f.necesario}, hay ${Math.max(0, f.disponible)})`,
+    );
+
+    const subtotalProductos = round2(items.reduce((a, i) => a + i.subtotal, 0));
+    const vehiculo = items.some((i) => i.vehiculo === 'carro')
+      ? 'carro'
+      : 'moto';
+    const [cliente, codigo] = await Promise.all([
+      this.resolverCliente(tx, {
+        nombre: e.cliente.nombre,
+        telefono: e.cliente.telefono ?? undefined,
+        email: e.cliente.email ?? undefined,
+      }),
+      this.siguienteCodigo(tx),
+    ]);
+
+    const [creado] = await tx
+      .insert(pedidos)
+      .values({
+        codigo,
+        canal: 'shopify',
+        tipoEntrega: 'delivery',
+        clienteId: cliente.id,
+        estado: 'pendiente',
+        fechaEntrega: e.fechaEntrega,
+        horaEntrega: e.horaEntrega,
+        distritoId: e.distritoId,
+        direccion: e.direccion,
+        referencia: e.referencia,
+        telefonoReceptor: e.telefonoReceptor,
+        nombreReceptor: e.nombreReceptor,
+        dedicatoria: e.dedicatoria,
+        vehiculo,
+        subtotalProductos: String(subtotalProductos),
+        costoEnvio: String(round2(e.costoEnvio)),
+        descuento: String(round2(e.descuento)),
+        motivoDescuento:
+          e.descuento > 0 ? 'Descuento aplicado en Shopify' : null,
+        total: String(round2(e.total)),
+        shopifyOrderId: e.shopifyOrderId,
+      })
+      .returning();
+
+    for (const item of items) {
+      await tx.insert(pedidoItems).values({
+        pedidoId: creado.id,
+        productoTallaId: item.talla.id,
+        cantidad: item.cantidad,
+        florId: item.florId,
+        papelId: item.papelId,
+        precioUnitario: String(item.precioUnitario),
+        subtotal: String(item.subtotal),
+      });
+    }
+
+    await tx.insert(pedidoHistorialEstado).values({
+      pedidoId: creado.id,
+      estadoAnterior: null,
+      estadoNuevo: 'pendiente',
+      usuarioId: null,
+      nota: [
+        `Pedido de Shopify ${e.nombre}`,
+        faltan.length ? `Stock insuficiente: ${faltan.join(', ')}` : null,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    });
+
+    if (e.pagado > 0)
+      await this.registrarPagoShopifyEnTx(tx, creado.id, e.pagado, e.nombre);
+    return { pedidoId: creado.id, codigo: creado.codigo, faltantes: faltan };
+  }
+
+  /** Registra lo cobrado en Shopify (hasta cubrir el total) y anula links pendientes. */
+  async registrarPagoShopifyEnTx(
+    tx: Tx,
+    pedidoId: string,
+    monto: number,
+    referencia: string,
+  ): Promise<number> {
+    const pedido = await this.bloquearPedido(tx, pedidoId);
+    const falta = round2(Number(pedido.total) - Number(pedido.totalPagado));
+    const aRegistrar = round2(Math.min(monto, falta));
+    if (aRegistrar <= 0) return 0;
+    await tx.insert(pagos).values({
+      pedidoId,
+      tipo: Number(pedido.totalPagado) > 0 ? 'saldo' : 'adelanto',
+      metodo: 'shopify',
+      monto: String(aRegistrar),
+      estado: 'pagado',
+      referenciaExterna: referencia,
+      pagadoAt: new Date(),
+    });
+    await tx
+      .update(pagos)
+      .set({ estado: 'anulado' })
+      .where(and(eq(pagos.pedidoId, pedidoId), eq(pagos.estado, 'pendiente')));
+    await this.pagos.recalcularTotalPagado(tx, pedidoId);
+    return aRegistrar;
+  }
+
+  /**
+   * Cancelación hecha en Shopify: el pedido pasa a cancelado y deja de
+   * reservar. Si ya estaba armado, lo consumido queda como merma (igual que
+   * una cancelación del admin). Entregado no se toca. Con reembolso, anula los
+   * pagos de Shopify.
+   */
+  async cancelarDesdeShopify(
+    tx: Tx,
+    pedidoId: string,
+    nota: string,
+    reembolsado: boolean,
+  ): Promise<'cancelado' | 'ya_cancelado' | 'entregado'> {
+    const pedido = await this.bloquearPedido(tx, pedidoId);
+    if (pedido.estado === 'entregado') return 'entregado';
+    if (reembolsado) {
+      await tx
+        .update(pagos)
+        .set({ estado: 'anulado' })
+        .where(and(eq(pagos.pedidoId, pedidoId), eq(pagos.metodo, 'shopify')));
+      await this.pagos.recalcularTotalPagado(tx, pedidoId);
+    }
+    if (pedido.estado === 'cancelado') return 'ya_cancelado';
+    const notas = [nota];
+    if (pedido.estado === 'listo' || pedido.estado === 'en_camino')
+      notas.push(
+        'Cancelado: los insumos ya consumidos se reportan como merma, no vuelven al stock',
+      );
+    await tx
+      .update(pagos)
+      .set({ estado: 'anulado' })
+      .where(and(eq(pagos.pedidoId, pedidoId), eq(pagos.estado, 'pendiente')));
+    await tx
+      .update(pedidos)
+      .set({ estado: 'cancelado', updatedAt: new Date() })
+      .where(eq(pedidos.id, pedidoId));
+    await tx.insert(pedidoHistorialEstado).values({
+      pedidoId,
+      estadoAnterior: pedido.estado,
+      estadoNuevo: 'cancelado',
+      usuarioId: null,
+      nota: notas.join(' · '),
+    });
+    return 'cancelado';
   }
 
   private async resolverCliente(tx: Tx, cliente: PedidoInput['cliente']) {

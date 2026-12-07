@@ -17,7 +17,12 @@ const WEB_DIST =
   join(__dirname, '..', '..', 'web', 'dist', 'web', 'browser');
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // rawBody: los webhooks de Shopify se validan con el cuerpo tal cual llegó.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    rawBody: true,
+  });
+  // Un pedido de Shopify con muchas líneas puede pasar los 100 kB por defecto.
+  app.useBodyParser('json', { limit: '2mb' });
   app.setGlobalPrefix('api');
   // Detrás de un proxy (Railway, Render, Nginx...) para que req.ip sea la IP real del cliente.
   if (process.env.TRUST_PROXY === 'true') {

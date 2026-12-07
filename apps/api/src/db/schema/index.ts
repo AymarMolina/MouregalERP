@@ -12,3 +12,4 @@ export * from './caja';
 export * from './gastos';
 export * from './club';
 export * from './ramos';
+export * from './shopify';

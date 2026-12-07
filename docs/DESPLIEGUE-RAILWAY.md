@@ -48,6 +48,10 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 | `PERMITIR_ENTREGA_CON_SALDO` | `false` (o `true` si quieren permitirlo) |
 | `PAGOS_LINK_BASE` | `https://pagos.mouregal.pe/stub` (stub hasta tener pasarela) |
 | `FOTOS_DIR` | `/data/fotos` (carpeta dentro del volumen del paso 6) |
+| `SHOPIFY_SHOP` | `mouregal-puetamm1.myshopify.com` |
+| `SHOPIFY_ADMIN_TOKEN` | token `shpat_…` de la app de Shopify (o, en su lugar, `SHOPIFY_CLIENT_ID`) |
+| `SHOPIFY_API_SECRET` | secreto de la app: valida la firma de los webhooks |
+| `SHOPIFY_LOCATION_ID` | ubicación de Shopify donde se publica el stock |
 
 No hace falta `PORT`: Railway lo pone solo.
 
