@@ -144,11 +144,12 @@ export class DisponibilidadService {
       .innerJoin(pedidos, eq(pedidoItems.pedidoId, pedidos.id))
       .where(inArray(pedidos.estado, ['pendiente', 'en_armado']));
 
-    const [recetas, club] = await Promise.all([
+    const [recetas, club, ramos] = await Promise.all([
       this.recetasDeItems(exec, items),
       this.reservadoClub(exec),
+      this.reservadoRamos(exec),
     ]);
-    for (const receta of [...recetas.values(), club]) {
+    for (const receta of [...recetas.values(), club, ramos]) {
       for (const l of receta) {
         reservado.set(
           l.insumoId,
@@ -182,6 +183,29 @@ export class DisponibilidadService {
       join receta_lineas rl on rl.producto_talla_id = pt.id
       where c.id = 1 and e.n > 0 and (rl.rol <> 'papel' or p.usa_papel)
       group by rl.insumo_id`);
+    const filas = Array.isArray(r)
+      ? (r as { insumo_id: string; cantidad: string }[])
+      : ((r as { rows?: { insumo_id: string; cantidad: string }[] }).rows ??
+        []);
+    return filas.map((f) => ({
+      insumoId: f.insumo_id,
+      cantidad: Number(f.cantidad),
+    }));
+  }
+
+  /**
+   * Ramos personalizados ("Arma tu ramo"): cada pedido que aún no descontó
+   * stock (nuevo, confirmado, pagado o en preparación) reserva lo que guardó
+   * en `cotizacion.consumo` al entrar.
+   */
+  async reservadoRamos(exec: Exec = this.db): Promise<LineaCantidad[]> {
+    const r = await exec.execute<{ insumo_id: string; cantidad: string }>(sql`
+      select c->>'insumoId' as insumo_id, sum((c->>'cantidad')::numeric) as cantidad
+      from ramo_pedidos p,
+        jsonb_array_elements(p.cotizacion->'consumo') c
+      where p.estado in ('nuevo', 'confirmado', 'pagado', 'en_preparacion')
+        and p.stock_descontado_at is null
+      group by 1`);
     const filas = Array.isArray(r)
       ? (r as { insumo_id: string; cantidad: string }[])
       : ((r as { rows?: { insumo_id: string; cantidad: string }[] }).rows ??

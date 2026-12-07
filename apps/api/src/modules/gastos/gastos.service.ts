@@ -159,6 +159,9 @@ export class GastosService {
           union all
           select ${mes('pagado_at')}, monto
           from suscripcion_pagos where ${enRango('pagado_at')}
+          union all
+          select ${mes('pagado_at')}, monto
+          from ramo_pagos where ${enRango('pagado_at')}
         ) c group by 1`),
       this.db.execute<{
         periodo: string;
@@ -166,10 +169,10 @@ export class GastosService {
         total: string;
       }>(sql`
         select ${mes('fecha')} as periodo,
-          case when referencia_tipo = 'club' then 'pedido' else referencia_tipo end as referencia,
+          case when referencia_tipo in ('club', 'ramo') then 'pedido' else referencia_tipo end as referencia,
           sum(salida * costo_unitario) as total
         from kardex_movimientos
-        where referencia_tipo in ('pedido', 'club', 'almacen') and salida > 0 and ${enRango('fecha')}
+        where referencia_tipo in ('pedido', 'club', 'ramo', 'almacen') and salida > 0 and ${enRango('fecha')}
         group by 1, 2`),
       this.db.execute<{ periodo: string; total: string; n: number }>(sql`
         select ${mes('envio_registrado_at')} as periodo, sum(envio_costo_real) as total, count(*)::int as n

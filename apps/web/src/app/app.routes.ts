@@ -150,6 +150,30 @@ export const routes: Routes = [
         data: { roles: ["admin", "vendedora"] },
       },
       {
+        path: "ramos",
+        loadComponent: () => import("./pages/ramos/ramos.component").then((m) => m.RamosComponent),
+        canActivate: [roleGuard],
+        data: { roles: ["admin", "vendedora", "produccion"] },
+      },
+      {
+        path: "ramos/catalogo",
+        loadComponent: () => import("./pages/ramos/ramos-catalogo.component").then((m) => m.RamosCatalogoComponent),
+        canActivate: [roleGuard],
+        data: { roles: ["admin"] },
+      },
+      {
+        path: "ramos/reglas",
+        loadComponent: () => import("./pages/ramos/ramos-reglas.component").then((m) => m.RamosReglasComponent),
+        canActivate: [roleGuard],
+        data: { roles: ["admin"] },
+      },
+      {
+        path: "ramos/:id",
+        loadComponent: () => import("./pages/ramos/ramo-detalle.component").then((m) => m.RamoDetalleComponent),
+        canActivate: [roleGuard],
+        data: { roles: ["admin", "vendedora", "produccion"] },
+      },
+      {
         path: "reportes",
         loadComponent: () => import("./pages/reportes/reportes.component").then((m) => m.ReportesComponent),
         canActivate: [roleGuard],

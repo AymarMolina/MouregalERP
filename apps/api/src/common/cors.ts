@@ -4,6 +4,9 @@ import type { Request } from 'express';
 
 /** Prefijo de las rutas públicas del club (las llama la tienda Shopify). */
 export const PREFIJO_PUBLICO_CLUB = '/api/public/club';
+/** Prefijo de "Arma tu ramo" (mismos orígenes que el club). */
+export const PREFIJO_PUBLICO_RAMOS = '/api/public/ramos';
+const PREFIJOS_TIENDA = [PREFIJO_PUBLICO_CLUB, PREFIJO_PUBLICO_RAMOS];
 
 /** Orígenes por defecto si no se define CLUB_CORS_ORIGINS. */
 const ORIGENES_CLUB_POR_DEFECTO = [
@@ -26,7 +29,8 @@ export function origenesClub(env: NodeJS.ProcessEnv = process.env): string[] {
 
 /**
  * CORS del API:
- * - `/api/public/club/*`: solo los orígenes de la tienda (CLUB_CORS_ORIGINS),
+ * - `/api/public/club/*` y `/api/public/ramos/*`: solo los orígenes de la
+ *   tienda (CLUB_CORS_ORIGINS),
  *   GET/POST con JSON, y responde el preflight OPTIONS.
  * - Todo lo demás, igual que antes: CORS_ORIGIN o, sin definir, todos.
  */
@@ -48,7 +52,9 @@ export function configurarCors(
     const ruta = req.originalUrl ?? req.url ?? '';
     cb(
       null,
-      ruta.startsWith(PREFIJO_PUBLICO_CLUB) ? opcionesClub : opcionesGenerales,
+      PREFIJOS_TIENDA.some((p) => ruta.startsWith(p))
+        ? opcionesClub
+        : opcionesGenerales,
     );
   });
 }

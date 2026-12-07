@@ -13,6 +13,8 @@ import {
   cajas,
   pagos,
   pedidos,
+  ramoPagos,
+  ramoPedidos,
   suscripcionPagos,
   suscripciones,
 } from '../../db/schema';
@@ -122,54 +124,73 @@ export class CajaService {
   }
 
   private async resumen(caja: typeof cajas.$inferSelect) {
-    const [cobrosPedidos, cobrosClub, movimientos] = await Promise.all([
-      this.db
-        .select({
-          id: pagos.id,
-          metodo: pagos.metodo,
-          monto: pagos.monto,
-          pagadoAt: pagos.pagadoAt,
-          codigo: pedidos.codigo,
-          referencia: pagos.referenciaExterna,
-        })
-        .from(pagos)
-        .innerJoin(pedidos, eq(pedidos.id, pagos.pedidoId))
-        .where(
-          and(
-            eq(pagos.registradoPor, caja.usuarioId),
-            eq(pagos.estado, 'pagado'),
-            gte(pagos.pagadoAt, caja.abiertaAt),
+    const [cobrosPedidos, cobrosClub, cobrosRamos, movimientos] =
+      await Promise.all([
+        this.db
+          .select({
+            id: pagos.id,
+            metodo: pagos.metodo,
+            monto: pagos.monto,
+            pagadoAt: pagos.pagadoAt,
+            codigo: pedidos.codigo,
+            referencia: pagos.referenciaExterna,
+          })
+          .from(pagos)
+          .innerJoin(pedidos, eq(pedidos.id, pagos.pedidoId))
+          .where(
+            and(
+              eq(pagos.registradoPor, caja.usuarioId),
+              eq(pagos.estado, 'pagado'),
+              gte(pagos.pagadoAt, caja.abiertaAt),
+            ),
+          )
+          .orderBy(desc(pagos.pagadoAt)),
+        // Pagos del Club que cobró esta persona: cuentan igual que los de pedidos.
+        this.db
+          .select({
+            id: suscripcionPagos.id,
+            metodo: suscripcionPagos.metodo,
+            monto: suscripcionPagos.monto,
+            pagadoAt: suscripcionPagos.pagadoAt,
+            codigo: suscripciones.codigo,
+            referencia: suscripcionPagos.referencia,
+          })
+          .from(suscripcionPagos)
+          .innerJoin(
+            suscripciones,
+            eq(suscripciones.id, suscripcionPagos.suscripcionId),
+          )
+          .where(
+            and(
+              eq(suscripcionPagos.registradoPor, caja.usuarioId),
+              gte(suscripcionPagos.pagadoAt, caja.abiertaAt),
+            ),
           ),
-        )
-        .orderBy(desc(pagos.pagadoAt)),
-      // Pagos del Club que cobró esta persona: cuentan igual que los de pedidos.
-      this.db
-        .select({
-          id: suscripcionPagos.id,
-          metodo: suscripcionPagos.metodo,
-          monto: suscripcionPagos.monto,
-          pagadoAt: suscripcionPagos.pagadoAt,
-          codigo: suscripciones.codigo,
-          referencia: suscripcionPagos.referencia,
-        })
-        .from(suscripcionPagos)
-        .innerJoin(
-          suscripciones,
-          eq(suscripciones.id, suscripcionPagos.suscripcionId),
-        )
-        .where(
-          and(
-            eq(suscripcionPagos.registradoPor, caja.usuarioId),
-            gte(suscripcionPagos.pagadoAt, caja.abiertaAt),
+        // Pagos de ramos personalizados que cobró esta persona.
+        this.db
+          .select({
+            id: ramoPagos.id,
+            metodo: ramoPagos.metodo,
+            monto: ramoPagos.monto,
+            pagadoAt: ramoPagos.pagadoAt,
+            codigo: ramoPedidos.codigo,
+            referencia: ramoPagos.referencia,
+          })
+          .from(ramoPagos)
+          .innerJoin(ramoPedidos, eq(ramoPedidos.id, ramoPagos.pedidoId))
+          .where(
+            and(
+              eq(ramoPagos.registradoPor, caja.usuarioId),
+              gte(ramoPagos.pagadoAt, caja.abiertaAt),
+            ),
           ),
-        ),
-      this.db
-        .select()
-        .from(cajaMovimientos)
-        .where(eq(cajaMovimientos.cajaId, caja.id))
-        .orderBy(desc(cajaMovimientos.createdAt)),
-    ]);
-    const cobros = [...cobrosPedidos, ...cobrosClub].sort(
+        this.db
+          .select()
+          .from(cajaMovimientos)
+          .where(eq(cajaMovimientos.cajaId, caja.id))
+          .orderBy(desc(cajaMovimientos.createdAt)),
+      ]);
+    const cobros = [...cobrosPedidos, ...cobrosClub, ...cobrosRamos].sort(
       (a, b) => (b.pagadoAt?.getTime() ?? 0) - (a.pagadoAt?.getTime() ?? 0),
     );
     const porMetodo: Record<string, number> = {};

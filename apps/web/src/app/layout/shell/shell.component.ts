@@ -2,8 +2,10 @@ import { Component, computed, HostListener, inject, signal } from "@angular/core
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { filter } from "rxjs";
 import { AuthService } from "../../core/auth/auth.service";
+import { AvisosService } from "../../core/avisos/avisos.service";
 import { ClubService } from "../../core/club/club.service";
 import { ConexionService } from "../../core/offline/conexion.service";
+import { RamosService } from "../../core/ramos/ramos.service";
 import { usarPolling } from "../../core/util/polling";
 import { TourService } from "../../core/tour/tour.service";
 import { AvisosComponent } from "../../shared/avisos/avisos.component";
@@ -23,6 +25,11 @@ export class ShellComponent {
 
   readonly conexion = inject(ConexionService);
   private readonly club = inject(ClubService);
+  private readonly ramos = inject(RamosService);
+  private readonly avisos = inject(AvisosService);
+
+  /** Ramos personalizados que llegaron de la tienda y nadie confirmó aún. */
+  readonly ramosNuevos = computed(() => this.ramos.resumenActual()?.nuevos ?? 0);
 
   /** Club: inscripciones nuevas sin pagar + suscripciones por renovar (aviso en el menú). */
   readonly pendientesClub = computed(() => {
@@ -79,6 +86,7 @@ export class ShellComponent {
     }
     if (url.startsWith("/pedidos/")) return "Detalle del pedido";
     if (url.startsWith("/club/")) return "Suscripción del club";
+    if (url.startsWith("/ramos/")) return "Ramo personalizado";
     return "";
   });
 
@@ -100,6 +108,20 @@ export class ShellComponent {
     };
     void refrescarClub().catch(() => undefined);
     usarPolling(refrescarClub, 60_000);
+
+    // Ramos de la tienda: aviso en el menú y un aviso flotante cuando entra uno nuevo.
+    let ultimoVisto: string | null | undefined;
+    const refrescarRamos = async () => {
+      const rol = this.user()?.rol;
+      if (rol !== "admin" && rol !== "vendedora" && rol !== "produccion") return;
+      const r = await this.ramos.resumen();
+      if (ultimoVisto !== undefined && r.ultimoAt && r.ultimoAt !== ultimoVisto && rol !== "produccion") {
+        this.avisos.exito(`Nuevo ramo personalizado de la tienda (${r.nuevos} por confirmar)`);
+      }
+      ultimoVisto = r.ultimoAt;
+    };
+    void refrescarRamos().catch(() => undefined);
+    usarPolling(() => refrescarRamos().catch(() => undefined), 30_000);
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
       this.currentUrl.set(this.router.url);
       this.menuAbierto.set(false);

@@ -84,6 +84,7 @@ Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery@mouregal.pe`, 
 - `0011_pedido_costo_real_envio` (2026-11-30) — agrega `pedidos.envio_costo_real`, `envio_transportista`, `envio_evidencia`(+`_mime`), `envio_registrado_por` y `envio_registrado_at`. Aplicada en la rama de desarrollo de Neon.
 - `0013_club_suscripciones` (2026-12-02) — crea `club_configuracion`, `club_distritos`, `suscripciones`, `suscripcion_direcciones`, `suscripcion_pagos` y `suscripcion_entregas` (y sus enums), y siembra la configuración (S/ 200) y 5 distritos. Solo crea; no altera tablas existentes. Reversa a mano en `drizzle-reversa/0013_club_suscripciones.down.sql`. **No aplicada aún** en Neon (se aplica sola al desplegar).
 - `0012_gastos_operativos` (2026-11-30) — crea la tabla `gastos` (fecha, periodo AAAA-MM, categoría, monto, comprobante…). Aplicada en la rama de desarrollo de Neon.
+- `0014_ramos_personalizados` (2026-12-07) — crea `ramo_flores`, `ramo_flor_colores`, `ramo_envolturas`, `ramo_envoltura_colores`, `ramo_extras`, `ramo_estilos`, `ramo_reglas` (una fila, id 1), `ramo_distritos`, `ramo_pedidos`, `ramo_pagos` y `ramo_pedido_historial` (y sus enums), y siembra el catálogo con los ids de la web (precios provisionales, sin insumos), 7 horarios, 12 distritos y la recepción **cerrada**. Solo crea. Reversa en `drizzle-reversa/0014_ramos_personalizados.down.sql`. Aplicada en la rama de desarrollo de Neon (2026-12-07).
 - **Rama de desarrollo de Neon (estado al 2026-11-08):** tiene `0000` y `0001` aplicadas. Se vació (TRUNCATE de las tablas de la app, sin tocar `drizzle.__drizzle_migrations`) y se volvió a sembrar: 16 insumos que cuadran con su Kardex (solo apertura), 3 productos con receta S/M/L, 5 reglas, 3 extras, 8 distritos, 5 usuarios, **0 pedidos**. Antes tenía restos de una prueba vieja (consumos de un pedido borrado y un producto "Ramo de Prueba E2E"); ya no.
 
 ## Arquitectura y dónde vive cada regla
@@ -187,6 +188,15 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
   - Stock: la receta del club (una talla de producto, en Configuración del club) se descuenta al marcar la entrega entregada (Kardex `consumo`, referencia `club`) y reserva las entregas de los próximos 7 días en `DisponibilidadService`.
   - Los pagos del club suman en Caja, Reportes (ventas y cobros) y Utilidad; `pagos.pedido_id` es NOT NULL, por eso viven en su tabla y se unen en las consultas.
   - Web: `/club`, `/club/:id`, `/club/entregas` (también delivery) y `/club/configuracion` (admin). El menú muestra pendientes de pago + por renovar.
+- **Ramos personalizados** (2026-12-07, módulo `ramos`, reglas puras en `packages/shared/src/ramos.ts`): «Arma tu ramo» de la tienda.
+  - Públicos (mismo CORS `CLUB_CORS_ORIGINS`, honeypot `website` y límite 429 que el Club): `GET /api/public/ramos/catalogo` (`Cache-Control: public, max-age=300`, solo lo activo y con stock) y `POST /api/public/ramos/pedidos` (201 `{ok, codigo: "RAM-000123", total, pago_url: null}`; 422 `{ok:false, errores}` con claves con punto; 409 con la recepción cerrada; 403 con Origin no permitido).
+  - El total **siempre lo recalcula el ERP** (`cotizarRamo`: precio base + flores × precio + envoltura + extras + distrito). `total_estimado` solo se guarda como referencia.
+  - Mismo día: antes de la hora de corte y con `anticipacion_horas` antes del inicio del horario. Hasta 90 días adelante. Fechas bloqueadas y distritos en Reglas.
+  - Stock: cada color de flor/envoltura y cada extra puede llevar un insumo y cantidad. Reserva en `DisponibilidadService.reservadoRamos` (nuevo, confirmado, pagado, en preparación) y se descuenta una sola vez al pasar a en ruta o entregado (Kardex `consumo`, referencia `ramo`). Un color o extra con insumo sin stock se oculta del catálogo público; sin insumo no toca stock.
+  - Estados: nuevo → confirmado → (pagado al cubrir el saldo) → en preparación → en ruta → entregado / cancelado. Producción solo pasa a en preparación y en ruta.
+  - Pagos en `ramo_pagos`, unidos en Caja, Reportes (ventas y cobros, tipo `ramo`) y Utilidad.
+  - Web: `/ramos` (bandeja, también producción), `/ramos/:id` (ficha con WhatsApp), `/ramos/catalogo` y `/ramos/reglas` (admin). El menú muestra los nuevos y el shell avisa cuando entra uno.
+  - Los ramos **no** aparecen en los tableros de Producción ni Delivery.
 - **Login:** máximo 5 fallos en 15 min por IP+email (en memoria; con varias instancias habría que pasarlo a Redis). Logout incrementa `token_version`.
 
 ## Guía de diseño (UI/UX) — obligatoria
