@@ -46,6 +46,20 @@ export function hmacValido(
 }
 
 /**
+ * Dirección pública del ERP para los webhooks: SHOPIFY_WEBHOOK_BASE o, si no
+ * está, el dominio por el que entró el admin (siempre https fuera de localhost).
+ */
+export function baseWebhooks(req: Request): string {
+  const fija = process.env.SHOPIFY_WEBHOOK_BASE?.trim();
+  if (fija) return fija.replace(/\/$/, '');
+  const host = (req.get('x-forwarded-host') ?? req.get('host') ?? '')
+    .split(',')[0]
+    .trim();
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
+  return `${local ? req.protocol : 'https'}://${host}`;
+}
+
+/**
  * Webhooks de Shopify: valida la firma, guarda el pedido (idempotente por
  * tema + id) y responde 200 enseguida; lo procesa después, en segundo plano.
  */
@@ -102,6 +116,28 @@ export class ShopifyController {
       this.sync.vinculos(),
     ]);
     return { ...this.shopify.estado(), config, vinculos: vinculos.length };
+  }
+
+  /** Pide el token y lee `shop { name }` y la ubicación: confirma que todo responde. */
+  @Get('conexion')
+  conexion() {
+    return this.shopify.probarConexion();
+  }
+
+  @Get('webhooks')
+  webhooks(@Req() req: Request) {
+    return this.sync.panelWebhooks(baseWebhooks(req));
+  }
+
+  @Post('webhooks/registrar')
+  registrarWebhooks(@Req() req: Request) {
+    return this.sync.registrarWebhooks(baseWebhooks(req));
+  }
+
+  @Delete('webhooks/:id')
+  borrarWebhook(@Param('id') id: string, @Req() req: Request) {
+    if (!/^\d+$/.test(id)) throw new NotFoundException('Webhook no válido');
+    return this.sync.borrarWebhook(id, baseWebhooks(req));
   }
 
   @Put('config')

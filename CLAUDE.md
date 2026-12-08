@@ -64,6 +64,7 @@ Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery@mouregal.pe`, 
 ## App instalable y modo sin conexión (PWA)
 
 - La web es una **PWA**: `@angular/service-worker` (`ngsw-config.json`, solo en el build de producción) y `public/manifest.webmanifest`. Se instala desde Chrome/Edge en PC, laptop o tablet y abre sin internet.
+- **Actualización tras desplegar** (`core/offline/actualizacion.service.ts`): busca versión nueva al abrir, cada 5 min y al volver a la pestaña, y la aplica en la siguiente navegación (sin perder un formulario a medias). Antes, la app seguía en la versión vieja hasta cerrar todas las pestañas.
 - **Lectura sin conexión** (`core/offline/`):
   - `offline.interceptor.ts` guarda cada GET del API en IndexedDB (`mouregal-erp`, clave `<userId>|<url>`). Si un GET falla por red, responde con la última copia.
   - `esFallaDeRed()` cuenta como "sin red" los estados 0, 502, 503 y **504**: sin red, el service worker de Angular devuelve 504, no 0.
@@ -207,7 +208,9 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
   - Stock: `ShopifyCambiosInterceptor` (global) pide sincronizar tras cada escritura (debounce 5 s, solo diferencias). Publica las unidades armables (tope `tope_stock`, 20), 0 si no se puede armar. Cada 15 min se reconcilia todo y se reprocesan los webhooks pendientes.
   - Precios: solo con el interruptor de Integraciones → Ajustes, y solo si el precio del ERP cambió desde el vínculo. Nunca toca títulos, fotos ni descripciones.
   - SKU del ERP: sale del nombre de la foto `/productos/catalogo/<sku>.webp` (`skusCandidatos`); el ERP no tiene columna SKU.
-  - Web: `/config/integraciones` (admin): pedidos de la tienda, Vincular con Shopify, Registro con Reintentar, Ajustes y URLs de los webhooks. Tests en `src/test/shopify.e2e.spec.ts`.
+  - Conexión: `GET /shopify/conexion` pide el token y lee `shop { name }` y la ubicación (tarjetas «Token OK» y «Ubicación OK»).
+  - Webhooks por API (`webhookSubscriptionCreate`, `uri` + JSON): `GET /shopify/webhooks`, `POST /shopify/webhooks/registrar` (crea solo los que faltan) y `DELETE /shopify/webhooks/:id`. La URL base sale del dominio por el que entró el admin, o de `SHOPIFY_WEBHOOK_BASE`.
+  - Web: `/config/integraciones` (admin): pedidos de la tienda, Vincular con Shopify, Webhooks, Registro con Reintentar, Ajustes y URLs de los webhooks. Tests en `src/test/shopify.e2e.spec.ts`.
 - **Login:** máximo 5 fallos en 15 min por IP+email (en memoria; con varias instancias habría que pasarlo a Redis). Logout incrementa `token_version`.
 
 ## Guía de diseño (UI/UX) — obligatoria

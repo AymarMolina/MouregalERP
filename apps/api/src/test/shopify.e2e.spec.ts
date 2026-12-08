@@ -74,6 +74,40 @@ class ShopifyFalso {
     this.precios.push({ productId, variantes });
     return { ok: true, solicitud: variantes, respuesta: {} };
   };
+  webhooks: { id: string; topic: string; uri: string; format: string }[] = [
+    {
+      id: 'gid://shopify/WebhookSubscription/1',
+      topic: 'ORDERS_CREATE',
+      uri: 'https://erp.test/api/webhooks/shopify/orders-create',
+      format: 'JSON',
+    },
+    {
+      id: 'gid://shopify/WebhookSubscription/2',
+      topic: 'ORDERS_CREATE',
+      uri: 'https://viejo.test/hook',
+      format: 'JSON',
+    },
+  ];
+  listarWebhooks = async () => this.webhooks;
+  crearWebhook = async (topic: string, uri: string) => {
+    const id = `gid://shopify/WebhookSubscription/${this.webhooks.length + 10}`;
+    this.webhooks.push({ id, topic, uri, format: 'JSON' });
+    return { ok: true, solicitud: { topic, uri }, respuesta: {} };
+  };
+  borrarWebhook = async (id: string) => {
+    this.webhooks = this.webhooks.filter(
+      (w) => w.id !== `gid://shopify/WebhookSubscription/${id}`,
+    );
+    return { ok: true, solicitud: { id }, respuesta: {} };
+  };
+  probarConexion = async () => ({
+    token: true,
+    tienda: 'Mouregal',
+    dominio: 'test.myshopify.com',
+    ubicacion: 'Tienda',
+    ubicacionActiva: true,
+    error: null,
+  });
   /** Última cantidad enviada para un inventory item. */
   ultimo(item: string) {
     for (let i = this.inventario.length - 1; i >= 0; i--) {
@@ -509,6 +543,48 @@ describe('Shopify (e2e)', () => {
     expect(
       panel.variantes.find((v: { id: string }) => v.id === VARIANTE_S).vinculo,
     ).toBeTruthy();
+  });
+
+  it('registra los 3 webhooks sin duplicar y permite borrar los ajenos', async () => {
+    process.env.SHOPIFY_WEBHOOK_BASE = 'https://erp.test';
+    try {
+      const antes = (await admin.get('/api/shopify/webhooks').expect(200)).body;
+      expect(
+        antes.esperados.map((w: { topic: string; registrado: boolean }) => [
+          w.topic,
+          w.registrado,
+        ]),
+      ).toEqual([
+        ['ORDERS_CREATE', true],
+        ['ORDERS_PAID', false],
+        ['ORDERS_CANCELLED', false],
+      ]);
+      const r = (
+        await admin.post('/api/shopify/webhooks/registrar').expect(201)
+      ).body;
+      expect(r.creados).toEqual(['ORDERS_PAID', 'ORDERS_CANCELLED']);
+      expect(
+        r.esperados.every((w: { registrado: boolean }) => w.registrado),
+      ).toBe(true);
+      // Otra vez: no duplica.
+      const r2 = (
+        await admin.post('/api/shopify/webhooks/registrar').expect(201)
+      ).body;
+      expect(r2.creados).toEqual([]);
+      expect(falso.webhooks).toHaveLength(4);
+      // El viejo no es del ERP y se puede borrar.
+      const viejo = r2.existentes.find((w: { delErp: boolean }) => !w.delErp);
+      expect(viejo.uri).toBe('https://viejo.test/hook');
+      await http()
+        .delete('/api/shopify/webhooks/2')
+        .auth(tokens.admin, { type: 'bearer' })
+        .expect(200);
+      expect(falso.webhooks).toHaveLength(3);
+      const c = (await admin.get('/api/shopify/conexion').expect(200)).body;
+      expect(c).toMatchObject({ token: true, tienda: 'Mouregal' });
+    } finally {
+      delete process.env.SHOPIFY_WEBHOOK_BASE;
+    }
   });
 
   it('la administración es solo del admin', async () => {

@@ -8,7 +8,9 @@ import { DialogoService } from "../../core/dialogo/dialogo.service";
 import { mensajeError } from "../../core/http/errores";
 import {
   ShopifyService,
+  type ConexionShopify,
   type EstadoShopify,
+  type PanelWebhooks,
   type PanelVinculos,
   type PedidoShopifyFila,
   type RegistroShopify,
@@ -20,7 +22,7 @@ import { IconComponent } from "../../shared/icon/icon.component";
 import { Tabla, coincideBusqueda } from "../../shared/tabla/tabla";
 import { TABLA_CONTROLES } from "../../shared/tabla/tabla-controles.component";
 
-type Pestana = "pedidos" | "vincular" | "registro" | "ajustes";
+type Pestana = "pedidos" | "vincular" | "webhooks" | "registro" | "ajustes";
 
 const CLASE_ESTADO: Record<EstadoPedidoShopify, string> = {
   creado: "badge-success",
@@ -50,7 +52,7 @@ const CLASE_ESTADO: Record<EstadoPedidoShopify, string> = {
       }
 
       @if (estado(); as s) {
-        <div class="mb-6 grid gap-4 sm:grid-cols-4">
+        <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <div class="kpi">
             <div>
               <div class="kpi-label">Conexión</div>
@@ -67,9 +69,24 @@ const CLASE_ESTADO: Record<EstadoPedidoShopify, string> = {
           </div>
           <div class="kpi">
             <div>
-              <div class="kpi-label">Productos vinculados</div>
-              <div class="kpi-value">{{ s.vinculos }}</div>
-              <div class="kpi-delta">{{ s.ubicacion ? "Stock a la ubicación configurada" : "Falta SHOPIFY_LOCATION_ID" }}</div>
+              <div class="kpi-label">Token</div>
+              @if (conexion(); as c) {
+                <div class="kpi-value text-[20px]" [class.text-error]="!c.token">{{ c.token ? "Token OK" : "Sin token" }}</div>
+                <div class="kpi-delta">{{ c.tienda ? "Tienda: " + c.tienda : (c.error ?? "") }}</div>
+              } @else {
+                <div class="kpi-value text-[20px] text-muted">Probando...</div>
+              }
+            </div>
+          </div>
+          <div class="kpi">
+            <div>
+              <div class="kpi-label">Ubicación</div>
+              @if (conexion(); as c) {
+                <div class="kpi-value text-[20px]" [class.text-error]="!c.ubicacionActiva">{{ c.ubicacionActiva ? "Ubicación OK" : "Revisar" }}</div>
+                <div class="kpi-delta">{{ c.ubicacion ?? (s.ubicacion ? "No responde" : "Falta SHOPIFY_LOCATION_ID") }} · {{ s.vinculos }} vinculados</div>
+              } @else {
+                <div class="kpi-value text-[20px] text-muted">Probando...</div>
+              }
             </div>
           </div>
           <button type="button" class="kpi text-left" (click)="pestana.set('pedidos')">
@@ -85,6 +102,7 @@ const CLASE_ESTADO: Record<EstadoPedidoShopify, string> = {
       <nav class="tabs mb-4" aria-label="Secciones de Shopify">
         <button type="button" class="tab" [class.tab-active]="pestana() === 'pedidos'" (click)="pestana.set('pedidos')">Pedidos de la tienda <span class="tab-count">{{ pedidos().length }}</span></button>
         <button type="button" class="tab" [class.tab-active]="pestana() === 'vincular'" (click)="abrirVincular()">Vincular con Shopify</button>
+        <button type="button" class="tab" [class.tab-active]="pestana() === 'webhooks'" (click)="abrirWebhooks()">Webhooks</button>
         <button type="button" class="tab" [class.tab-active]="pestana() === 'registro'" (click)="pestana.set('registro')">Registro <span class="tab-count">{{ fallidos() }}</span></button>
         <button type="button" class="tab" [class.tab-active]="pestana() === 'ajustes'" (click)="pestana.set('ajustes')">Ajustes</button>
       </nav>
@@ -243,6 +261,58 @@ const CLASE_ESTADO: Record<EstadoPedidoShopify, string> = {
           }
         }
 
+        @case ("webhooks") {
+          <div class="mb-4 flex flex-wrap items-center gap-3">
+            <button type="button" class="btn-secondary" [disabled]="registrandoWebhooks() || !estado()?.configurado" (click)="registrarWebhooks()">
+              {{ registrandoWebhooks() ? "Registrando..." : "Registrar webhooks" }}
+            </button>
+            <span class="text-[13px] text-muted">Crea en Shopify los que falten (formato JSON). No duplica los que ya están.</span>
+          </div>
+          @if (panelWebhooks(); as pw) {
+            <section class="card mb-5 p-5">
+              <h2 class="panel-title mb-3">Los que necesita el ERP</h2>
+              <div class="space-y-2">
+                @for (w of pw.esperados; track w.topic) {
+                  <div class="flex flex-wrap items-center gap-2 rounded-[10px] border border-brand-line p-2">
+                    <span class="w-40 font-semibold">{{ w.topic }}</span>
+                    <code class="flex-1 break-all text-[13px]">{{ w.uri }}</code>
+                    <span [class]="'badge ' + (w.registrado ? 'badge-success' : 'badge-warn')">{{ w.registrado ? "Registrado" : "Falta" }}</span>
+                  </div>
+                }
+              </div>
+            </section>
+            <div class="table-wrap">
+              <div class="table-head">
+                <h2 class="table-title">Registrados en Shopify por esta app ({{ pw.existentes.length }})</h2>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="table">
+                  <thead>
+                    <tr><th>Evento</th><th>Dirección</th><th>Formato</th><th>Del ERP</th><th class="w-10"><span class="sr-only">Acciones</span></th></tr>
+                  </thead>
+                  <tbody>
+                    @for (w of pw.existentes; track w.id) {
+                      <tr>
+                        <td class="font-semibold">{{ w.topic }}</td>
+                        <td class="break-all font-mono text-[13px]">{{ w.uri }}</td>
+                        <td>{{ w.format }}</td>
+                        <td><span [class]="'badge ' + (w.delErp ? 'badge-success' : 'badge-neutral')">{{ w.delErp ? "Sí" : "Otro destino" }}</span></td>
+                        <td>
+                          <button type="button" class="btn-action" (click)="borrarWebhook(w)" title="Borrar webhook" aria-label="Borrar webhook"><app-icon name="cerrar" [size]="16" /></button>
+                        </td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="5" class="py-8 text-center text-muted">Aún no hay webhooks. Pulsa «Registrar webhooks».</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          } @else if (!error()) {
+            <div class="skeleton h-40"></div>
+          }
+        }
+
         @case ("registro") {
           <div class="table-wrap">
             <div class="table-head">
@@ -393,7 +463,7 @@ export class IntegracionesComponent {
   readonly claseEstado = CLASE_ESTADO;
   readonly origen = window.location.origin;
   readonly webhooks = Object.entries(WEBHOOKS_SHOPIFY).map(([ruta, topic]) => ({ ruta, topic }));
-  readonly tipoRegistro: Partial<Record<string, string>> = { inventario: "Stock", precio: "Precio", pedido: "Pedido", productos: "Vínculos" };
+  readonly tipoRegistro: Partial<Record<string, string>> = { inventario: "Stock", precio: "Precio", pedido: "Pedido", productos: "Vínculos", webhook: "Webhook" };
 
   readonly pestana = signal<Pestana>("pedidos");
   readonly estado = signal<EstadoShopify | null>(null);
@@ -410,6 +480,9 @@ export class IntegracionesComponent {
   readonly reintento = signal<PedidoShopifyFila | null>(null);
   readonly errorReintento = signal<string | null>(null);
   readonly busquedaVariantes = signal("");
+  readonly conexion = signal<ConexionShopify | null>(null);
+  readonly panelWebhooks = signal<PanelWebhooks | null>(null);
+  readonly registrandoWebhooks = signal(false);
   ajuste: { fechaEntrega?: string; horario?: string; distritoId?: string } = {};
 
   readonly enRevision = computed(() => this.pedidos().filter((p) => p.estado === "requiere_revision" || p.estado === "error").length);
@@ -449,6 +522,7 @@ export class IntegracionesComponent {
 
   constructor() {
     void this.cargar();
+    void this.probarConexion();
     void this.distritosApi.list().then((d) => this.distritos.set(d.filter((x) => x.activo)));
   }
 
@@ -462,6 +536,55 @@ export class IntegracionesComponent {
       this.error.set(null);
     } catch (err) {
       this.error.set(mensajeError(err, "No se pudo cargar la integración"));
+    }
+  }
+
+  async probarConexion(): Promise<void> {
+    try {
+      this.conexion.set(await this.api.conexion());
+    } catch (err) {
+      this.conexion.set({ token: false, tienda: null, dominio: null, ubicacion: null, ubicacionActiva: false, error: mensajeError(err, "No se pudo probar") });
+    }
+  }
+
+  async abrirWebhooks(): Promise<void> {
+    this.pestana.set("webhooks");
+    try {
+      this.panelWebhooks.set(await this.api.webhooks());
+      this.error.set(null);
+    } catch (err) {
+      this.error.set(mensajeError(err, "No se pudieron leer los webhooks de Shopify"));
+    }
+  }
+
+  async registrarWebhooks(): Promise<void> {
+    this.registrandoWebhooks.set(true);
+    try {
+      const r = await this.api.registrarWebhooks();
+      this.panelWebhooks.set(r);
+      if (r.errores.length) this.avisos.error(`Shopify rechazó: ${r.errores.join(" · ")}`);
+      else this.avisos.exito(r.creados.length ? `Webhooks registrados: ${r.creados.join(", ")}` : "Los webhooks ya estaban registrados");
+      await this.cargar();
+    } catch (err) {
+      this.avisos.error(mensajeError(err, "No se pudieron registrar los webhooks"));
+    } finally {
+      this.registrandoWebhooks.set(false);
+    }
+  }
+
+  async borrarWebhook(w: PanelWebhooks["existentes"][number]): Promise<void> {
+    const ok = await this.dialogo.confirmar({
+      titulo: `¿Borrar el webhook ${w.topic}?`,
+      detalle: w.delErp ? "Es uno de los que usa el ERP: dejarán de llegar esos pedidos hasta registrarlo de nuevo." : `Apunta a ${w.uri}.`,
+      aceptar: "Borrar",
+      peligro: true,
+    });
+    if (!ok) return;
+    try {
+      this.panelWebhooks.set(await this.api.borrarWebhook(w.id));
+      this.avisos.exito("Webhook borrado");
+    } catch (err) {
+      this.avisos.error(mensajeError(err, "No se pudo borrar el webhook"));
     }
   }
 

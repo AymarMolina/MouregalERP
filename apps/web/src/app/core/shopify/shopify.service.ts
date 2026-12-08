@@ -20,6 +20,21 @@ export interface EstadoShopify {
   vinculos: number;
 }
 
+export interface ConexionShopify {
+  token: boolean;
+  tienda: string | null;
+  dominio: string | null;
+  ubicacion: string | null;
+  ubicacionActiva: boolean;
+  error: string | null;
+}
+
+export interface PanelWebhooks {
+  base: string;
+  esperados: { ruta: string; topic: string; uri: string; registrado: boolean }[];
+  existentes: { id: string; topic: string; uri: string; format: string; delErp: boolean }[];
+}
+
 export interface TallaErpShopify {
   productoTallaId: string;
   productoId: string;
@@ -93,6 +108,21 @@ export class ShopifyService {
 
   estado() {
     return firstValueFrom(this.http.get<EstadoShopify>(`${this.base}/estado`));
+  }
+  conexion() {
+    return firstValueFrom(this.http.get<ConexionShopify>(`${this.base}/conexion`));
+  }
+  webhooks() {
+    return firstValueFrom(this.http.get<PanelWebhooks>(`${this.base}/webhooks`));
+  }
+  registrarWebhooks() {
+    return firstValueFrom(
+      this.http.post<PanelWebhooks & { creados: string[]; errores: string[] }>(`${this.base}/webhooks/registrar`, {}),
+    );
+  }
+  /** `id` es el gid de Shopify; al API va solo el número. */
+  borrarWebhook(id: string) {
+    return firstValueFrom(this.http.delete<PanelWebhooks>(`${this.base}/webhooks/${id.split("/").pop()}`));
   }
   guardarConfig(c: ConfigShopifyInput) {
     return firstValueFrom(this.http.put<ConfigShopify>(`${this.base}/config`, c));

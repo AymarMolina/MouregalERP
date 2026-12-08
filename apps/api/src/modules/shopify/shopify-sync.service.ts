@@ -7,6 +7,7 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import {
+  WEBHOOKS_SHOPIFY,
   normalizarSku,
   skusCandidatos,
   unidadesArmables,
@@ -260,6 +261,71 @@ export class ShopifySyncService implements OnModuleDestroy {
     });
     this.solicitar();
     return { ok: true };
+  }
+
+  /** Webhooks que necesita el ERP, cada uno con su URL en `base`. */
+  webhooksEsperados(base: string) {
+    return Object.entries(WEBHOOKS_SHOPIFY).map(([ruta, topic]) => ({
+      ruta,
+      topic: topic.replace('/', '_').toUpperCase(), // orders/create → ORDERS_CREATE
+      uri: `${base.replace(/\/$/, '')}/api/webhooks/shopify/${ruta}`,
+    }));
+  }
+
+  /** Lo que hay en Shopify frente a lo que hace falta. */
+  async panelWebhooks(base: string) {
+    const existentes = await this.shopify.listarWebhooks();
+    const esperados = this.webhooksEsperados(base).map((e) => ({
+      ...e,
+      registrado: existentes.some(
+        (w) => w.topic === e.topic && w.uri === e.uri,
+      ),
+    }));
+    return {
+      base,
+      esperados,
+      existentes: existentes.map((w) => ({
+        ...w,
+        delErp: esperados.some((e) => e.topic === w.topic && e.uri === w.uri),
+      })),
+    };
+  }
+
+  /** Crea los que faltan (sin duplicar) y devuelve el panel actualizado. */
+  async registrarWebhooks(base: string) {
+    const existentes = await this.shopify.listarWebhooks();
+    const creados: string[] = [];
+    const errores: string[] = [];
+    for (const e of this.webhooksEsperados(base)) {
+      if (existentes.some((w) => w.topic === e.topic && w.uri === e.uri))
+        continue;
+      const r = await this.shopify.crearWebhook(e.topic, e.uri);
+      await this.registrar({
+        tipo: 'webhook',
+        descripcion: `Registrar webhook ${e.topic} → ${e.uri}`,
+        solicitud: r.solicitud,
+        respuesta: r.respuesta,
+        ok: r.ok,
+        error: r.error ?? null,
+      });
+      if (r.ok) creados.push(e.topic);
+      else errores.push(`${e.topic}: ${r.error}`);
+    }
+    return { creados, errores, ...(await this.panelWebhooks(base)) };
+  }
+
+  async borrarWebhook(id: string, base: string) {
+    const r = await this.shopify.borrarWebhook(id);
+    await this.registrar({
+      tipo: 'webhook',
+      descripcion: `Borrar webhook ${id}`,
+      solicitud: r.solicitud,
+      respuesta: r.respuesta,
+      ok: r.ok,
+      error: r.error ?? null,
+    });
+    if (!r.ok) throw new BadRequestException(r.error ?? 'Shopify no lo borró');
+    return this.panelWebhooks(base);
   }
 
   async desvincular(id: string) {

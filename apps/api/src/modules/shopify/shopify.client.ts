@@ -72,6 +72,51 @@ mutation precios($productId: ID!, $variants: [ProductVariantsBulkInput!]!) {
   }
 }`;
 
+const QUERY_PRUEBA = `query prueba { shop { name myshopifyDomain } }`;
+
+const QUERY_PRUEBA_CON_UBICACION = `
+query prueba($id: ID!) {
+  shop { name myshopifyDomain }
+  location(id: $id) { name isActive }
+}`;
+
+const QUERY_WEBHOOKS = `
+query webhooks {
+  webhookSubscriptions(first: 100) { nodes { id topic uri format } }
+}`;
+
+const MUTATION_CREAR_WEBHOOK = `
+mutation crearWebhook($topic: WebhookSubscriptionTopic!, $webhookSubscription: WebhookSubscriptionInput!) {
+  webhookSubscriptionCreate(topic: $topic, webhookSubscription: $webhookSubscription) {
+    webhookSubscription { id topic uri }
+    userErrors { field message }
+  }
+}`;
+
+const MUTATION_BORRAR_WEBHOOK = `
+mutation borrarWebhook($id: ID!) {
+  webhookSubscriptionDelete(id: $id) {
+    deletedWebhookSubscriptionId
+    userErrors { field message }
+  }
+}`;
+
+export interface PruebaConexionShopify {
+  token: boolean;
+  tienda: string | null;
+  dominio: string | null;
+  ubicacion: string | null;
+  ubicacionActiva: boolean;
+  error: string | null;
+}
+
+export interface WebhookShopify {
+  id: string;
+  topic: string;
+  uri: string;
+  format: string;
+}
+
 interface NodoVariante {
   id: string;
   sku: string | null;
@@ -257,6 +302,111 @@ export class ShopifyClient {
       };
     } catch (err) {
       this.log.warn(`Inventario: ${(err as Error).message}`);
+      return {
+        ok: false,
+        solicitud,
+        respuesta: null,
+        error: (err as Error).message,
+      };
+    }
+  }
+
+  /**
+   * Prueba la conexión: pide el token, lee la tienda (`shop { name }`) y la
+   * ubicación configurada. Nunca lanza: devuelve qué funcionó y qué no.
+   */
+  async probarConexion(): Promise<PruebaConexionShopify> {
+    const r: PruebaConexionShopify = {
+      token: false,
+      tienda: null,
+      dominio: null,
+      ubicacion: null,
+      ubicacionActiva: false,
+      error: null,
+    };
+    if (!this.configurado()) {
+      r.error = new ShopifyNoConfigurado().message;
+      return r;
+    }
+    try {
+      await this.token();
+      r.token = true;
+      const locationId = this.locationId();
+      const d = await this.graphql<{
+        shop: { name: string; myshopifyDomain: string };
+        location?: { name: string; isActive: boolean } | null;
+      }>(locationId ? QUERY_PRUEBA_CON_UBICACION : QUERY_PRUEBA, {
+        ...(locationId ? { id: locationId } : {}),
+      });
+      r.tienda = d.shop.name;
+      r.dominio = d.shop.myshopifyDomain;
+      if (!locationId) r.error = 'Falta SHOPIFY_LOCATION_ID';
+      else if (!d.location)
+        r.error = `La ubicación ${locationId} no existe en la tienda`;
+      else {
+        r.ubicacion = d.location.name;
+        r.ubicacionActiva = d.location.isActive;
+        if (!d.location.isActive) r.error = 'La ubicación está desactivada';
+      }
+    } catch (err) {
+      r.error = (err as Error).message;
+    }
+    return r;
+  }
+
+  /** Suscripciones a webhooks creadas por esta app (por API). */
+  async listarWebhooks(): Promise<WebhookShopify[]> {
+    const d = await this.graphql<{
+      webhookSubscriptions: {
+        nodes: { id: string; topic: string; uri: string; format: string }[];
+      };
+    }>(QUERY_WEBHOOKS, {});
+    return d.webhookSubscriptions.nodes;
+  }
+
+  async crearWebhook(topic: string, uri: string): Promise<ResultadoShopify> {
+    const solicitud = {
+      topic,
+      webhookSubscription: { uri, format: 'JSON' },
+    };
+    try {
+      const d = await this.graphql<{
+        webhookSubscriptionCreate: {
+          webhookSubscription: { id: string } | null;
+          userErrors: { message: string }[];
+        };
+      }>(MUTATION_CREAR_WEBHOOK, solicitud);
+      const errores = d.webhookSubscriptionCreate.userErrors;
+      return {
+        ok: !errores.length,
+        solicitud,
+        respuesta: d,
+        error: errores.map((e) => e.message).join('; ') || undefined,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        solicitud,
+        respuesta: null,
+        error: (err as Error).message,
+      };
+    }
+  }
+
+  async borrarWebhook(id: string): Promise<ResultadoShopify> {
+    const solicitud = { id: gidShopify('WebhookSubscription', id) };
+    try {
+      const d = await this.graphql<{
+        webhookSubscriptionDelete: { userErrors: { message: string }[] };
+      }>(MUTATION_BORRAR_WEBHOOK, solicitud);
+      const errores = d.webhookSubscriptionDelete.userErrors;
+      return {
+        ok: !errores.length,
+        solicitud,
+        respuesta: d,
+        error: errores.map((e) => e.message).join('; ') || undefined,
+      };
+    } catch (err) {
       return {
         ok: false,
         solicitud,
