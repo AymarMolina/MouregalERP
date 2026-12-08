@@ -281,8 +281,12 @@ export class ShopifySyncService implements OnModuleDestroy {
             }
           : null,
         respuesta: r.tokenRespuesta
-          ? { http: r.tokenRespuesta.http, cuerpo: r.tokenRespuesta.cuerpo }
-          : null,
+          ? {
+              http: r.tokenRespuesta.http,
+              cuerpo: r.tokenRespuesta.cuerpo,
+              secreto: r.secreto,
+            }
+          : { secreto: r.secreto },
         ok: false,
         error: r.error,
       });

@@ -28,6 +28,15 @@ export interface ConexionShopify {
   ubicacionActiva: boolean;
   error: string | null;
   tokenRespuesta?: { http: number; url: string; clientId: string; cuerpo: string };
+  secreto: {
+    variable: string;
+    existe: boolean;
+    longitud: number;
+    empiezaShpss: boolean;
+    ultimos4: string | null;
+    comillasEspaciosOIgual: boolean;
+    igualAlClientId: boolean;
+  };
 }
 
 export interface PanelWebhooks {

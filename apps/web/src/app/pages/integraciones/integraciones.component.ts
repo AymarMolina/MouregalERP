@@ -111,6 +111,20 @@ const CLASE_ESTADO: Record<EstadoPedidoShopify, string> = {
                   <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-brand-soft p-2 text-[12px]">HTTP {{ t.http }}
 {{ t.cuerpo || "(respuesta vacía)" }}</pre>
                 }
+                @if (!c.token) {
+                  @let d = c.secreto;
+                  <h3 class="mt-3 text-[14px] font-semibold">Diagnóstico del secreto (no se muestra)</h3>
+                  <dl class="mt-1 grid max-w-[520px] grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-[13px]">
+                    <dt class="text-muted">Variable que se usa</dt><dd class="font-mono">{{ d.variable }}</dd>
+                    <dt class="text-muted">¿Existe?</dt><dd>{{ d.existe ? "Sí" : "No" }}</dd>
+                    <dt class="text-muted">Largo (sin espacios al inicio/fin)</dt><dd class="tabular-nums">{{ d.longitud }}</dd>
+                    <dt class="text-muted">¿Empieza con «shpss_»?</dt><dd>{{ d.empiezaShpss ? "Sí" : "No" }}</dd>
+                    <dt class="text-muted">Últimos 4</dt><dd class="font-mono">{{ d.ultimos4 ?? "—" }}</dd>
+                    <dt class="text-muted">¿Comillas, espacios o «=»?</dt><dd [class.text-error]="d.comillasEspaciosOIgual">{{ d.comillasEspaciosOIgual ? "Sí" : "No" }}</dd>
+                    <dt class="text-muted">¿Igual al client_id?</dt><dd [class.text-error]="d.igualAlClientId">{{ d.igualAlClientId ? "Sí — es el Client ID, no el secreto" : "No" }}</dd>
+                  </dl>
+                  <p class="mt-1 text-[12px] text-muted">La misma variable firma los webhooks (X-Shopify-Hmac-Sha256).</p>
+                }
               </div>
               <button type="button" class="btn-secondary" [disabled]="probando()" (click)="reprobar()">{{ probando() ? "Probando..." : "Probar de nuevo" }}</button>
             </div>
@@ -563,7 +577,7 @@ export class IntegracionesComponent {
     try {
       this.conexion.set(await this.api.conexion());
     } catch (err) {
-      this.conexion.set({ token: false, tienda: null, dominio: null, ubicacion: null, ubicacionActiva: false, error: mensajeError(err, "No se pudo probar") });
+      this.conexion.set({ token: false, tienda: null, dominio: null, ubicacion: null, ubicacionActiva: false, error: mensajeError(err, "No se pudo probar"), secreto: { variable: "SHOPIFY_API_SECRET", existe: false, longitud: 0, empiezaShpss: false, ultimos4: null, comillasEspaciosOIgual: false, igualAlClientId: false } });
     }
   }
 

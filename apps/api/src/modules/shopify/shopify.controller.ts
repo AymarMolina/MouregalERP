@@ -24,7 +24,7 @@ import {
 import type { Request } from 'express';
 import { Public } from '../../common/decorators/public.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { ShopifyClient } from './shopify.client';
+import { ShopifyClient, VARIABLE_SECRETO_SHOPIFY } from './shopify.client';
 import {
   ShopifyPedidosService,
   type OrdenShopify,
@@ -81,7 +81,11 @@ export class ShopifyWebhooksController {
     const firma = req.header('x-shopify-hmac-sha256');
     if (
       !req.rawBody ||
-      !hmacValido(req.rawBody, firma, process.env.SHOPIFY_API_SECRET?.trim())
+      !hmacValido(
+        req.rawBody,
+        firma,
+        process.env[VARIABLE_SECRETO_SHOPIFY]?.trim(),
+      )
     )
       throw new UnauthorizedException('Firma de Shopify inválida');
 

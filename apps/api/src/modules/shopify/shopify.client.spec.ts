@@ -1,4 +1,4 @@
-import { ShopifyClient } from './shopify.client';
+import { ShopifyClient, diagnosticarSecreto } from './shopify.client';
 
 describe('ShopifyClient: token por client credentials', () => {
   const original = global.fetch;
@@ -87,5 +87,36 @@ describe('ShopifyClient: token por client credentials', () => {
         'X-Shopify-Access-Token'
       ],
     ).toBe('tok');
+  });
+});
+
+describe('diagnosticarSecreto', () => {
+  it('describe el secreto sin revelarlo y detecta que es el client_id', () => {
+    expect(
+      diagnosticarSecreto({
+        SHOPIFY_API_SECRET: ' 31472349b83f ',
+        SHOPIFY_CLIENT_ID: '31472349b83f',
+      }),
+    ).toEqual({
+      variable: 'SHOPIFY_API_SECRET',
+      existe: true,
+      longitud: 12,
+      empiezaShpss: false,
+      ultimos4: '83f'.padStart(4, 'b'),
+      comillasEspaciosOIgual: false,
+      igualAlClientId: true,
+    });
+    const d = diagnosticarSecreto({ SHOPIFY_API_SECRET: '"shpss_abc=12"' });
+    expect(d).toMatchObject({
+      existe: true,
+      empiezaShpss: false,
+      comillasEspaciosOIgual: true,
+      igualAlClientId: false,
+    });
+    expect(diagnosticarSecreto({})).toMatchObject({
+      existe: false,
+      longitud: 0,
+      ultimos4: null,
+    });
   });
 });

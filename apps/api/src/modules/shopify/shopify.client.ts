@@ -128,6 +128,39 @@ export interface PruebaConexionShopify {
     clientId: string;
     cuerpo: string;
   };
+  /** Cómo está el secreto (sin mostrarlo). */
+  secreto: DiagnosticoSecreto;
+}
+
+/** Variable de la que salen el client_secret del token y la firma de los webhooks. */
+export const VARIABLE_SECRETO_SHOPIFY = 'SHOPIFY_API_SECRET';
+
+export interface DiagnosticoSecreto {
+  variable: string;
+  existe: boolean;
+  longitud: number;
+  empiezaShpss: boolean;
+  ultimos4: string | null;
+  comillasEspaciosOIgual: boolean;
+  igualAlClientId: boolean;
+}
+
+/** Diagnóstico del secreto sin revelarlo (solo los últimos 4 caracteres). */
+export function diagnosticarSecreto(
+  env: NodeJS.ProcessEnv = process.env,
+): DiagnosticoSecreto {
+  const crudo = env[VARIABLE_SECRETO_SHOPIFY];
+  const v = crudo?.trim() ?? '';
+  const clientId = env.SHOPIFY_CLIENT_ID?.trim() ?? '';
+  return {
+    variable: VARIABLE_SECRETO_SHOPIFY,
+    existe: crudo !== undefined && v.length > 0,
+    longitud: v.length,
+    empiezaShpss: v.startsWith('shpss_'),
+    ultimos4: v.length >= 8 ? v.slice(-4) : null,
+    comillasEspaciosOIgual: /["'`\s=]/.test(v),
+    igualAlClientId: !!v && v === clientId,
+  };
 }
 
 export interface WebhookShopify {
@@ -214,7 +247,8 @@ export class ShopifyClient {
     if (this.tokenTemporal && this.tokenTemporal.venceAt > Date.now() + 60_000)
       return this.tokenTemporal.valor;
     const clientId = process.env.SHOPIFY_CLIENT_ID?.trim() ?? '';
-    const secreto = process.env.SHOPIFY_API_SECRET?.trim() ?? '';
+    // El mismo secreto que valida la firma de los webhooks (hmacValido).
+    const secreto = process.env[VARIABLE_SECRETO_SHOPIFY]?.trim() ?? '';
     const url = `https://${this.shop}/admin/oauth/access_token`;
     const r = await fetch(url, {
       method: 'POST',
@@ -381,6 +415,7 @@ export class ShopifyClient {
       ubicacion: null,
       ubicacionActiva: false,
       error: null,
+      secreto: diagnosticarSecreto(),
     };
     if (!this.configurado()) {
       r.error = new ShopifyNoConfigurado().message;
