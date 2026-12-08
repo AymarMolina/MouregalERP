@@ -27,6 +27,7 @@ export interface ConexionShopify {
   ubicacion: string | null;
   ubicacionActiva: boolean;
   error: string | null;
+  tokenRespuesta?: { http: number; url: string; clientId: string; cuerpo: string };
 }
 
 export interface PanelWebhooks {

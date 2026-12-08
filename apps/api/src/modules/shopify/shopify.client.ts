@@ -35,6 +35,19 @@ export class ShopifyNoConfigurado extends Error {
   }
 }
 
+/** Shopify no entregó el token: guarda el estado HTTP y su respuesta (sin el secreto). */
+export class ErrorTokenShopify extends Error {
+  constructor(
+    readonly status: number,
+    readonly detalle: string,
+    readonly datos: { url: string; clientId: string; respuesta: string },
+  ) {
+    super(
+      `Shopify no entregó el token (HTTP ${status})${detalle ? `: ${detalle}` : ''}`,
+    );
+  }
+}
+
 const QUERY_VARIANTES = `
 query variantes($after: String) {
   productVariants(first: 250, after: $after) {
@@ -108,6 +121,13 @@ export interface PruebaConexionShopify {
   ubicacion: string | null;
   ubicacionActiva: boolean;
   error: string | null;
+  /** Si falló el token: lo que respondió Shopify (sin el secreto). */
+  tokenRespuesta?: {
+    http: number;
+    url: string;
+    clientId: string;
+    cuerpo: string;
+  };
 }
 
 export interface WebhookShopify {
@@ -184,23 +204,61 @@ export class ShopifyClient {
     };
   }
 
+  /**
+   * Token de la Admin API. Con SHOPIFY_ADMIN_TOKEN se usa tal cual; si no, se
+   * pide por client credentials y se guarda hasta 1 min antes de `expires_in`.
+   */
   private async token(): Promise<string> {
     const fijo = process.env.SHOPIFY_ADMIN_TOKEN?.trim();
     if (fijo) return fijo;
     if (this.tokenTemporal && this.tokenTemporal.venceAt > Date.now() + 60_000)
       return this.tokenTemporal.valor;
-    const r = await fetch(`https://${this.shop}/admin/oauth/access_token`, {
+    const clientId = process.env.SHOPIFY_CLIENT_ID?.trim() ?? '';
+    const secreto = process.env.SHOPIFY_API_SECRET?.trim() ?? '';
+    const url = `https://${this.shop}/admin/oauth/access_token`;
+    const r = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Accept: 'application/json',
+      },
       body: new URLSearchParams({
-        client_id: process.env.SHOPIFY_CLIENT_ID!.trim(),
-        client_secret: process.env.SHOPIFY_API_SECRET!.trim(),
         grant_type: 'client_credentials',
-      }),
+        client_id: clientId,
+        client_secret: secreto,
+      }).toString(),
+      signal: AbortSignal.timeout(20_000),
     });
-    if (!r.ok)
-      throw new Error(`Shopify no entregó el token (HTTP ${r.status})`);
-    const j = (await r.json()) as { access_token: string; expires_in?: number };
+    const texto = await r.text();
+    if (!r.ok) {
+      // Nunca se muestra el secreto, aunque Shopify lo devolviera.
+      const limpio = (secreto ? texto.split(secreto).join('***') : texto).slice(
+        0,
+        1000,
+      );
+      let detalle = limpio.trim();
+      try {
+        const j = JSON.parse(limpio) as {
+          error?: string;
+          error_description?: string;
+          errors?: unknown;
+        };
+        if (j.error || j.error_description)
+          detalle = [j.error, j.error_description].filter(Boolean).join(': ');
+        else if (j.errors) detalle = JSON.stringify(j.errors);
+      } catch {
+        // Respuesta no JSON (HTML): se deja el texto recortado.
+      }
+      throw new ErrorTokenShopify(r.status, detalle, {
+        url,
+        clientId,
+        respuesta: limpio,
+      });
+    }
+    const j = JSON.parse(texto) as {
+      access_token: string;
+      expires_in?: number;
+    };
     this.tokenTemporal = {
       valor: j.access_token,
       venceAt: Date.now() + (j.expires_in ?? 86_399) * 1000,
@@ -350,6 +408,13 @@ export class ShopifyClient {
       }
     } catch (err) {
       r.error = (err as Error).message;
+      if (err instanceof ErrorTokenShopify)
+        r.tokenRespuesta = {
+          http: err.status,
+          url: err.datos.url,
+          clientId: err.datos.clientId,
+          cuerpo: err.datos.respuesta,
+        };
     }
     return r;
   }

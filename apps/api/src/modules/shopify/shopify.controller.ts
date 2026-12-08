@@ -121,7 +121,7 @@ export class ShopifyController {
   /** Pide el token y lee `shop { name }` y la ubicación: confirma que todo responde. */
   @Get('conexion')
   conexion() {
-    return this.shopify.probarConexion();
+    return this.sync.probarConexion();
   }
 
   @Get('webhooks')

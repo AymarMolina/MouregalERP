@@ -99,6 +99,25 @@ const CLASE_ESTADO: Record<EstadoPedidoShopify, string> = {
         </div>
       }
 
+      @if (conexion(); as c) {
+        @if (c.error) {
+          <section class="card mb-5 border-l-4 border-l-[#B3261E] p-4" role="alert">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <h2 class="panel-title mb-1">{{ c.token ? "La ubicación no responde" : "Shopify no entregó el token" }}</h2>
+                <p class="text-[14px] text-error">{{ c.error }}</p>
+                @if (c.tokenRespuesta; as t) {
+                  <p class="mt-2 text-[13px] text-muted">POST {{ t.url }} · application/x-www-form-urlencoded · grant_type=client_credentials&amp;client_id={{ t.clientId }}&amp;client_secret=***</p>
+                  <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-brand-soft p-2 text-[12px]">HTTP {{ t.http }}
+{{ t.cuerpo || "(respuesta vacía)" }}</pre>
+                }
+              </div>
+              <button type="button" class="btn-secondary" [disabled]="probando()" (click)="reprobar()">{{ probando() ? "Probando..." : "Probar de nuevo" }}</button>
+            </div>
+          </section>
+        }
+      }
+
       <nav class="tabs mb-4" aria-label="Secciones de Shopify">
         <button type="button" class="tab" [class.tab-active]="pestana() === 'pedidos'" (click)="pestana.set('pedidos')">Pedidos de la tienda <span class="tab-count">{{ pedidos().length }}</span></button>
         <button type="button" class="tab" [class.tab-active]="pestana() === 'vincular'" (click)="abrirVincular()">Vincular con Shopify</button>
@@ -463,7 +482,7 @@ export class IntegracionesComponent {
   readonly claseEstado = CLASE_ESTADO;
   readonly origen = window.location.origin;
   readonly webhooks = Object.entries(WEBHOOKS_SHOPIFY).map(([ruta, topic]) => ({ ruta, topic }));
-  readonly tipoRegistro: Partial<Record<string, string>> = { inventario: "Stock", precio: "Precio", pedido: "Pedido", productos: "Vínculos", webhook: "Webhook" };
+  readonly tipoRegistro: Partial<Record<string, string>> = { inventario: "Stock", precio: "Precio", pedido: "Pedido", productos: "Vínculos", webhook: "Webhook", conexion: "Conexión" };
 
   readonly pestana = signal<Pestana>("pedidos");
   readonly estado = signal<EstadoShopify | null>(null);
@@ -483,6 +502,7 @@ export class IntegracionesComponent {
   readonly conexion = signal<ConexionShopify | null>(null);
   readonly panelWebhooks = signal<PanelWebhooks | null>(null);
   readonly registrandoWebhooks = signal(false);
+  readonly probando = signal(false);
   ajuste: { fechaEntrega?: string; horario?: string; distritoId?: string } = {};
 
   readonly enRevision = computed(() => this.pedidos().filter((p) => p.estado === "requiere_revision" || p.estado === "error").length);
@@ -545,6 +565,14 @@ export class IntegracionesComponent {
     } catch (err) {
       this.conexion.set({ token: false, tienda: null, dominio: null, ubicacion: null, ubicacionActiva: false, error: mensajeError(err, "No se pudo probar") });
     }
+  }
+
+  async reprobar(): Promise<void> {
+    this.probando.set(true);
+    this.conexion.set(null);
+    await this.probarConexion();
+    this.probando.set(false);
+    if (this.pestana() === "registro") await this.cargar();
   }
 
   async abrirWebhooks(): Promise<void> {

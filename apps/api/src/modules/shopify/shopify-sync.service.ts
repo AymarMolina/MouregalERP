@@ -263,6 +263,32 @@ export class ShopifySyncService implements OnModuleDestroy {
     return { ok: true };
   }
 
+  /** Prueba token, tienda y ubicación; si falla, deja la respuesta en el Registro. */
+  async probarConexion() {
+    const r = await this.shopify.probarConexion();
+    if (r.error)
+      await this.registrar({
+        tipo: 'conexion',
+        descripcion: r.token
+          ? 'Prueba de conexión: token OK, revisar la ubicación'
+          : 'Prueba de conexión: Shopify no entregó el token',
+        solicitud: r.tokenRespuesta
+          ? {
+              metodo: 'POST',
+              url: r.tokenRespuesta.url,
+              contentType: 'application/x-www-form-urlencoded',
+              cuerpo: `grant_type=client_credentials&client_id=${r.tokenRespuesta.clientId}&client_secret=***`,
+            }
+          : null,
+        respuesta: r.tokenRespuesta
+          ? { http: r.tokenRespuesta.http, cuerpo: r.tokenRespuesta.cuerpo }
+          : null,
+        ok: false,
+        error: r.error,
+      });
+    return r;
+  }
+
   /** Webhooks que necesita el ERP, cada uno con su URL en `base`. */
   webhooksEsperados(base: string) {
     return Object.entries(WEBHOOKS_SHOPIFY).map(([ruta, topic]) => ({
