@@ -85,6 +85,14 @@ mutation precios($productId: ID!, $variants: [ProductVariantsBulkInput!]!) {
   }
 }`;
 
+const MUTATION_SKUS = `
+mutation skus($productId: ID!, $variants: [ProductVariantsBulkInput!]!) {
+  productVariantsBulkUpdate(productId: $productId, variants: $variants) {
+    productVariants { id sku }
+    userErrors { field message }
+  }
+}`;
+
 const QUERY_PRUEBA = `query prueba { shop { name myshopifyDomain } }`;
 
 const QUERY_PRUEBA_CON_UBICACION = `
@@ -500,6 +508,39 @@ export class ShopifyClient {
         webhookSubscriptionDelete: { userErrors: { message: string }[] };
       }>(MUTATION_BORRAR_WEBHOOK, solicitud);
       const errores = d.webhookSubscriptionDelete.userErrors;
+      return {
+        ok: !errores.length,
+        solicitud,
+        respuesta: d,
+        error: errores.map((e) => e.message).join('; ') || undefined,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        solicitud,
+        respuesta: null,
+        error: (err as Error).message,
+      };
+    }
+  }
+
+  /** Escribe solo el SKU de variantes de un producto (va en su inventoryItem). */
+  async escribirSkus(
+    productId: string,
+    variantes: { id: string; sku: string }[],
+  ): Promise<ResultadoShopify> {
+    const solicitud = {
+      productId,
+      variants: variantes.map((v) => ({
+        id: v.id,
+        inventoryItem: { sku: v.sku },
+      })),
+    };
+    try {
+      const d = await this.graphql<{
+        productVariantsBulkUpdate: { userErrors: { message: string }[] };
+      }>(MUTATION_SKUS, solicitud);
+      const errores = d.productVariantsBulkUpdate.userErrors;
       return {
         ok: !errores.length,
         solicitud,

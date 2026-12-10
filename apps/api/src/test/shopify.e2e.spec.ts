@@ -89,6 +89,14 @@ class ShopifyFalso {
     },
   ];
   listarWebhooks = async () => this.webhooks;
+  skus: { productId: string; variantes: { id: string; sku: string }[] }[] = [];
+  escribirSkus = async (
+    productId: string,
+    variantes: { id: string; sku: string }[],
+  ) => {
+    this.skus.push({ productId, variantes });
+    return { ok: true, solicitud: variantes, respuesta: {} };
+  };
   crearWebhook = async (topic: string, uri: string) => {
     const id = `gid://shopify/WebhookSubscription/${this.webhooks.length + 10}`;
     this.webhooks.push({ id, topic, uri, format: 'JSON' });
@@ -585,6 +593,117 @@ describe('Shopify (e2e)', () => {
     } finally {
       delete process.env.SHOPIFY_WEBHOOK_BASE;
     }
+  });
+
+  it('vincula por nombre con vista previa, escribe el SKU del ERP y no publica stock apagado ni sin receta', async () => {
+    const productoId = await e.productoId('ramo-clasico-de-rosas');
+    await e.db
+      .update(schema.productos)
+      .set({ imagenUrl: '/productos/catalogo/mou-900.webp' })
+      .where(eq(schema.productos.id, productoId));
+    const V_M = 'gid://shopify/ProductVariant/7002';
+    const V_30 = 'gid://shopify/ProductVariant/7003';
+    falso.variantes.push(
+      {
+        id: V_M,
+        sku: null,
+        titulo: 'M',
+        precio: 100,
+        productId: 'gid://shopify/Product/9002',
+        productoTitulo: '  ramo CLASICO  de rosas ',
+        inventoryItemId: 'gid://shopify/InventoryItem/5002',
+      },
+      {
+        id: V_30,
+        sku: null,
+        titulo: '30 rosas',
+        precio: 100,
+        productId: 'gid://shopify/Product/9002',
+        productoTitulo: 'Ramo Clásico de Rosas',
+        inventoryItemId: 'gid://shopify/InventoryItem/5003',
+      },
+    );
+
+    // Vista previa: propone, no guarda.
+    const prev = (
+      await admin.get('/api/shopify/vinculos/por-nombre').expect(200)
+    ).body;
+    expect(prev.pares).toEqual([
+      expect.objectContaining({
+        variantId: V_M,
+        erp: 'Ramo Clásico de Rosas M',
+      }),
+    ]);
+    expect(
+      prev.sinPareja.map((x: { variantId: string }) => x.variantId),
+    ).toEqual([V_30]);
+    expect(await e.db.select().from(schema.shopifyVinculos)).toHaveLength(0);
+
+    // Al confirmar se guarda.
+    await admin
+      .post('/api/shopify/vinculos/por-nombre', {
+        pares: [
+          {
+            variantId: prev.pares[0].variantId,
+            productoTallaId: prev.pares[0].productoTallaId,
+          },
+        ],
+      })
+      .expect(201);
+    expect(await e.db.select().from(schema.shopifyVinculos)).toHaveLength(1);
+
+    // SKU del ERP: solo el SKU, a la variante vinculada sin SKU.
+    const skus = (await admin.get('/api/shopify/skus').expect(200)).body;
+    expect(skus.cambios).toEqual([
+      expect.objectContaining({ sku: 'MOU-900-M' }),
+    ]);
+    await admin
+      .post('/api/shopify/skus', { vinculoIds: [skus.cambios[0].vinculoId] })
+      .expect(201);
+    expect(falso.skus).toEqual([
+      {
+        productId: 'gid://shopify/Product/9002',
+        variantes: [{ id: V_M, sku: 'MOU-900-M' }],
+      },
+    ]);
+    const [b] = await e.db.select().from(schema.shopifyVinculos);
+    expect(b.sku).toBe('MOU-900-M');
+
+    // El stock viene apagado: "Sincronizar ahora" no envía stock.
+    const r0 = (await admin.get('/api/shopify/sincronizar/resumen').expect(200))
+      .body;
+    expect(r0).toMatchObject({ publicarStock: false, total: 1, cambian: 1 });
+    await admin.post('/api/shopify/sincronizar').expect(201);
+    expect(falso.inventario).toHaveLength(0);
+
+    // Sin receta: se salta (no se publica 0) aunque el stock esté encendido.
+    const [m] = await e.db
+      .select()
+      .from(schema.productoTallas)
+      .where(eq(schema.productoTallas.id, b.productoTallaId));
+    await e.db
+      .delete(schema.recetaLineas)
+      .where(eq(schema.recetaLineas.productoTallaId, m.id));
+    await admin
+      .put('/api/shopify/config', {
+        sincronizarStock: true,
+        sincronizarPrecios: false,
+        topeStock: 20,
+      })
+      .expect(200);
+    const r1 = (await admin.get('/api/shopify/sincronizar/resumen').expect(200))
+      .body;
+    expect(r1).toMatchObject({ publicarStock: true, cambian: 0, enCero: [] });
+    expect(r1.saltadas).toEqual([
+      expect.objectContaining({ motivo: 'sin_receta' }),
+    ]);
+    await admin.post('/api/shopify/sincronizar').expect(201);
+    expect(falso.inventario).toHaveLength(0);
+    const panel = (await admin.get('/api/shopify/vinculos').expect(200)).body;
+    expect(
+      panel.variantes.find((v: { id: string }) => v.id === V_M).vinculo
+        .saltoStock,
+    ).toBe('sin_receta');
   });
 
   it('la administración es solo del admin', async () => {

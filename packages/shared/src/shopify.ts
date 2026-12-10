@@ -245,3 +245,64 @@ export const reintentoPedidoShopifySchema = z.object({
   distritoId: z.string().uuid().optional(),
 });
 export type ReintentoPedidoShopifyInput = z.infer<typeof reintentoPedidoShopifySchema>;
+
+// ---------- Vincular por nombre y SKU del ERP ----------
+
+const TALLA_POR_PALABRA: Record<string, "S" | "M" | "L"> = {
+  s: "S",
+  small: "S",
+  chico: "S",
+  pequeno: "S",
+  m: "M",
+  medium: "M",
+  mediano: "M",
+  l: "L",
+  large: "L",
+  grande: "L",
+};
+
+/**
+ * Talla del ERP para el título de una variante de Shopify: "Default Title" → M
+ * (o la única talla del producto); "S", "M", "L" (o chico/mediano/grande) → esa.
+ * Devuelve null si no se puede saber.
+ */
+export function tallaDeVariante(titulo: string | null | undefined, tallasDelProducto: string[]): string | null {
+  const t = normalizarClave(titulo ?? "");
+  if (!t || t === "default title") {
+    if (tallasDelProducto.includes("M")) return "M";
+    return tallasDelProducto.length === 1 ? tallasDelProducto[0] : null;
+  }
+  const talla = TALLA_POR_PALABRA[t];
+  return talla && tallasDelProducto.includes(talla) ? talla : null;
+}
+
+/** Nombre de producto comparable: sin tildes, mayúsculas, signos ni espacios dobles. */
+export function normalizarNombreProducto(s: string): string {
+  return normalizarClave(s);
+}
+
+/** SKU del ERP que se escribe en Shopify: MOU-001-M, o MOU-001 si el producto tiene una sola talla. */
+export function skuErp(p: { imagenUrl: string | null; talla: string; unicaTalla: boolean }): string | null {
+  const m = p.imagenUrl?.match(/\/([A-Za-z0-9_-]+)\.[a-z0-9]+$/);
+  if (!m) return null;
+  const base = m[1].toUpperCase();
+  return p.unicaTalla ? base : `${base}-${p.talla}`;
+}
+
+export const confirmarVinculosSchema = z.object({
+  pares: z.array(vincularShopifySchema).min(1).max(1000),
+});
+export type ConfirmarVinculosInput = z.infer<typeof confirmarVinculosSchema>;
+
+export const escribirSkusSchema = z.object({
+  vinculoIds: z.array(z.string().uuid()).min(1).max(1000),
+});
+export type EscribirSkusInput = z.infer<typeof escribirSkusSchema>;
+
+/** Por qué no se publica el stock de un producto vinculado. */
+export const MOTIVO_SALTO_STOCK = ["sin_receta", "insumos_sin_cargar"] as const;
+export type MotivoSaltoStock = (typeof MOTIVO_SALTO_STOCK)[number];
+export const MOTIVO_SALTO_STOCK_ETIQUETA: Record<MotivoSaltoStock, string> = {
+  sin_receta: "Sin receta",
+  insumos_sin_cargar: "Insumos sin cargar",
+};

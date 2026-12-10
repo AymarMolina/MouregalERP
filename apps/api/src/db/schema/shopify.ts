@@ -51,7 +51,7 @@ export const shopifyVinculos = pgTable('shopify_vinculos', {
 /** Ajustes de la integración (una sola fila, id 1). */
 export const shopifyConfig = pgTable('shopify_config', {
   id: integer('id').primaryKey().default(1),
-  sincronizarStock: boolean('sincronizar_stock').notNull().default(true),
+  sincronizarStock: boolean('sincronizar_stock').notNull().default(false),
   sincronizarPrecios: boolean('sincronizar_precios').notNull().default(false),
   topeStock: integer('tope_stock').notNull().default(20),
   updatedAt: timestamp('updated_at', { withTimezone: true })

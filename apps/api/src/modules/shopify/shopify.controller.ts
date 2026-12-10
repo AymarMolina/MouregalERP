@@ -17,6 +17,8 @@ import {
 import {
   WEBHOOKS_SHOPIFY,
   configShopifySchema,
+  confirmarVinculosSchema,
+  escribirSkusSchema,
   reintentoPedidoShopifySchema,
   vincularShopifySchema,
   type RutaWebhookShopify,
@@ -159,6 +161,32 @@ export class ShopifyController {
     return this.sync.autoVincular();
   }
 
+  /** Vista previa: parejas por nombre + talla para variantes sin SKU (no guarda). */
+  @Get('vinculos/por-nombre')
+  propuestaPorNombre() {
+    return this.sync.propuestaPorNombre();
+  }
+
+  /** Guarda las parejas confirmadas en la vista previa. */
+  @Post('vinculos/por-nombre')
+  confirmarPorNombre(@Body() body: unknown) {
+    return this.sync.confirmarVinculos(
+      confirmarVinculosSchema.parse(body).pares,
+    );
+  }
+
+  /** Vista previa: SKU del ERP para variantes vinculadas sin SKU en Shopify. */
+  @Get('skus')
+  propuestaSkus() {
+    return this.sync.propuestaSkus();
+  }
+
+  /** Escribe solo el SKU en Shopify (productVariantsBulkUpdate). */
+  @Post('skus')
+  escribirSkus(@Body() body: unknown) {
+    return this.sync.escribirSkus(escribirSkusSchema.parse(body).vinculoIds);
+  }
+
   @Put('vinculos')
   vincular(@Body() body: unknown) {
     const { productoTallaId, variantId } = vincularShopifySchema.parse(body);
@@ -168,6 +196,12 @@ export class ShopifyController {
   @Delete('vinculos/:id')
   desvincular(@Param('id', ParseUUIDPipe) id: string) {
     return this.sync.desvincular(id);
+  }
+
+  /** Qué haría "Sincronizar ahora" (sin enviar nada). */
+  @Get('sincronizar/resumen')
+  resumenSincronizacion() {
+    return this.sync.resumenSincronizacion();
   }
 
   @Post('sincronizar')

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  normalizarNombreProducto,
+  skuErp,
+  tallaDeVariante,
   buscarDistrito,
   extraerDatosEntrega,
   gidShopify,
@@ -98,5 +101,23 @@ describe("shopify: unidades armables", () => {
   });
   it("sin receta no se puede armar", () => {
     expect(unidadesArmables([], disp({}))).toBe(0);
+  });
+});
+
+describe("vincular por nombre y SKU del ERP", () => {
+  it("talla de la variante", () => {
+    expect(tallaDeVariante("Default Title", ["M"])).toBe("M");
+    expect(tallaDeVariante("Default Title", ["S"])).toBe("S");
+    expect(tallaDeVariante("Default Title", ["S", "L"])).toBeNull();
+    expect(tallaDeVariante("S", ["S", "M", "L"])).toBe("S");
+    expect(tallaDeVariante(" grande ", ["S", "M", "L"])).toBe("L");
+    expect(tallaDeVariante("30 rosas", ["M"])).toBeNull();
+    expect(tallaDeVariante("L", ["M"])).toBeNull();
+  });
+  it("nombre normalizado y SKU", () => {
+    expect(normalizarNombreProducto("  Ramo  Clásico de ROSAS ")).toBe(normalizarNombreProducto("ramo clasico de rosas"));
+    expect(skuErp({ imagenUrl: "/productos/catalogo/mou-001.webp", talla: "M", unicaTalla: false })).toBe("MOU-001-M");
+    expect(skuErp({ imagenUrl: "/productos/catalogo/mou-001.webp", talla: "M", unicaTalla: true })).toBe("MOU-001");
+    expect(skuErp({ imagenUrl: null, talla: "M", unicaTalla: true })).toBeNull();
   });
 });

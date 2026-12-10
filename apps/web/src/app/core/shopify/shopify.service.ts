@@ -1,7 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import { firstValueFrom } from "rxjs";
-import type { ConfigShopifyInput, EstadoPedidoShopify, ReintentoPedidoShopifyInput } from "@erp/shared";
+import type { ConfigShopifyInput, EstadoPedidoShopify, MotivoSaltoStock, ReintentoPedidoShopifyInput } from "@erp/shared";
 import { environment } from "../../../environments/environment";
 
 export interface ConfigShopify {
@@ -65,13 +65,34 @@ export interface VarianteShopifyPanel {
   productId: string;
   productoTitulo: string;
   inventoryItemId: string | null;
-  vinculo: (Partial<TallaErpShopify> & { id: string; ultimoStock: number | null }) | null;
+  vinculo: (Partial<TallaErpShopify> & { id: string; ultimoStock: number | null; stockErp: number; saltoStock: MotivoSaltoStock | null }) | null;
   sugerida: TallaErpShopify | null;
 }
 
 export interface PanelVinculos {
   variantes: VarianteShopifyPanel[];
   tallas: TallaErpShopify[];
+}
+
+export interface PropuestaPorNombre {
+  pares: { variantId: string; variante: string; productoTallaId: string; erp: string }[];
+  sinPareja: { variantId: string; variante: string; motivo: string }[];
+}
+
+export interface PropuestaSkus {
+  cambios: { vinculoId: string; variante: string; sku: string }[];
+  sinSku: { vinculoId: string; variante: string; motivo: string }[];
+}
+
+export interface ResumenSincronizacion {
+  publicarStock: boolean;
+  sincronizarPrecios: boolean;
+  tope: number;
+  total: number;
+  enCero: string[];
+  cambian: number;
+  sinCambio: number;
+  saltadas: { titulo: string; motivo: MotivoSaltoStock }[];
 }
 
 export interface PedidoShopifyFila {
@@ -144,6 +165,21 @@ export class ShopifyService {
     return firstValueFrom(
       this.http.post<{ vinculadas: string[]; sinCalzar: { id: string; sku: string | null; titulo: string }[] }>(`${this.base}/vinculos/auto`, {}),
     );
+  }
+  propuestaPorNombre() {
+    return firstValueFrom(this.http.get<PropuestaPorNombre>(`${this.base}/vinculos/por-nombre`));
+  }
+  confirmarPorNombre(pares: { variantId: string; productoTallaId: string }[]) {
+    return firstValueFrom(this.http.post<{ vinculadas: string[]; errores: string[] }>(`${this.base}/vinculos/por-nombre`, { pares }));
+  }
+  propuestaSkus() {
+    return firstValueFrom(this.http.get<PropuestaSkus>(`${this.base}/skus`));
+  }
+  escribirSkus(vinculoIds: string[]) {
+    return firstValueFrom(this.http.post<{ escritos: string[]; errores: string[] }>(`${this.base}/skus`, { vinculoIds }));
+  }
+  resumenSincronizacion() {
+    return firstValueFrom(this.http.get<ResumenSincronizacion>(`${this.base}/sincronizar/resumen`));
   }
   vincular(productoTallaId: string, variantId: string) {
     return firstValueFrom(this.http.put<{ ok: boolean }>(`${this.base}/vinculos`, { productoTallaId, variantId }));

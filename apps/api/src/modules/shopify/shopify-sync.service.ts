@@ -8,15 +8,20 @@ import {
 } from '@nestjs/common';
 import {
   WEBHOOKS_SHOPIFY,
+  normalizarNombreProducto,
   normalizarSku,
+  skuErp,
   skusCandidatos,
+  tallaDeVariante,
   unidadesArmables,
   type ConfigShopifyInput,
+  type MotivoSaltoStock,
 } from '@erp/shared';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { DB } from '../../db/db.module';
 import type { Db } from '../../db/client';
 import {
+  insumos,
   productos,
   productoTallas,
   recetaLineas,
@@ -40,6 +45,14 @@ export interface TallaErp {
   activo: boolean;
   conReceta: boolean;
   skus: string[];
+  /** SKU que se escribe en Shopify (null si el producto no tiene foto del catálogo). */
+  skuErp: string | null;
+}
+
+/** Lo que se publicaría de una talla vinculada: unidades armables o por qué se salta. */
+export interface EstadoStock {
+  cantidad: number;
+  salto: MotivoSaltoStock | null;
 }
 
 /** Espera tras el último cambio antes de publicar (agrupa ráfagas de ventas). */
@@ -103,7 +116,7 @@ export class ShopifySyncService implements OnModuleDestroy {
     return (
       c ?? {
         id: 1,
-        sincronizarStock: true,
+        sincronizarStock: false,
         sincronizarPrecios: false,
         topeStock: 20,
         updatedAt: new Date(),
@@ -154,6 +167,11 @@ export class ShopifySyncService implements OnModuleDestroy {
         );
     const receta = new Set(conReceta.map((r) => r.id));
     return filas.map((f) => ({
+      skuErp: skuErp({
+        imagenUrl: f.imagenUrl,
+        talla: f.talla,
+        unicaTalla: (tallasPorProducto.get(f.productoId) ?? 0) <= 1,
+      }),
       productoTallaId: f.productoTallaId,
       productoId: f.productoId,
       producto: f.producto,
@@ -178,11 +196,13 @@ export class ShopifySyncService implements OnModuleDestroy {
 
   /** Lo que ve la pantalla "Vincular con Shopify". */
   async panelVinculos() {
-    const [variantes, tallas, vinculos] = await Promise.all([
+    const [variantes, tallas, vinculos, config] = await Promise.all([
       this.shopify.listarVariantes(),
       this.tallasErp(),
       this.vinculos(),
+      this.config(),
     ]);
+    const stock = await this.estadoStock(config.topeStock);
     const porVariante = new Map(vinculos.map((v) => [v.shopifyVariantId, v]));
     const porTalla = new Map(vinculos.map((v) => [v.productoTallaId, v]));
     const tallaPorSku = this.indiceSkus(tallas);
@@ -198,6 +218,8 @@ export class ShopifySyncService implements OnModuleDestroy {
                 id: vinculo.id,
                 ...tallaPorId.get(vinculo.productoTallaId),
                 ultimoStock: vinculo.ultimoStock,
+                stockErp: stock.get(vinculo.productoTallaId)?.cantidad ?? 0,
+                saltoStock: stock.get(vinculo.productoTallaId)?.salto ?? null,
               }
             : null,
           sugerida:
@@ -410,14 +432,278 @@ export class ShopifySyncService implements OnModuleDestroy {
     return { vinculadas, sinCalzar };
   }
 
+  /**
+   * Vista previa de "Auto-vincular por nombre": para cada variante sin vínculo
+   * y sin SKU, busca un producto del ERP con el mismo nombre normalizado y la
+   * talla del título ("Default Title" = M). No guarda nada.
+   */
+  async propuestaPorNombre() {
+    const [variantes, tallas, vinculos] = await Promise.all([
+      this.shopify.listarVariantes(),
+      this.tallasErp(),
+      this.vinculos(),
+    ]);
+    const varianteVinculada = new Set(vinculos.map((v) => v.shopifyVariantId));
+    const tallaVinculada = new Set(vinculos.map((v) => v.productoTallaId));
+    // Nombre normalizado → productos del ERP (puede haber repetidos).
+    const porNombre = new Map<string, Map<string, TallaErp[]>>();
+    for (const t of tallas) {
+      if (!t.activo) continue;
+      const n = normalizarNombreProducto(t.producto);
+      const productosDe = porNombre.get(n) ?? new Map<string, TallaErp[]>();
+      productosDe.set(t.productoId, [
+        ...(productosDe.get(t.productoId) ?? []),
+        t,
+      ]);
+      porNombre.set(n, productosDe);
+    }
+    const pares: {
+      variantId: string;
+      variante: string;
+      productoTallaId: string;
+      erp: string;
+    }[] = [];
+    const sinPareja: { variantId: string; variante: string; motivo: string }[] =
+      [];
+    const usadas = new Set<string>();
+    for (const v of variantes) {
+      if (varianteVinculada.has(v.id) || normalizarSku(v.sku)) continue;
+      const variante = `${v.productoTitulo} · ${v.titulo}`;
+      const productosDe = porNombre.get(
+        normalizarNombreProducto(v.productoTitulo),
+      );
+      if (!productosDe) {
+        sinPareja.push({
+          variantId: v.id,
+          variante,
+          motivo: 'No hay un producto del ERP con ese nombre',
+        });
+        continue;
+      }
+      if (productosDe.size > 1) {
+        sinPareja.push({
+          variantId: v.id,
+          variante,
+          motivo: 'Hay varios productos del ERP con ese nombre',
+        });
+        continue;
+      }
+      const tallasDe = [...productosDe.values()][0];
+      const talla = tallaDeVariante(
+        v.titulo,
+        tallasDe.map((t) => t.talla),
+      );
+      const t = tallasDe.find((x) => x.talla === talla);
+      if (!t) {
+        sinPareja.push({
+          variantId: v.id,
+          variante,
+          motivo: `El ERP no tiene la talla «${v.titulo}» (tiene ${tallasDe.map((x) => x.talla).join(', ')})`,
+        });
+        continue;
+      }
+      if (
+        tallaVinculada.has(t.productoTallaId) ||
+        usadas.has(t.productoTallaId)
+      ) {
+        sinPareja.push({
+          variantId: v.id,
+          variante,
+          motivo: `${t.producto} ${t.talla} ya está vinculado a otra variante`,
+        });
+        continue;
+      }
+      usadas.add(t.productoTallaId);
+      pares.push({
+        variantId: v.id,
+        variante,
+        productoTallaId: t.productoTallaId,
+        erp: `${t.producto} ${t.talla}`,
+      });
+    }
+    return { pares, sinPareja };
+  }
+
+  /** Guarda los vínculos confirmados en la vista previa. */
+  async confirmarVinculos(
+    pares: { productoTallaId: string; variantId: string }[],
+  ) {
+    const [variantes, tallas] = await Promise.all([
+      this.shopify.listarVariantes(),
+      this.tallasErp(),
+    ]);
+    const varPorId = new Map(variantes.map((v) => [v.id, v]));
+    const tallaPorId = new Map(tallas.map((t) => [t.productoTallaId, t]));
+    const vinculadas: string[] = [];
+    const errores: string[] = [];
+    for (const p of pares) {
+      const v = varPorId.get(p.variantId);
+      const t = tallaPorId.get(p.productoTallaId);
+      if (!v || !t) {
+        errores.push(`${p.variantId}: ya no existe en Shopify o en el ERP`);
+        continue;
+      }
+      await this.guardarVinculo(t, v);
+      vinculadas.push(
+        `${v.productoTitulo} · ${v.titulo} → ${t.producto} ${t.talla}`,
+      );
+    }
+    await this.registrar({
+      tipo: 'productos',
+      descripcion: `Auto-vincular por nombre: ${vinculadas.length} vinculadas${errores.length ? `, ${errores.length} con error` : ''}`,
+      respuesta: { vinculadas, errores },
+      ok: !errores.length,
+      error: errores.join('; ') || null,
+    });
+    if (vinculadas.length) this.solicitar();
+    return { vinculadas, errores };
+  }
+
+  /** Vínculos cuya variante no tiene SKU en Shopify y el SKU del ERP que se escribiría. */
+  async propuestaSkus() {
+    const [variantes, tallas, vinculos] = await Promise.all([
+      this.shopify.listarVariantes(),
+      this.tallasErp(),
+      this.vinculos(),
+    ]);
+    const varPorId = new Map(variantes.map((v) => [v.id, v]));
+    const tallaPorId = new Map(tallas.map((t) => [t.productoTallaId, t]));
+    const usados = new Set(
+      variantes.map((v) => normalizarSku(v.sku)).filter(Boolean),
+    );
+    const cambios: { vinculoId: string; variante: string; sku: string }[] = [];
+    const sinSku: { vinculoId: string; variante: string; motivo: string }[] =
+      [];
+    for (const b of vinculos) {
+      const v = varPorId.get(b.shopifyVariantId);
+      if (!v || normalizarSku(v.sku)) continue;
+      const t = tallaPorId.get(b.productoTallaId);
+      const variante = `${v.productoTitulo} · ${v.titulo}`;
+      if (!t?.skuErp) {
+        sinSku.push({
+          vinculoId: b.id,
+          variante,
+          motivo:
+            'El producto del ERP no tiene foto del catálogo (de ahí sale el SKU)',
+        });
+        continue;
+      }
+      if (usados.has(normalizarSku(t.skuErp))) {
+        sinSku.push({
+          vinculoId: b.id,
+          variante,
+          motivo: `El SKU ${t.skuErp} ya lo usa otra variante`,
+        });
+        continue;
+      }
+      usados.add(normalizarSku(t.skuErp));
+      cambios.push({ vinculoId: b.id, variante, sku: t.skuErp });
+    }
+    return { cambios, sinSku };
+  }
+
+  /** Escribe en Shopify el SKU del ERP (solo el SKU) de los vínculos elegidos. */
+  async escribirSkus(vinculoIds: string[]) {
+    const { cambios } = await this.propuestaSkus();
+    const elegidos = cambios.filter((c) => vinculoIds.includes(c.vinculoId));
+    const vinculos = await this.vinculos();
+    const porId = new Map(vinculos.map((v) => [v.id, v]));
+    const porProducto = new Map<
+      string,
+      { v: (typeof vinculos)[number]; c: (typeof elegidos)[number] }[]
+    >();
+    for (const c of elegidos) {
+      const v = porId.get(c.vinculoId)!;
+      porProducto.set(v.shopifyProductId, [
+        ...(porProducto.get(v.shopifyProductId) ?? []),
+        { v, c },
+      ]);
+    }
+    const escritos: string[] = [];
+    const errores: string[] = [];
+    for (const [productId, lote] of porProducto) {
+      const r = await this.shopify.escribirSkus(
+        productId,
+        lote.map((x) => ({ id: x.v.shopifyVariantId, sku: x.c.sku })),
+      );
+      await this.registrar({
+        tipo: 'sku',
+        descripcion: `SKU en Shopify: ${lote.map((x) => `${x.c.variante} → ${x.c.sku}`).join(', ')}`,
+        referencia: productId,
+        solicitud: r.solicitud,
+        respuesta: r.respuesta,
+        ok: r.ok,
+        error: r.error ?? null,
+      });
+      if (!r.ok) {
+        errores.push(`${lote[0].c.variante}: ${r.error}`);
+        continue;
+      }
+      for (const x of lote) {
+        await this.db
+          .update(shopifyVinculos)
+          .set({ sku: x.c.sku, updatedAt: new Date() })
+          .where(eq(shopifyVinculos.id, x.v.id));
+        escritos.push(`${x.c.variante} → ${x.c.sku}`);
+      }
+    }
+    return { escritos, errores };
+  }
+
+  /**
+   * Lo que haría "Sincronizar ahora": cuántas variantes quedarían en 0,
+   * cuántas cambian, cuántas siguen igual y cuántas se saltan (sin receta o
+   * con insumos sin cargar). No envía nada.
+   */
+  async resumenSincronizacion() {
+    const [config, vinculos] = await Promise.all([
+      this.config(),
+      this.vinculos(),
+    ]);
+    const stock = await this.estadoStock(config.topeStock);
+    const conInventario = vinculos.filter((v) => v.inventoryItemId);
+    const saltadas: { titulo: string; motivo: MotivoSaltoStock }[] = [];
+    const enCero: string[] = [];
+    let cambian = 0;
+    let sinCambio = 0;
+    for (const v of conInventario) {
+      const e = stock.get(v.productoTallaId) ?? {
+        cantidad: 0,
+        salto: 'sin_receta' as const,
+      };
+      if (e.salto) {
+        saltadas.push({ titulo: v.titulo, motivo: e.salto });
+        continue;
+      }
+      if (e.cantidad === 0) enCero.push(v.titulo);
+      if (e.cantidad === v.ultimoStock) sinCambio++;
+      else cambian++;
+    }
+    return {
+      publicarStock: config.sincronizarStock,
+      sincronizarPrecios: config.sincronizarPrecios,
+      tope: config.topeStock,
+      total: conInventario.length,
+      enCero,
+      cambian,
+      sinCambio,
+      saltadas,
+    };
+  }
+
   // ---------- Disponibilidad y precios ----------
 
-  /** Unidades que se pueden armar de cada talla vinculada (con tope). */
-  async cantidadesArmables(tope: number): Promise<Map<string, number>> {
+  /**
+   * Qué se publicaría de cada talla vinculada: las unidades que se pueden armar
+   * (con tope) o por qué se salta. Se salta (no se toca en Shopify) si no tiene
+   * receta, o si algún insumo de su receta nunca se cargó (stock 0 y costo 0):
+   * así no se agota en la tienda algo que el ERP todavía no conoce.
+   */
+  async estadoStock(tope: number): Promise<Map<string, EstadoStock>> {
     const vinculos = await this.vinculos();
     if (!vinculos.length) return new Map();
     const ids = vinculos.map((v) => v.productoTallaId);
-    const [disponible, lineas, tallas] = await Promise.all([
+    const [disponible, lineas, tallas, sinCargar] = await Promise.all([
       this.disponibilidad.disponibleDe(),
       this.db
         .select()
@@ -432,19 +718,32 @@ export class ShopifySyncService implements OnModuleDestroy {
         .from(productoTallas)
         .innerJoin(productos, eq(productos.id, productoTallas.productoId))
         .where(inArray(productoTallas.id, ids)),
+      this.db
+        .select({ id: insumos.id })
+        .from(insumos)
+        .where(
+          and(eq(insumos.stockActual, '0'), eq(insumos.costoPromedio, '0')),
+        ),
     ]);
     const activa = new Map(
       tallas.map((t) => [t.id, t.activo && t.productoActivo]),
     );
-    const r = new Map<string, number>();
+    const noCargado = new Set(sinCargar.map((i) => i.id));
+    const r = new Map<string, EstadoStock>();
     for (const id of ids) {
       const receta = lineas
-        .filter((l) => l.productoTallaId === id)
+        .filter((l) => l.productoTallaId === id && Number(l.cantidad) > 0)
         .map((l) => ({ insumoId: l.insumoId, cantidad: Number(l.cantidad) }));
-      r.set(
-        id,
-        activa.get(id) ? unidadesArmables(receta, disponible, tope) : 0,
-      );
+      if (!receta.length) r.set(id, { cantidad: 0, salto: 'sin_receta' });
+      else if (receta.some((l) => noCargado.has(l.insumoId)))
+        r.set(id, { cantidad: 0, salto: 'insumos_sin_cargar' });
+      else
+        r.set(id, {
+          cantidad: activa.get(id)
+            ? unidadesArmables(receta, disponible, tope)
+            : 0,
+          salto: null,
+        });
     }
     return r;
   }
@@ -485,10 +784,13 @@ export class ShopifySyncService implements OnModuleDestroy {
     let precios = 0;
 
     if (config.sincronizarStock) {
-      const cantidades = await this.cantidadesArmables(config.topeStock);
+      const estados = await this.estadoStock(config.topeStock);
+      // Sin receta o con insumos sin cargar: no se toca su stock en Shopify.
       const cambios = vinculos
         .filter((v) => v.inventoryItemId)
-        .map((v) => ({ v, cantidad: cantidades.get(v.productoTallaId) ?? 0 }))
+        .map((v) => ({ v, e: estados.get(v.productoTallaId) }))
+        .filter((x) => x.e && !x.e.salto)
+        .map((x) => ({ v: x.v, cantidad: x.e!.cantidad }))
         .filter((c) => opciones.forzar || c.cantidad !== c.v.ultimoStock);
       // Shopify acepta hasta 250 cantidades por llamada.
       for (let i = 0; i < cambios.length; i += 250) {
