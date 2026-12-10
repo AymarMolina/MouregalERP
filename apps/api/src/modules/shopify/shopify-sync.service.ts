@@ -7,6 +7,7 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import {
+  TIPOS_PERECIBLES_DEFECTO,
   WEBHOOKS_SHOPIFY,
   normalizarNombreProducto,
   normalizarSku,
@@ -119,19 +120,34 @@ export class ShopifySyncService implements OnModuleDestroy {
         sincronizarStock: false,
         sincronizarPrecios: false,
         topeStock: 20,
+        tiposPerecibles: TIPOS_PERECIBLES_DEFECTO,
+        envioGratisDesde: '220' as string | null,
+        tarifaShalom: '5',
+        tarifaFueraCobertura: false,
         updatedAt: new Date(),
       }
     );
   }
 
   async guardarConfig(input: ConfigShopifyInput) {
+    const { envioGratisDesde, tarifaShalom, ...resto } = input;
+    const valores = {
+      ...resto,
+      ...(envioGratisDesde !== undefined
+        ? {
+            envioGratisDesde:
+              envioGratisDesde === null ? null : String(envioGratisDesde),
+          }
+        : {}),
+      ...(tarifaShalom !== undefined
+        ? { tarifaShalom: String(tarifaShalom) }
+        : {}),
+      updatedAt: new Date(),
+    };
     await this.db
       .insert(shopifyConfig)
-      .values({ id: 1, ...input, updatedAt: new Date() })
-      .onConflictDoUpdate({
-        target: shopifyConfig.id,
-        set: { ...input, updatedAt: new Date() },
-      });
+      .values({ id: 1, ...valores })
+      .onConflictDoUpdate({ target: shopifyConfig.id, set: valores });
     this.solicitar();
     return this.config();
   }

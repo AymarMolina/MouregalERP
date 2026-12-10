@@ -10,6 +10,8 @@ import {
   ShopifyService,
   type ConexionShopify,
   type EstadoShopify,
+  type CarrierShopify,
+  type PanelEnvio,
   type PanelWebhooks,
   type PropuestaPorNombre,
   type PropuestaSkus,
@@ -25,7 +27,7 @@ import { IconComponent } from "../../shared/icon/icon.component";
 import { Tabla, coincideBusqueda } from "../../shared/tabla/tabla";
 import { TABLA_CONTROLES } from "../../shared/tabla/tabla-controles.component";
 
-type Pestana = "pedidos" | "vincular" | "webhooks" | "registro" | "ajustes";
+type Pestana = "pedidos" | "vincular" | "webhooks" | "envio" | "registro" | "ajustes";
 
 const CLASE_ESTADO: Record<EstadoPedidoShopify, string> = {
   creado: "badge-success",
@@ -139,6 +141,7 @@ const CLASE_ESTADO: Record<EstadoPedidoShopify, string> = {
         <button type="button" class="tab" [class.tab-active]="pestana() === 'pedidos'" (click)="pestana.set('pedidos')">Pedidos de la tienda <span class="tab-count">{{ pedidos().length }}</span></button>
         <button type="button" class="tab" [class.tab-active]="pestana() === 'vincular'" (click)="abrirVincular()">Vincular con Shopify</button>
         <button type="button" class="tab" [class.tab-active]="pestana() === 'webhooks'" (click)="abrirWebhooks()">Webhooks</button>
+        <button type="button" class="tab" [class.tab-active]="pestana() === 'envio'" (click)="abrirEnvio()">Envío</button>
         <button type="button" class="tab" [class.tab-active]="pestana() === 'registro'" (click)="pestana.set('registro')">Registro <span class="tab-count">{{ fallidos() }}</span></button>
         <button type="button" class="tab" [class.tab-active]="pestana() === 'ajustes'" (click)="pestana.set('ajustes')">Ajustes</button>
       </nav>
@@ -177,8 +180,16 @@ const CLASE_ESTADO: Record<EstadoPedidoShopify, string> = {
                         <div class="text-[13px] text-muted tabular-nums">{{ p.telefono ?? "Sin teléfono" }}</div>
                       </td>
                       <td class="text-[13px]">
-                        <div>{{ p.entrega.fechaEntrega ? fecha(p.entrega.fechaEntrega) : "Sin fecha" }} · {{ p.entrega.horario ?? "sin horario" }}</div>
-                        <div class="text-muted">{{ p.entrega.distritoNombre ?? "Sin distrito" }}</div>
+                        @if (p.entrega.provincia) {
+                          <div class="font-semibold">Provincia · Agencia Shalom</div>
+                          <div class="text-muted">{{ p.entrega.agenciaShalom ?? "Agencia sin indicar" }}</div>
+                        } @else {
+                          <div>{{ p.entrega.fechaEntrega ? fecha(p.entrega.fechaEntrega) : "Sin fecha" }} · {{ p.entrega.horario ?? "sin horario" }}</div>
+                          <div class="text-muted">{{ p.entrega.distritoNombre ?? "Sin distrito" }}</div>
+                        }
+                        @if (p.entrega.envio) {
+                          <div class="text-[12px] text-muted">{{ p.entrega.envio }}</div>
+                        }
                       </td>
                       <td class="text-[13px]">
                         @for (l of p.lineas; track $index) {
@@ -413,6 +424,79 @@ const CLASE_ESTADO: Record<EstadoPedidoShopify, string> = {
           </div>
         }
 
+        @case ("envio") {
+          <section class="card mb-5 p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <h2 class="panel-title mb-1">Envío calculado en el checkout</h2>
+                <p class="text-[13px] text-muted">Shopify le pregunta al ERP cuánto cobrar de envío según el distrito (tarifario de Distritos, columna Moto). A provincia solo se ofrece la agencia Shalom si nada del carrito es perecible.</p>
+              </div>
+              <button type="button" class="btn-secondary" [disabled]="registrandoEnvio()" (click)="registrarEnvio()">
+                {{ registrandoEnvio() ? "Registrando..." : panelEnvio()?.carrier ? "Actualizar en Shopify" : "Registrar cálculo de envío" }}
+              </button>
+            </div>
+            @if (panelEnvio(); as pe) {
+              <dl class="mt-4 grid max-w-[720px] grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
+                <dt class="text-muted">Estado</dt>
+                <dd>
+                  @if (pe.carrier; as c) {
+                    <span [class]="'badge ' + (c.active ? 'badge-success' : 'badge-warn')">{{ c.active ? "Activo" : "Inactivo" }}</span>
+                    <span class="ml-2">{{ c.formattedName || c.name }}</span>
+                  } @else {
+                    <span class="badge badge-warn">No registrado</span>
+                  }
+                </dd>
+                <dt class="text-muted">URL que llama Shopify</dt>
+                <dd class="flex items-center gap-2">
+                  <code class="break-all text-[13px]">{{ pe.callbackUrl }}</code>
+                  <button type="button" class="btn-action" (click)="copiar(pe.callbackUrl)" title="Copiar" aria-label="Copiar URL"><app-icon name="copiar" [size]="16" /></button>
+                </dd>
+                @if (pe.carrier && pe.carrier.callbackUrl !== pe.callbackUrl) {
+                  <dt class="text-muted">En Shopify apunta a</dt>
+                  <dd class="break-all text-saldo">{{ pe.carrier.callbackUrl }} (pulsa «Actualizar en Shopify»)</dd>
+                }
+                @if (pe.otros.length) {
+                  <dt class="text-muted">Otros servicios</dt>
+                  <dd>{{ nombresCarriers(pe.otros) }}</dd>
+                }
+              </dl>
+            } @else {
+              <p class="mt-4 text-muted">Consultando Shopify...</p>
+            }
+            @if (errorEnvio(); as err) {
+              <div class="mt-4 rounded-[10px] border-l-4 border-l-[#B3261E] bg-brand-soft p-3" role="alert">
+                <div class="font-semibold">Shopify respondió:</div>
+                <pre class="mt-1 whitespace-pre-wrap text-[13px] text-error">{{ err }}</pre>
+                <p class="mt-2 text-[13px] text-muted">Si dice que faltan permisos, agrega <code>read_shipping</code> y <code>write_shipping</code> en el Dev Dashboard y vuelve a instalar la app. Si dice que la tienda no tiene tarifas calculadas («carrier calculated shipping»), hay que activarlas en el plan de Shopify.</p>
+              </div>
+            }
+          </section>
+
+          <section class="card p-5">
+            <h2 class="panel-title mb-3">Reglas del envío</h2>
+            <label class="mb-3 block max-w-[560px]">
+              <span class="field-label">Tipos de producto perecibles (no van a provincia)</span>
+              <input type="text" class="input" [value]="reglasEnvio().tipos" (input)="cambiarReglaEnvio('tipos', $any($event.target).value)" placeholder="Ramo, Buchón, Arreglo, Box de regalo" />
+              <span class="mt-1 block text-[12px] text-muted">Separados por coma. Se comparan con el «Tipo de producto» de Shopify; si un producto no tiene tipo, se busca en su nombre.</span>
+            </label>
+            <div class="mb-3 flex flex-wrap gap-4">
+              <label class="block w-[220px]">
+                <span class="field-label">Envío gratis en Lima desde (S/)</span>
+                <input type="number" min="0" step="0.1" class="input" [value]="reglasEnvio().gratis" (input)="cambiarReglaEnvio('gratis', $any($event.target).value)" placeholder="Vacío: nunca" />
+              </label>
+              <label class="block w-[220px]">
+                <span class="field-label">Agencia Shalom (S/)</span>
+                <input type="number" min="0" step="0.1" class="input" [value]="reglasEnvio().shalom" (input)="cambiarReglaEnvio('shalom', $any($event.target).value)" />
+              </label>
+            </div>
+            <label class="mb-3 flex items-start gap-3">
+              <input type="checkbox" class="mt-0.5 h-5 w-5 accent-[#C2185B]" [checked]="reglasEnvio().fuera" (change)="cambiarReglaEnvio('fuera', $any($event.target).checked)" />
+              <span><span class="font-semibold">Lima fuera del tarifario: ofrecer «Fuera de cobertura – coordina por WhatsApp» (S/ 0)</span><span class="block text-[13px] text-muted">Apagado: si el distrito no está en el tarifario, Shopify no muestra envío y no deja pagar.</span></span>
+            </label>
+            <button type="button" class="btn-secondary" [disabled]="guardando()" (click)="guardarReglasEnvio()">{{ guardando() ? "Guardando..." : "Guardar reglas" }}</button>
+          </section>
+        }
+
         @case ("ajustes") {
           @if (estado(); as s) {
             <section class="card mb-5 p-5">
@@ -623,7 +707,7 @@ export class IntegracionesComponent {
   readonly claseEstado = CLASE_ESTADO;
   readonly origen = window.location.origin;
   readonly webhooks = Object.entries(WEBHOOKS_SHOPIFY).map(([ruta, topic]) => ({ ruta, topic }));
-  readonly tipoRegistro: Partial<Record<string, string>> = { inventario: "Stock", precio: "Precio", pedido: "Pedido", productos: "Vínculos", webhook: "Webhook", conexion: "Conexión", sku: "SKU" };
+  readonly tipoRegistro: Partial<Record<string, string>> = { inventario: "Stock", precio: "Precio", pedido: "Pedido", productos: "Vínculos", webhook: "Webhook", conexion: "Conexión", sku: "SKU", tarifas: "Envío (checkout)", envio: "Envío" };
 
   readonly pestana = signal<Pestana>("pedidos");
   readonly estado = signal<EstadoShopify | null>(null);
@@ -644,6 +728,10 @@ export class IntegracionesComponent {
   readonly panelWebhooks = signal<PanelWebhooks | null>(null);
   readonly registrandoWebhooks = signal(false);
   readonly probando = signal(false);
+  readonly panelEnvio = signal<PanelEnvio | null>(null);
+  readonly errorEnvio = signal<string | null>(null);
+  readonly registrandoEnvio = signal(false);
+  readonly reglasEnvio = signal({ tipos: "", gratis: "", shalom: "5", fuera: false });
   ajuste: { fechaEntrega?: string; horario?: string; distritoId?: string } = {};
 
   readonly enRevision = computed(() => this.pedidos().filter((p) => p.estado === "requiere_revision" || p.estado === "error").length);
@@ -691,7 +779,13 @@ export class IntegracionesComponent {
     try {
       const [estado, pedidos, registro] = await Promise.all([this.api.estado(), this.api.pedidos(), this.api.registro()]);
       this.estado.set(estado);
-      this.ajustes.set({ ...estado.config });
+      this.ajustes.set({ sincronizarStock: estado.config.sincronizarStock, sincronizarPrecios: estado.config.sincronizarPrecios, topeStock: estado.config.topeStock });
+      this.reglasEnvio.set({
+        tipos: (estado.config.tiposPerecibles ?? []).join(", "),
+        gratis: estado.config.envioGratisDesde === null ? "" : String(Number(estado.config.envioGratisDesde)),
+        shalom: String(Number(estado.config.tarifaShalom ?? 5)),
+        fuera: !!estado.config.tarifaFueraCobertura,
+      });
       this.pedidos.set(pedidos);
       this.registro.set(registro);
       this.error.set(null);
@@ -971,6 +1065,78 @@ export class IntegracionesComponent {
       await this.cargar();
     } catch (err) {
       this.avisos.error(mensajeError(err, "No se pudieron guardar los ajustes"));
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+
+  async abrirEnvio(): Promise<void> {
+    this.pestana.set("envio");
+    try {
+      const p = await this.api.panelEnvio();
+      this.panelEnvio.set(p);
+      this.errorEnvio.set(p.error);
+    } catch (err) {
+      this.errorEnvio.set(mensajeError(err, "No se pudo consultar Shopify"));
+    }
+  }
+
+  nombresCarriers(lista: CarrierShopify[]): string {
+    return lista.map((c) => `${c.formattedName || c.name}${c.active ? "" : " (inactivo)"}`).join(", ");
+  }
+
+  async registrarEnvio(): Promise<void> {
+    const ok = await this.dialogo.confirmar({
+      titulo: this.panelEnvio()?.carrier ? "¿Actualizar el cálculo de envío en Shopify?" : "¿Registrar el cálculo de envío en Shopify?",
+      detalle: "Desde ahora el checkout de la tienda pedirá al ERP las tarifas de envío por distrito (y la agencia Shalom para provincia).",
+      aceptar: "Registrar",
+    });
+    if (!ok) return;
+    this.registrandoEnvio.set(true);
+    try {
+      const r = await this.api.registrarEnvio();
+      this.panelEnvio.set(r);
+      this.errorEnvio.set(r.ok ? null : r.error);
+      if (r.ok) this.avisos.exito("Cálculo de envío registrado en Shopify");
+      else this.avisos.error("Shopify no aceptó el cálculo de envío");
+      await this.cargar();
+    } catch (err) {
+      this.errorEnvio.set(mensajeError(err, "No se pudo registrar"));
+    } finally {
+      this.registrandoEnvio.set(false);
+    }
+  }
+
+  cambiarReglaEnvio<K extends "tipos" | "gratis" | "shalom" | "fuera">(k: K, v: { tipos: string; gratis: string; shalom: string; fuera: boolean }[K]): void {
+    this.reglasEnvio.update((r) => ({ ...r, [k]: v }));
+  }
+
+  async guardarReglasEnvio(): Promise<void> {
+    const c = this.estado()?.config;
+    if (!c) return;
+    const r = this.reglasEnvio();
+    const gratis = r.gratis.trim() === "" ? null : Number(r.gratis);
+    const shalom = Number(r.shalom);
+    if ((gratis !== null && !(gratis >= 0)) || !(shalom >= 0)) {
+      this.avisos.error("Revisa los montos: deben ser números de 0 o más");
+      return;
+    }
+    this.guardando.set(true);
+    try {
+      // Los interruptores de stock y precios se mandan como están guardados (no los de la otra pestaña).
+      await this.api.guardarConfig({
+        sincronizarStock: c.sincronizarStock,
+        sincronizarPrecios: c.sincronizarPrecios,
+        topeStock: c.topeStock,
+        tiposPerecibles: r.tipos.split(",").map((t) => t.trim()).filter(Boolean),
+        envioGratisDesde: gratis,
+        tarifaShalom: shalom,
+        tarifaFueraCobertura: r.fuera,
+      });
+      this.avisos.exito("Reglas de envío guardadas");
+      await this.cargar();
+    } catch (err) {
+      this.avisos.error(mensajeError(err, "No se pudieron guardar las reglas"));
     } finally {
       this.guardando.set(false);
     }

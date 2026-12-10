@@ -87,9 +87,13 @@ export interface PedidoShopifyEntrada {
   cliente: { nombre: string; telefono: string | null; email: string | null };
   fechaEntrega: string;
   horaEntrega: string;
-  distritoId: string;
-  direccion: string;
+  /** recojo = envío a provincia por agencia: sin distrito ni vehículo. */
+  tipoEntrega?: 'delivery' | 'recojo';
+  distritoId: string | null;
+  direccion: string | null;
   referencia: string | null;
+  /** Va al historial (p. ej. "Envío a provincia por Agencia Shalom: …"). */
+  notaEntrega?: string | null;
   nombreReceptor: string | null;
   telefonoReceptor: string | null;
   dedicatoria: string | null;
@@ -1231,7 +1235,7 @@ export class PedidosService {
       .values({
         codigo,
         canal: 'shopify',
-        tipoEntrega: 'delivery',
+        tipoEntrega: e.tipoEntrega ?? 'delivery',
         clienteId: cliente.id,
         estado: 'pendiente',
         fechaEntrega: e.fechaEntrega,
@@ -1242,7 +1246,7 @@ export class PedidosService {
         telefonoReceptor: e.telefonoReceptor,
         nombreReceptor: e.nombreReceptor,
         dedicatoria: e.dedicatoria,
-        vehiculo,
+        vehiculo: e.tipoEntrega === 'recojo' ? null : vehiculo,
         subtotalProductos: String(subtotalProductos),
         costoEnvio: String(round2(e.costoEnvio)),
         descuento: String(round2(e.descuento)),
@@ -1272,6 +1276,7 @@ export class PedidosService {
       usuarioId: null,
       nota: [
         `Pedido de Shopify ${e.nombre}`,
+        e.notaEntrega ?? null,
         faltan.length ? `Stock insuficiente: ${faltan.join(', ')}` : null,
       ]
         .filter(Boolean)

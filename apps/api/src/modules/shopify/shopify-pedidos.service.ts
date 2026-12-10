@@ -6,8 +6,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  CODIGO_TARIFA,
   buscarDistrito,
+  esTextoProvincia,
   extraerDatosEntrega,
+  normalizarClave,
   gidShopify,
   horaInicioDeHorario,
   idNumericoShopify,
@@ -56,7 +59,12 @@ export interface OrdenShopify {
   } | null;
   shipping_address?: DireccionShopify | null;
   billing_address?: DireccionShopify | null;
-  shipping_lines?: { price?: string; discounted_price?: string }[];
+  shipping_lines?: {
+    price?: string;
+    discounted_price?: string;
+    title?: string | null;
+    code?: string | null;
+  }[];
   total_shipping_price_set?: { shop_money?: { amount?: string } };
   line_items?: LineaShopify[];
 }
@@ -100,7 +108,16 @@ export interface EntregaPedidoShopify extends DatosEntregaShopify {
   distritoNombre: string | null;
   direccion: string | null;
   referencia: string | null;
+  /** Envío a provincia por agencia (Shalom): sin fecha, horario ni distrito. */
+  provincia?: boolean;
+  /** Agencia Shalom elegida (atributo del carrito "Agencia Shalom"). */
+  agenciaShalom?: string | null;
+  /** Título de la tarifa de envío elegida en el checkout. */
+  envio?: string | null;
 }
+
+const hoyLima = () =>
+  new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
 
 const num = (s: string | number | null | undefined) => {
   const n = Number(s ?? 0);
@@ -249,6 +266,20 @@ export class ShopifyPedidosService {
     ajuste?: ReintentoPedidoShopifyInput,
   ): Promise<EntregaPedidoShopify> {
     const dir = orden.shipping_address ?? orden.billing_address ?? null;
+    const envio = orden.shipping_lines?.[0] ?? null;
+    const envioTitulo = envio?.title?.trim() || null;
+    const agenciaShalom =
+      (orden.note_attributes ?? [])
+        .find((a) =>
+          ['agencia shalom', 'agencia'].includes(normalizarClave(a.name)),
+        )
+        ?.value?.toString()
+        .trim() || null;
+    const provincia =
+      !!agenciaShalom ||
+      esTextoProvincia(datos.distrito) ||
+      envio?.code === CODIGO_TARIFA.shalom ||
+      esTextoProvincia(envioTitulo);
     const listaDistritos = await this.db
       .select({
         id: distritos.id,
@@ -262,11 +293,38 @@ export class ShopifyPedidosService {
       : (buscarDistrito(datos.distrito, activos) ??
         buscarDistrito(dir?.city, activos) ??
         buscarDistrito(dir?.address2, activos) ??
-        buscarDistrito(dir?.province, activos));
+        buscarDistrito(dir?.province, activos) ??
+        // "Delivery en Lima – Miraflores": la tarifa que calculó el ERP.
+        (envio?.code === CODIGO_TARIFA.lima
+          ? buscarDistrito(envioTitulo?.split(/[–-]/).pop(), activos)
+          : null));
     const horario = ajuste?.horario || datos.horario;
+    if (provincia)
+      return {
+        ...datos,
+        horario,
+        provincia: true,
+        agenciaShalom,
+        envio: envioTitulo,
+        fechaEntrega:
+          ajuste?.fechaEntrega ?? parsearFechaEntrega(datos.fecha) ?? hoyLima(),
+        horaEntrega: horaInicioDeHorario(horario),
+        distritoId: null,
+        distritoNombre: null,
+        direccion:
+          `Agencia Shalom` + (agenciaShalom ? `: ${agenciaShalom}` : ''),
+        referencia:
+          [dir?.address1, dir?.address2, dir?.city, dir?.province, orden.note]
+            .map((x) => x?.trim())
+            .filter(Boolean)
+            .join(' · ') || null,
+      };
     return {
       ...datos,
       horario,
+      provincia: false,
+      agenciaShalom,
+      envio: envioTitulo,
       fechaEntrega: ajuste?.fechaEntrega ?? parsearFechaEntrega(datos.fecha),
       horaEntrega: horaInicioDeHorario(horario),
       distritoId: distrito?.id ?? null,
@@ -353,19 +411,20 @@ export class ShopifyPedidosService {
       if (!l.productoTallaId)
         motivos.push(`SKU sin vincular: ${l.sku ?? 'sin SKU'} (${l.titulo})`);
     if (!lineas.length) motivos.push('El pedido no trae productos');
-    if (!entrega.fechaEntrega)
+    if (!entrega.provincia && !entrega.fechaEntrega)
       motivos.push(
         entrega.fecha
           ? `Fecha de entrega no reconocida: "${entrega.fecha}"`
           : 'Falta la fecha de entrega',
       );
-    if (!entrega.distritoId)
+    if (!entrega.provincia && !entrega.distritoId)
       motivos.push(
         entrega.distritoNombre
           ? `Distrito no reconocido o sin cobertura: "${entrega.distritoNombre}"`
           : 'Falta el distrito de entrega',
       );
-    if (!entrega.direccion) motivos.push('Falta la dirección de entrega');
+    if (!entrega.provincia && !entrega.direccion)
+      motivos.push('Falta la dirección de entrega');
 
     const base = {
       shopifyOrderId,
@@ -424,8 +483,12 @@ export class ShopifyPedidosService {
           cliente: { nombre: clienteNombre, telefono, email: base.email },
           fechaEntrega: entrega.fechaEntrega!,
           horaEntrega: entrega.horaEntrega ?? '12:00',
-          distritoId: entrega.distritoId!,
-          direccion: entrega.direccion!,
+          tipoEntrega: entrega.provincia ? 'recojo' : 'delivery',
+          distritoId: entrega.distritoId,
+          direccion: entrega.direccion,
+          notaEntrega: entrega.provincia
+            ? `Envío a provincia por ${entrega.direccion}${entrega.referencia ? ` (${entrega.referencia})` : ''}`
+            : null,
           referencia: entrega.referencia,
           nombreReceptor: entrega.recibe ?? null,
           telefonoReceptor: normalizarTelefonoPe(entrega.telefonoRecibe),
@@ -445,7 +508,10 @@ export class ShopifyPedidosService {
           pagado: montoPagado(orden),
         });
         const avisos = [
-          ...(entrega.horaEntrega
+          ...(entrega.provincia
+            ? [`Provincia: despachar por ${entrega.direccion}`]
+            : []),
+          ...(entrega.horaEntrega || entrega.provincia
             ? []
             : ['Sin horario reconocido: quedó a las 12:00']),
           ...(r.faltantes.length

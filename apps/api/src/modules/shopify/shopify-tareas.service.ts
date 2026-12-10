@@ -12,6 +12,7 @@ import { tap, type Observable } from 'rxjs';
 import { ShopifyClient } from './shopify.client';
 import { ShopifyPedidosService } from './shopify-pedidos.service';
 import { ShopifySyncService } from './shopify-sync.service';
+import { ShopifyTarifasService } from './shopify-tarifas.service';
 
 /** Cada cuánto se reconcilia todo con Shopify. */
 export const RECONCILIAR_CADA_MS = 15 * 60_000;
@@ -32,6 +33,7 @@ export class ShopifyTareasService
     private readonly shopify: ShopifyClient,
     private readonly pedidos: ShopifyPedidosService,
     private readonly sync: ShopifySyncService,
+    private readonly tarifas: ShopifyTarifasService,
   ) {}
 
   onApplicationBootstrap() {
@@ -52,6 +54,7 @@ export class ShopifyTareasService
       for (const w of await this.pedidos.pendientes())
         await this.pedidos.procesarWebhook(w.id);
       if (this.shopify.configurado()) {
+        await this.tarifas.refrescarTipos();
         const r = await this.sync.sincronizar({ forzar: true });
         this.log.log(`Reconciliación: ${r.stock} stock, ${r.precios} precios`);
       }

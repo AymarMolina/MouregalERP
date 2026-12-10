@@ -116,6 +116,45 @@ class ShopifyFalso {
     ubicacionActiva: true,
     error: null,
   });
+  tiposDeProducto = async () =>
+    new Map([
+      ['9001', 'Ramo'],
+      ['9099', 'Peluche'],
+    ]);
+  carriers: {
+    id: string;
+    name: string;
+    formattedName: string | null;
+    callbackUrl: string | null;
+    active: boolean;
+    supportsServiceDiscovery: boolean;
+  }[] = [];
+  /** Si tiene texto, Shopify rechaza el servicio de envío con ese error. */
+  errorCarrier = '';
+  listarCarriers = async () => this.carriers;
+  guardarCarrier = async (
+    datos: { name: string; callbackUrl: string },
+    existenteId?: string,
+  ) => {
+    if (this.errorCarrier)
+      return {
+        ok: false,
+        solicitud: datos,
+        respuesta: {},
+        error: this.errorCarrier,
+      };
+    const nuevo = {
+      id:
+        existenteId ??
+        `gid://shopify/DeliveryCarrierService/${this.carriers.length + 1}`,
+      formattedName: datos.name,
+      active: true,
+      supportsServiceDiscovery: true,
+      ...datos,
+    };
+    this.carriers = [...this.carriers.filter((c) => c.id !== nuevo.id), nuevo];
+    return { ok: true, solicitud: datos, respuesta: {} };
+  };
   /** Última cantidad enviada para un inventory item. */
   ultimo(item: string) {
     for (let i = this.inventario.length - 1; i >= 0; i--) {
@@ -704,6 +743,195 @@ describe('Shopify (e2e)', () => {
       panel.variantes.find((v: { id: string }) => v.id === V_M).vinculo
         .saltoStock,
     ).toBe('sin_receta');
+  });
+
+  it('calcula el envío del checkout con el tarifario y registra el servicio en Shopify', async () => {
+    const tarifa = (rate: object, firma?: string) => {
+      const crudo = JSON.stringify({ rate });
+      const r = http()
+        .post('/api/shopify/tarifas')
+        .set('Content-Type', 'application/json');
+      if (firma !== undefined) r.set('X-Shopify-Hmac-Sha256', firma);
+      return r.send(crudo);
+    };
+    const firmar = (rate: object) =>
+      createHmac('sha256', SECRETO)
+        .update(JSON.stringify({ rate }))
+        .digest('base64');
+    const ramo = {
+      name: 'Ramo Clásico de Rosas - S',
+      sku: 'MOU-900-S',
+      quantity: 1,
+      price: 8900,
+      product_id: 9001,
+    };
+    const peluche = {
+      name: 'Producto sin ERP',
+      quantity: 1,
+      price: 5000,
+      product_id: 9099,
+    };
+    const lima = {
+      destination: {
+        country: 'PE',
+        province: 'LIM',
+        city: 'Lima',
+        address1: 'Av. Larco 123',
+      },
+      items: [{ ...ramo, properties: { Distrito: 'Miraflores' } }],
+      currency: 'PEN',
+    };
+
+    // Público (sin token), con o sin firma; una firma falsa se rechaza.
+    const r1 = await tarifa(lima, firmar(lima)).expect(200);
+    expect(r1.body).toEqual({
+      rates: [
+        {
+          service_name: 'Delivery en Lima – Miraflores',
+          service_code: 'MOUREGAL_LIMA',
+          total_price: '1200',
+          currency: 'PEN',
+        },
+      ],
+    });
+    await tarifa(lima, 'firma-falsa').expect(401);
+
+    // Distrito por la dirección; envío gratis desde S/ 220.
+    const caro = await tarifa({
+      destination: {
+        province: 'Lima',
+        city: 'Lima',
+        address1: 'Calle 1, San Isidro',
+      },
+      items: [{ ...ramo, quantity: 3 }],
+    }).expect(200);
+    expect(caro.body.rates[0]).toMatchObject({
+      service_name: 'Delivery en Lima – San Isidro',
+      total_price: '0',
+    });
+
+    // Lima fuera del tarifario: sin tarifas (por defecto).
+    const fuera = await tarifa({
+      destination: { province: 'LIM', city: 'Lima', address1: 'Km 40' },
+      items: [{ ...ramo, properties: { Distrito: 'Punta Hermosa' } }],
+    }).expect(200);
+    expect(fuera.body.rates).toEqual([]);
+
+    // Provincia: con un ramo no hay tarifas; solo no perecibles → Shalom.
+    const prov = { country: 'PE', province: 'Arequipa', city: 'Arequipa' };
+    expect(
+      (await tarifa({ destination: prov, items: [ramo, peluche] }).expect(200))
+        .body.rates,
+    ).toEqual([]);
+    const shalom = await tarifa({ destination: prov, items: [peluche] }).expect(
+      200,
+    );
+    expect(shalom.body.rates).toEqual([
+      expect.objectContaining({
+        service_code: 'MOUREGAL_SHALOM',
+        total_price: '500',
+      }),
+    ]);
+
+    // Los ajustes cambian la tarifa (sin esperar el minuto de caché).
+    const cfg = (await admin.get('/api/shopify/estado').expect(200)).body
+      .config;
+    expect(cfg).toMatchObject({
+      tarifaShalom: '5.00',
+      envioGratisDesde: '220.00',
+      tarifaFueraCobertura: false,
+    });
+    await admin
+      .put('/api/shopify/config', {
+        ...cfg,
+        tarifaShalom: 7,
+        tarifaFueraCobertura: true,
+        topeStock: 20,
+      })
+      .expect(200);
+    expect(
+      (await tarifa({ destination: prov, items: [peluche] }).expect(200)).body
+        .rates[0].total_price,
+    ).toBe('700');
+
+    // Cada consulta queda en el registro.
+    await new Promise((r) => setTimeout(r, 100));
+    const registro = await e.db
+      .select()
+      .from(schema.shopifySyncLog)
+      .where(eq(schema.shopifySyncLog.tipo, 'tarifas'));
+    expect(registro.length).toBeGreaterThanOrEqual(5);
+    expect(registro.map((x) => x.descripcion)).toContain(
+      'Envío a Miraflores (por propiedad): Delivery en Lima – Miraflores: S/ 12.00',
+    );
+
+    // Servicio de envío: el error exacto de Shopify, y luego registrar sin duplicar.
+    falso.errorCarrier =
+      'Carrier Calculated Shipping must be enabled for your store';
+    const mal = await admin.post('/api/shopify/envio/servicio').expect(201);
+    expect(mal.body).toMatchObject({
+      ok: false,
+      error: falso.errorCarrier,
+      carrier: null,
+    });
+    falso.errorCarrier = '';
+    const bien = await admin.post('/api/shopify/envio/servicio').expect(201);
+    expect(bien.body.ok).toBe(true);
+    expect(bien.body.carrier).toMatchObject({ active: true });
+    expect(bien.body.carrier.callbackUrl).toMatch(/\/api\/shopify\/tarifas$/);
+    await admin.post('/api/shopify/envio/servicio').expect(201);
+    expect(falso.carriers).toHaveLength(1);
+    await http()
+      .get('/api/shopify/envio/servicio')
+      .auth(tokens.vendedora, { type: 'bearer' })
+      .expect(403);
+  });
+
+  it('pedido a provincia (agencia Shalom): se crea sin fecha ni distrito y no va a revisión', async () => {
+    await vincularS();
+    const provincia = orden({
+      shipping_address: {
+        name: 'Ana Pérez',
+        address1: 'Calle Mercaderes 100',
+        city: 'Arequipa',
+        province: 'Arequipa',
+      },
+      note_attributes: [
+        { name: 'Agencia Shalom', value: 'Arequipa – Av. Ejército' },
+      ],
+      shipping_lines: [
+        {
+          title: 'Agencia Shalom – flete se paga en destino',
+          code: 'MOUREGAL_SHALOM',
+          price: '5.00',
+        },
+      ],
+      total_shipping_price_set: { shop_money: { amount: '5.00' } },
+      line_items: [{ ...orden().line_items[0], properties: [] }],
+    });
+    await webhook('orders-create', provincia).expect(200);
+    await esperarWebhooks();
+    const sp = await shopifyPedido();
+    expect(sp.estado).toBe('creado');
+    expect(sp.motivos).toEqual([
+      'Provincia: despachar por Agencia Shalom: Arequipa – Av. Ejército',
+    ]);
+    expect(sp.entrega).toMatchObject({
+      provincia: true,
+      agenciaShalom: 'Arequipa – Av. Ejército',
+    });
+    const [p] = await e.db
+      .select()
+      .from(schema.pedidos)
+      .where(eq(schema.pedidos.id, sp.pedidoId!));
+    expect(p).toMatchObject({
+      tipoEntrega: 'recojo',
+      distritoId: null,
+      vehiculo: null,
+      direccion: 'Agencia Shalom: Arequipa – Av. Ejército',
+      costoEnvio: '5.00',
+    });
+    expect(p.referencia).toContain('Calle Mercaderes 100');
   });
 
   it('la administración es solo del admin', async () => {

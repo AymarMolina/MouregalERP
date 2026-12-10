@@ -4,10 +4,12 @@ import { PedidosModule } from '../pedidos/pedidos.module';
 import { ShopifyClient } from './shopify.client';
 import {
   ShopifyController,
+  ShopifyTarifasController,
   ShopifyWebhooksController,
 } from './shopify.controller';
 import { ShopifyPedidosService } from './shopify-pedidos.service';
 import { ShopifySyncService } from './shopify-sync.service';
+import { ShopifyTarifasService } from './shopify-tarifas.service';
 import {
   ShopifyCambiosInterceptor,
   ShopifyTareasService,
@@ -16,11 +18,16 @@ import {
 /** Integración con la tienda Shopify (pedidos, stock y precios). */
 @Module({
   imports: [PedidosModule],
-  controllers: [ShopifyWebhooksController, ShopifyController],
+  controllers: [
+    ShopifyWebhooksController,
+    ShopifyTarifasController,
+    ShopifyController,
+  ],
   providers: [
     ShopifyClient,
     ShopifySyncService,
     ShopifyPedidosService,
+    ShopifyTarifasService,
     ShopifyTareasService,
     { provide: APP_INTERCEPTOR, useClass: ShopifyCambiosInterceptor },
   ],

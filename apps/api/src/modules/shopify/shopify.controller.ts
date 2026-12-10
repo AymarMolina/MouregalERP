@@ -22,6 +22,7 @@ import {
   reintentoPedidoShopifySchema,
   vincularShopifySchema,
   type RutaWebhookShopify,
+  type SolicitudTarifa,
 } from '@erp/shared';
 import type { Request } from 'express';
 import { Public } from '../../common/decorators/public.decorator';
@@ -32,6 +33,7 @@ import {
   type OrdenShopify,
 } from './shopify-pedidos.service';
 import { ShopifySyncService } from './shopify-sync.service';
+import { ShopifyTarifasService } from './shopify-tarifas.service';
 
 /** Valida X-Shopify-Hmac-Sha256: base64(HMAC-SHA256(cuerpo crudo, secreto)). */
 export function hmacValido(
@@ -105,6 +107,33 @@ export class ShopifyWebhooksController {
   }
 }
 
+/**
+ * Callback del Carrier Service: Shopify pide las tarifas de envío del checkout.
+ * Si trae firma, se valida; responde siempre rápido con { rates }.
+ */
+@Public()
+@Controller('shopify/tarifas')
+export class ShopifyTarifasController {
+  constructor(private readonly tarifas: ShopifyTarifasService) {}
+
+  @Post()
+  @HttpCode(200)
+  cotizar(@Req() req: Request & { rawBody?: Buffer }) {
+    const firma = req.header('x-shopify-hmac-sha256');
+    if (
+      firma &&
+      (!req.rawBody ||
+        !hmacValido(
+          req.rawBody,
+          firma,
+          process.env[VARIABLE_SECRETO_SHOPIFY]?.trim(),
+        ))
+    )
+      throw new UnauthorizedException('Firma de Shopify inválida');
+    return this.tarifas.cotizar((req.body ?? {}) as SolicitudTarifa);
+  }
+}
+
 /** Pantalla de administración de la integración (solo admin). */
 @Roles('admin')
 @Controller('shopify')
@@ -113,6 +142,7 @@ export class ShopifyController {
     private readonly shopify: ShopifyClient,
     private readonly sync: ShopifySyncService,
     private readonly pedidos: ShopifyPedidosService,
+    private readonly tarifas: ShopifyTarifasService,
   ) {}
 
   @Get('estado')
@@ -147,8 +177,22 @@ export class ShopifyController {
   }
 
   @Put('config')
-  guardarConfig(@Body() body: unknown) {
-    return this.sync.guardarConfig(configShopifySchema.parse(body));
+  async guardarConfig(@Body() body: unknown) {
+    const r = await this.sync.guardarConfig(configShopifySchema.parse(body));
+    this.tarifas.invalidar();
+    return r;
+  }
+
+  /** Estado del cálculo de envío en el checkout (Carrier Service). */
+  @Get('envio/servicio')
+  panelEnvio(@Req() req: Request) {
+    return this.tarifas.panel(baseWebhooks(req));
+  }
+
+  /** Registra (o reactiva) el cálculo de envío en Shopify. */
+  @Post('envio/servicio')
+  registrarEnvio(@Req() req: Request) {
+    return this.tarifas.registrar(baseWebhooks(req));
   }
 
   @Get('vinculos')

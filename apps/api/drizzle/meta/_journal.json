@@ -120,6 +120,13 @@
       "when": 1796923888483,
       "tag": "0016_shopify_stock_apagado",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796935312922,
+      "tag": "0017_shopify_envio_checkout",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,28 @@ export interface ConfigShopify {
   sincronizarStock: boolean;
   sincronizarPrecios: boolean;
   topeStock: number;
+  tiposPerecibles: string[];
+  /** Texto numérico ("220.00") o null (sin envío gratis). */
+  envioGratisDesde: string | null;
+  tarifaShalom: string;
+  tarifaFueraCobertura: boolean;
+}
+
+/** Servicio de envío calculado (Carrier Service) en Shopify. */
+export interface CarrierShopify {
+  id: string;
+  name: string;
+  formattedName: string | null;
+  callbackUrl: string | null;
+  active: boolean;
+  supportsServiceDiscovery: boolean;
+}
+
+export interface PanelEnvio {
+  callbackUrl: string;
+  carrier: CarrierShopify | null;
+  otros: CarrierShopify[];
+  error: string | null;
 }
 
 export interface EstadoShopify {
@@ -113,6 +135,9 @@ export interface PedidoShopifyFila {
     direccion?: string | null;
     dedicatoria?: string | null;
     recibe?: string | null;
+    provincia?: boolean;
+    agenciaShalom?: string | null;
+    envio?: string | null;
   };
   motivos: string[];
   createdAt: string;
@@ -154,6 +179,12 @@ export class ShopifyService {
   /** `id` es el gid de Shopify; al API va solo el número. */
   borrarWebhook(id: string) {
     return firstValueFrom(this.http.delete<PanelWebhooks>(`${this.base}/webhooks/${id.split("/").pop()}`));
+  }
+  panelEnvio() {
+    return firstValueFrom(this.http.get<PanelEnvio>(`${this.base}/envio/servicio`));
+  }
+  registrarEnvio() {
+    return firstValueFrom(this.http.post<PanelEnvio & { ok: boolean }>(`${this.base}/envio/servicio`, {}));
   }
   guardarConfig(c: ConfigShopifyInput) {
     return firstValueFrom(this.http.put<ConfigShopify>(`${this.base}/config`, c));

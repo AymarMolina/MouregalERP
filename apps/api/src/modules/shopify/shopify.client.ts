@@ -122,6 +122,47 @@ mutation borrarWebhook($id: ID!) {
   }
 }`;
 
+const QUERY_TIPOS_PRODUCTO = `
+  query tipos($after: String) {
+    products(first: 250, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      nodes { id productType }
+    }
+  }`;
+
+const CAMPOS_CARRIER = `id name formattedName callbackUrl active supportsServiceDiscovery`;
+
+const QUERY_CARRIERS = `
+  query carriers {
+    carrierServices(first: 50) { nodes { ${CAMPOS_CARRIER} } }
+  }`;
+
+const MUTATION_CREAR_CARRIER = `
+  mutation crearCarrier($input: DeliveryCarrierServiceCreateInput!) {
+    carrierServiceCreate(input: $input) {
+      carrierService { ${CAMPOS_CARRIER} }
+      userErrors { field message }
+    }
+  }`;
+
+const MUTATION_ACTUALIZAR_CARRIER = `
+  mutation actualizarCarrier($input: DeliveryCarrierServiceUpdateInput!) {
+    carrierServiceUpdate(input: $input) {
+      carrierService { ${CAMPOS_CARRIER} }
+      userErrors { field message }
+    }
+  }`;
+
+/** Servicio de envío calculado (Carrier Service) registrado en la tienda. */
+export interface CarrierShopify {
+  id: string;
+  name: string;
+  formattedName: string | null;
+  callbackUrl: string | null;
+  active: boolean;
+  supportsServiceDiscovery: boolean;
+}
+
 export interface PruebaConexionShopify {
   token: boolean;
   tienda: string | null;
@@ -508,6 +549,79 @@ export class ShopifyClient {
         webhookSubscriptionDelete: { userErrors: { message: string }[] };
       }>(MUTATION_BORRAR_WEBHOOK, solicitud);
       const errores = d.webhookSubscriptionDelete.userErrors;
+      return {
+        ok: !errores.length,
+        solicitud,
+        respuesta: d,
+        error: errores.map((e) => e.message).join('; ') || undefined,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        solicitud,
+        respuesta: null,
+        error: (err as Error).message,
+      };
+    }
+  }
+
+  /** Tipo de producto de cada producto de la tienda (id numérico → productType). */
+  async tiposDeProducto(): Promise<Map<string, string>> {
+    const r = new Map<string, string>();
+    let after: string | null = null;
+    for (let pagina = 0; pagina < 40; pagina++) {
+      const d: {
+        products: {
+          pageInfo: { hasNextPage: boolean; endCursor: string };
+          nodes: { id: string; productType: string }[];
+        };
+      } = await this.graphql(QUERY_TIPOS_PRODUCTO, { after });
+      for (const p of d.products.nodes) {
+        const id = p.id.match(/(\d+)$/)?.[1];
+        if (id) r.set(id, p.productType ?? '');
+      }
+      if (!d.products.pageInfo.hasNextPage) break;
+      after = d.products.pageInfo.endCursor;
+    }
+    return r;
+  }
+
+  async listarCarriers(): Promise<CarrierShopify[]> {
+    const d = await this.graphql<{
+      carrierServices: { nodes: CarrierShopify[] };
+    }>(QUERY_CARRIERS, {});
+    return d.carrierServices.nodes;
+  }
+
+  /** Crea el servicio de envío calculado, o actualiza y activa uno existente. */
+  async guardarCarrier(
+    datos: { name: string; callbackUrl: string },
+    existenteId?: string,
+  ): Promise<ResultadoShopify> {
+    const input = existenteId
+      ? {
+          id: existenteId,
+          ...datos,
+          active: true,
+          supportsServiceDiscovery: true,
+        }
+      : { ...datos, active: true, supportsServiceDiscovery: true };
+    const solicitud = { input };
+    const clave = existenteId ? 'carrierServiceUpdate' : 'carrierServiceCreate';
+    try {
+      const d = await this.graphql<
+        Record<
+          string,
+          {
+            carrierService: CarrierShopify | null;
+            userErrors: { field?: string[] | null; message: string }[];
+          }
+        >
+      >(
+        existenteId ? MUTATION_ACTUALIZAR_CARRIER : MUTATION_CREAR_CARRIER,
+        solicitud,
+      );
+      const errores = d[clave].userErrors;
       return {
         ok: !errores.length,
         solicitud,

@@ -226,6 +226,11 @@ export const configShopifySchema = z.object({
   sincronizarStock: z.boolean(),
   sincronizarPrecios: z.boolean(),
   topeStock: z.coerce.number().int().min(1).max(1000),
+  // Envío calculado en el checkout (opcionales: si no vienen, no se tocan).
+  tiposPerecibles: z.array(z.string().trim().min(1).max(60)).max(50).optional(),
+  envioGratisDesde: z.coerce.number().min(0).max(100000).nullable().optional(),
+  tarifaShalom: z.coerce.number().min(0).max(10000).optional(),
+  tarifaFueraCobertura: z.boolean().optional(),
 });
 export type ConfigShopifyInput = z.infer<typeof configShopifySchema>;
 
@@ -306,3 +311,252 @@ export const MOTIVO_SALTO_STOCK_ETIQUETA: Record<MotivoSaltoStock, string> = {
   sin_receta: "Sin receta",
   insumos_sin_cargar: "Insumos sin cargar",
 };
+
+// ---------- Envío calculado en el checkout (Carrier Service) ----------
+
+/** Tipos de producto de Shopify que no viajan a provincia (se marchitan). */
+export const TIPOS_PERECIBLES_DEFECTO = ["Ramo", "Buchón", "Arreglo", "Box de regalo"];
+
+/** Códigos de las tarifas que devuelve el ERP (`service_code`). */
+export const CODIGO_TARIFA = {
+  lima: "MOUREGAL_LIMA",
+  shalom: "MOUREGAL_SHALOM",
+  fuera: "MOUREGAL_FUERA_COBERTURA",
+} as const;
+
+export const NOMBRE_TARIFA_SHALOM = "Agencia Shalom – flete se paga en destino";
+export const NOMBRE_TARIFA_FUERA = "Fuera de cobertura – coordina por WhatsApp";
+
+export interface ConfigTarifas {
+  tiposPerecibles: string[];
+  /** Soles; null = sin envío gratis. */
+  envioGratisDesde: number | null;
+  tarifaShalom: number;
+  /** Lima fuera del tarifario: true = tarifa "coordina por WhatsApp" (S/ 0); false = sin tarifa. */
+  tarifaFueraCobertura: boolean;
+}
+
+/** Lo que Shopify manda al callback del Carrier Service (`rate`). */
+export interface DestinoTarifa {
+  country?: string | null;
+  province?: string | null;
+  city?: string | null;
+  address1?: string | null;
+  address2?: string | null;
+  postal_code?: string | null;
+}
+
+export interface ItemTarifa {
+  name?: string | null;
+  sku?: string | null;
+  quantity?: number | null;
+  /** Céntimos. */
+  price?: number | string | null;
+  properties?: Record<string, unknown> | PropiedadShopify[] | null;
+  product_id?: number | string | null;
+  variant_id?: number | string | null;
+}
+
+export interface SolicitudTarifa {
+  rate?: {
+    destination?: DestinoTarifa | null;
+    items?: ItemTarifa[] | null;
+    currency?: string | null;
+  } | null;
+}
+
+export interface TarifaShopify {
+  service_name: string;
+  service_code: string;
+  /** Céntimos, como texto. */
+  total_price: string;
+  currency: string;
+  description?: string;
+}
+
+/** Las propiedades llegan como objeto en el Carrier Service y como lista en los pedidos. */
+export function propiedadesComoLista(p: ItemTarifa["properties"]): PropiedadShopify[] {
+  if (!p) return [];
+  if (Array.isArray(p)) return p;
+  return Object.entries(p).map(([name, value]) => ({
+    name,
+    value: value === null || value === undefined ? null : typeof value === "number" ? value : String(value),
+  }));
+}
+
+/** "Provincia (agencia Shalom)" o similar: el cliente eligió envío por agencia. */
+export function esTextoProvincia(texto: string | null | undefined): boolean {
+  const t = normalizarClave(texto ?? "");
+  return /\bprovincia\b/.test(t) || /\bshalom\b/.test(t);
+}
+
+/** Departamento de Lima o Callao (nombre o código de Shopify: LIM, LMA, CAL). */
+export function esProvinciaLimaCallao(province: string | null | undefined): boolean {
+  const t = normalizarClave(province ?? "");
+  if (!t) return false;
+  if (["lim", "lma", "cal"].includes(t)) return true;
+  return /\blima\b/.test(t) || /\bcallao\b/.test(t);
+}
+
+/** Nombres que también son la ciudad o la región: solo cuentan si nada más calza. */
+const DISTRITOS_GENERICOS = ["lima", "callao", "cercado de lima", "lima cercado"];
+
+/**
+ * Distrito dentro de un texto libre ("Av. Larco 123, Miraflores"): primero por
+ * partes separadas por coma o barra; si no, el nombre más largo contenido como
+ * palabras completas (sin los genéricos, para no confundir "Av. Lima" con Lima).
+ */
+export function buscarDistritoEnTexto<T extends { nombre: string }>(texto: string | null | undefined, distritos: T[]): T | null {
+  const exacto = buscarDistrito(texto, distritos);
+  if (exacto) return exacto;
+  const t = ` ${normalizarClave(texto ?? "")} `;
+  if (!t.trim()) return null;
+  let mejor: T | null = null;
+  for (const d of distritos) {
+    const n = normalizarClave(d.nombre);
+    if (!n || DISTRITOS_GENERICOS.includes(n)) continue;
+    if (t.includes(` ${n} `) && (!mejor || n.length > normalizarClave(mejor.nombre).length)) mejor = d;
+  }
+  return mejor;
+}
+
+export type ZonaEnvio = "lima" | "provincia" | "extranjero" | "desconocido";
+
+export interface DestinoDetectado<T> {
+  zona: ZonaEnvio;
+  distrito: T | null;
+  /** De dónde salió el distrito: propiedad, ciudad, direccion2, direccion1. */
+  fuente: "propiedad" | "ciudad" | "direccion2" | "direccion1" | null;
+  /** Lo que dijo la propiedad "Distrito" del tema, tal cual. */
+  propiedadDistrito: string | null;
+}
+
+/**
+ * Zona y distrito del destino: la propiedad "Distrito" del tema manda; si no,
+ * se busca en ciudad, dirección 2 y dirección 1. La provincia de Shopify decide
+ * si es Lima/Callao o provincia.
+ */
+export function detectarDestino<T extends { nombre: string }>(
+  destino: DestinoTarifa | null | undefined,
+  items: ItemTarifa[],
+  distritos: T[],
+): DestinoDetectado<T> {
+  const datos = extraerDatosEntrega(items.map((i) => ({ properties: propiedadesComoLista(i.properties) })));
+  const prop = datos.distrito ?? null;
+  const vacio = { distrito: null, fuente: null, propiedadDistrito: prop };
+  if (prop && esTextoProvincia(prop)) return { zona: "provincia", ...vacio };
+  const pais = (destino?.country ?? "").trim().toUpperCase();
+  if (pais && pais !== "PE" && pais !== "PER" && normalizarClave(pais) !== "peru") return { zona: "extranjero", ...vacio };
+  const provincia = destino?.province ?? "";
+  if (provincia.trim() && !esProvinciaLimaCallao(provincia)) return { zona: "provincia", ...vacio };
+
+  const ciudad = destino?.city ?? "";
+  const ciudadGenerica = DISTRITOS_GENERICOS.includes(normalizarClave(ciudad));
+  // Si el tema mandó el distrito, manda solo él (no se adivina por la dirección).
+  const intentos: [DestinoDetectado<T>["fuente"], string | null | undefined][] = prop
+    ? [["propiedad", prop]]
+    : [
+    ...(ciudadGenerica ? [] : ([["ciudad", ciudad]] as [DestinoDetectado<T>["fuente"], string][])),
+    ["direccion2", destino?.address2],
+    ["direccion1", destino?.address1],
+    ...(ciudadGenerica ? ([["ciudad", ciudad]] as [DestinoDetectado<T>["fuente"], string][]) : []),
+  ];
+  for (const [fuente, texto] of intentos) {
+    const d = fuente === "propiedad" || fuente === "ciudad" ? buscarDistrito(texto, distritos) : buscarDistritoEnTexto(texto, distritos);
+    if (d) return { zona: "lima", distrito: d, fuente, propiedadDistrito: prop };
+  }
+  return { zona: provincia.trim() ? "lima" : "desconocido", ...vacio };
+}
+
+/**
+ * ¿Se marchita? Si se conoce el tipo de producto de Shopify, manda la lista de
+ * tipos perecibles; si no, se busca el tipo en el nombre del producto.
+ */
+export function esPerecible(nombre: string | null | undefined, tipoProducto: string | null | undefined, tipos: string[]): boolean {
+  const lista = tipos.map(normalizarClave).filter(Boolean);
+  const tipo = normalizarClave(tipoProducto ?? "");
+  if (tipo) return lista.some((t) => tipo === t || ` ${tipo} `.includes(` ${t} `));
+  const n = ` ${normalizarClave(nombre ?? "")} `;
+  return lista.some((t) => n.includes(` ${t} `));
+}
+
+export interface ResultadoTarifas<T> {
+  destino: DestinoDetectado<T>;
+  /** Nombres de los productos perecibles del carrito. */
+  perecibles: string[];
+  /** Soles. */
+  subtotal: number;
+  tarifas: TarifaShopify[];
+  /** Por qué no hay tarifas (si no hay). */
+  motivo: string | null;
+}
+
+const aCentimos = (soles: number) => String(Math.round(soles * 100));
+
+/** Tarifas de envío del checkout según el tarifario del ERP (columna Moto). */
+export function calcularTarifasEnvio<T extends { nombre: string; tarifaMoto: number }>(
+  solicitud: SolicitudTarifa,
+  distritos: T[],
+  config: ConfigTarifas,
+  tipoDeProducto: (productId: string | null) => string | null = () => null,
+): ResultadoTarifas<T> {
+  const items = solicitud.rate?.items ?? [];
+  const moneda = solicitud.rate?.currency || "PEN";
+  const destino = detectarDestino(solicitud.rate?.destination, items, distritos);
+  const perecibles = items
+    .filter((i) => esPerecible(i.name, tipoDeProducto(idNumericoShopify(i.product_id)), config.tiposPerecibles))
+    .map((i) => i.name || "Producto");
+  const subtotal = Math.round(items.reduce((a, i) => a + Number(i.price ?? 0) * Math.max(1, Number(i.quantity ?? 1)), 0)) / 100;
+  const r = (tarifas: TarifaShopify[], motivo: string | null): ResultadoTarifas<T> => ({ destino, perecibles, subtotal, tarifas, motivo });
+
+  if (destino.zona === "extranjero") return r([], "Destino fuera del Perú");
+  if (destino.zona === "provincia") {
+    if (perecibles.length) return r([], `Provincia con productos perecibles: ${perecibles.join(", ")}`);
+    return r(
+      [
+        {
+          service_name: NOMBRE_TARIFA_SHALOM,
+          service_code: CODIGO_TARIFA.shalom,
+          total_price: aCentimos(config.tarifaShalom),
+          currency: moneda,
+          description: "Lo dejamos en la agencia Shalom; el flete se paga al recoger.",
+        },
+      ],
+      null,
+    );
+  }
+  if (destino.distrito) {
+    const gratis = config.envioGratisDesde !== null && subtotal >= config.envioGratisDesde;
+    const precio = gratis ? 0 : Number(destino.distrito.tarifaMoto);
+    return r(
+      [
+        {
+          service_name: `Delivery en Lima – ${destino.distrito.nombre}`,
+          service_code: CODIGO_TARIFA.lima,
+          total_price: aCentimos(precio),
+          currency: moneda,
+          ...(gratis ? { description: `Envío gratis desde S/ ${config.envioGratisDesde}` } : {}),
+        },
+      ],
+      null,
+    );
+  }
+  const motivo = destino.propiedadDistrito
+    ? `Distrito fuera del tarifario: "${destino.propiedadDistrito}"`
+    : "No se reconoce el distrito";
+  if (destino.zona === "lima" && config.tarifaFueraCobertura)
+    return r(
+      [
+        {
+          service_name: NOMBRE_TARIFA_FUERA,
+          service_code: CODIGO_TARIFA.fuera,
+          total_price: "0",
+          currency: moneda,
+          description: "Te escribimos por WhatsApp para coordinar el envío.",
+        },
+      ],
+      motivo,
+    );
+  return r([], motivo);
+}
+

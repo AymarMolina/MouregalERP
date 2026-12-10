@@ -1,4 +1,4 @@
-import { ESTADO_PEDIDO_SHOPIFY } from '@erp/shared';
+import { ESTADO_PEDIDO_SHOPIFY, TIPOS_PERECIBLES_DEFECTO } from '@erp/shared';
 import {
   boolean,
   index,
@@ -54,6 +54,23 @@ export const shopifyConfig = pgTable('shopify_config', {
   sincronizarStock: boolean('sincronizar_stock').notNull().default(false),
   sincronizarPrecios: boolean('sincronizar_precios').notNull().default(false),
   topeStock: integer('tope_stock').notNull().default(20),
+  /** Envío calculado en el checkout: tipos de producto que no van a provincia. */
+  tiposPerecibles: jsonb('tipos_perecibles')
+    .$type<string[]>()
+    .notNull()
+    .default(TIPOS_PERECIBLES_DEFECTO),
+  /** Envío gratis en Lima desde este subtotal (null: nunca). */
+  envioGratisDesde: numeric('envio_gratis_desde', {
+    precision: 12,
+    scale: 2,
+  }).default('220'),
+  tarifaShalom: numeric('tarifa_shalom', { precision: 12, scale: 2 })
+    .notNull()
+    .default('5'),
+  /** Lima fuera del tarifario: tarifa "coordina por WhatsApp" (true) o ninguna. */
+  tarifaFueraCobertura: boolean('tarifa_fuera_cobertura')
+    .notNull()
+    .default(false),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()
     .defaultNow(),

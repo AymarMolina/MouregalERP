@@ -12,6 +12,13 @@ import {
   parsearFechaEntrega,
   skusCandidatos,
   unidadesArmables,
+  calcularTarifasEnvio,
+  esPerecible,
+  NOMBRE_TARIFA_SHALOM,
+  TIPOS_PERECIBLES_DEFECTO,
+  type ConfigTarifas,
+  type DestinoTarifa,
+  type ItemTarifa,
 } from "./shopify";
 
 describe("shopify: datos de entrega", () => {
@@ -119,5 +126,96 @@ describe("vincular por nombre y SKU del ERP", () => {
     expect(skuErp({ imagenUrl: "/productos/catalogo/mou-001.webp", talla: "M", unicaTalla: false })).toBe("MOU-001-M");
     expect(skuErp({ imagenUrl: "/productos/catalogo/mou-001.webp", talla: "M", unicaTalla: true })).toBe("MOU-001");
     expect(skuErp({ imagenUrl: null, talla: "M", unicaTalla: true })).toBeNull();
+  });
+});
+
+describe("tarifas de envío del checkout", () => {
+  const distritos = [
+    { nombre: "Miraflores", tarifaMoto: 15 },
+    { nombre: "San Isidro", tarifaMoto: 12 },
+    { nombre: "San Juan de Lurigancho", tarifaMoto: 25 },
+    { nombre: "Lima", tarifaMoto: 10 },
+  ];
+  const config: ConfigTarifas = {
+    tiposPerecibles: TIPOS_PERECIBLES_DEFECTO,
+    envioGratisDesde: 220,
+    tarifaShalom: 5,
+    tarifaFueraCobertura: false,
+  };
+  const ramo = { name: "Ramo Sol - M", price: 8990, quantity: 1, product_id: 1 };
+  const peluche = { name: "Osito Peluche Crema (22 cm)", price: 4500, quantity: 1, product_id: 2 };
+  const tipos: Record<string, string> = { "1": "Ramo", "2": "Peluche" };
+  const tipo = (id: string | null) => (id ? (tipos[id] ?? null) : null);
+  const pedir = (destination: DestinoTarifa, items: ItemTarifa[], c = config) =>
+    calcularTarifasEnvio({ rate: { destination, items, currency: "PEN" } }, distritos, c, tipo);
+
+  it("Lima: la propiedad Distrito manda y cobra la tarifa Moto", () => {
+    const r = pedir({ country: "PE", province: "LIM", city: "Lima", address1: "Av. Arequipa 100, San Isidro" }, [
+      { ...ramo, properties: { Distrito: "Miraflores" } },
+    ]);
+    expect(r.destino.fuente).toBe("propiedad");
+    expect(r.tarifas).toEqual([
+      { service_name: "Delivery en Lima – Miraflores", service_code: "MOUREGAL_LIMA", total_price: "1500", currency: "PEN" },
+    ]);
+  });
+
+  it("Lima sin propiedad: busca en la dirección y no confunde la ciudad Lima", () => {
+    const r = pedir({ country: "PE", province: "Lima", city: "Lima", address1: "Calle Los Pinos 123, San Isidro" }, [ramo]);
+    expect(r.destino.distrito?.nombre).toBe("San Isidro");
+    expect(r.destino.fuente).toBe("direccion1");
+    expect(r.tarifas[0].total_price).toBe("1200");
+    const sjl = pedir({ province: "LMA", city: "Lima", address1: "Av. Próceres 5 san juan de lurigancho" }, [ramo]);
+    expect(sjl.destino.distrito?.nombre).toBe("San Juan de Lurigancho");
+    const cercado = pedir({ province: "LIM", city: "Lima", address1: "Jr. Ucayali 200" }, [ramo]);
+    expect(cercado.destino.distrito?.nombre).toBe("Lima");
+  });
+
+  it("envío gratis desde S/ 220", () => {
+    const r = pedir({ province: "LIM", city: "Miraflores" }, [{ ...ramo, price: 11000, quantity: 2 }]);
+    expect(r.subtotal).toBe(220);
+    expect(r.tarifas[0].total_price).toBe("0");
+    const sinGratis = pedir({ province: "LIM", city: "Miraflores" }, [{ ...ramo, price: 11000, quantity: 2 }], {
+      ...config,
+      envioGratisDesde: null,
+    });
+    expect(sinGratis.tarifas[0].total_price).toBe("1500");
+  });
+
+  it("Lima fuera del tarifario: sin tarifa, o la de WhatsApp si está activa", () => {
+    const d = { province: "LIM", city: "Lima", address1: "Km 40 Panamericana Sur" };
+    const items = [{ ...ramo, properties: { Distrito: "Punta Hermosa" } }];
+    expect(pedir(d, items).tarifas).toEqual([]);
+    expect(pedir(d, items).motivo).toContain("Punta Hermosa");
+    const con = pedir(d, items, { ...config, tarifaFueraCobertura: true });
+    expect(con.tarifas[0]).toMatchObject({ service_code: "MOUREGAL_FUERA_COBERTURA", total_price: "0" });
+  });
+
+  it("provincia: sin tarifas con perecibles; Shalom S/ 5 si todo es no perecible", () => {
+    const d = { country: "PE", province: "Arequipa", city: "Arequipa", address1: "Calle Mercaderes 1" };
+    const conRamo = pedir(d, [ramo, peluche]);
+    expect(conRamo.tarifas).toEqual([]);
+    expect(conRamo.perecibles).toEqual(["Ramo Sol - M"]);
+    const soloPeluche = pedir(d, [peluche]);
+    expect(soloPeluche.tarifas).toEqual([
+      expect.objectContaining({ service_code: "MOUREGAL_SHALOM", total_price: "500", service_name: NOMBRE_TARIFA_SHALOM }),
+    ]);
+  });
+
+  it("la propiedad 'Provincia (agencia Shalom)' cuenta como provincia aunque la dirección diga Lima", () => {
+    const r = pedir({ province: "LIM", city: "Lima" }, [{ ...peluche, properties: { Distrito: "Provincia (agencia Shalom)" } }]);
+    expect(r.destino.zona).toBe("provincia");
+    expect(r.tarifas[0].service_code).toBe("MOUREGAL_SHALOM");
+  });
+
+  it("perecible: por tipo de producto o, si no se conoce, por el nombre", () => {
+    expect(esPerecible("Box de Lirios", "Box de regalo", TIPOS_PERECIBLES_DEFECTO)).toBe(true);
+    expect(esPerecible("Ramo de peluches", "Peluche", TIPOS_PERECIBLES_DEFECTO)).toBe(false);
+    expect(esPerecible("Ramo Buchón de 30 Rosas", null, TIPOS_PERECIBLES_DEFECTO)).toBe(true);
+    expect(esPerecible("Vino / Licor Pequeño", null, TIPOS_PERECIBLES_DEFECTO)).toBe(false);
+  });
+
+  it("fuera del Perú o sin distrito ni región: sin tarifas", () => {
+    expect(pedir({ country: "CL", province: "RM", city: "Santiago" }, [peluche]).tarifas).toEqual([]);
+    expect(pedir({ country: "PE", city: "Ciudad X" }, [peluche]).destino.zona).toBe("desconocido");
   });
 });
