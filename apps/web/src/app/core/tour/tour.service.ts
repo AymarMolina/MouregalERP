@@ -115,8 +115,11 @@ export class TourService {
 
   private buscar(clave: string): HTMLElement | null {
     const el = document.querySelector<HTMLElement>(`[data-tour="${clave}"]`);
-    // Ignora elementos ocultos (display:none, pestañas no activas).
-    return el && el.getClientRects().length > 0 ? el : null;
+    // Ignora elementos ocultos (display:none, pestañas no activas) y los que
+    // están fuera de la pantalla, como el menú lateral cerrado en tablet o celular.
+    if (!el || el.getClientRects().length === 0) return null;
+    const r = el.getBoundingClientRect();
+    return r.right > 0 && r.left < window.innerWidth ? el : null;
   }
 
   /**

@@ -110,7 +110,7 @@ import { IconComponent } from "../icon/icon.component";
             <div class="flex flex-wrap gap-3 [&>label]:min-w-[11rem] [&>label]:flex-1">
               <label class="block">
                 <span class="field-label">Documento</span>
-                <select class="input" [value]="tipoDoc()" (change)="tipoDoc.set($any($event.target).value)" [disabled]="tipo() === 'factura'">
+                <select class="input" aria-label="Documento del cliente" [value]="tipoDoc()" (change)="tipoDoc.set($any($event.target).value)" [disabled]="tipo() === 'factura'">
                   @for (d of documentos(); track d) {
                     <option [value]="d">{{ etiquetaDoc[d] }}</option>
                   }
@@ -119,26 +119,29 @@ import { IconComponent } from "../icon/icon.component";
               @if (tipoDoc() !== "ninguno") {
                 <label class="block">
                   <span class="field-label">{{ tipoDoc() === "ruc" ? "RUC" : "Número" }}</span>
-                  <input class="input tabular-nums" inputmode="numeric" maxlength="15" [value]="numero()" (input)="numero.set($any($event.target).value.trim())" />
+                  <input class="input tabular-nums" inputmode="numeric" maxlength="15" [attr.aria-label]="tipoDoc() === 'ruc' ? 'RUC' : 'Número de documento'" [value]="numero()" (input)="numero.set($any($event.target).value.trim())" />
                 </label>
               }
             </div>
-            <label class="block">
-              <span class="field-label">{{ tipo() === "factura" ? "Razón social" : tipoDoc() === "ninguno" ? "Nombre del cliente (opcional)" : "Nombre del cliente" }}</span>
-              <input class="input" maxlength="100" [placeholder]="tipoDoc() === 'ninguno' ? 'VARIOS' : ''" [value]="denominacion()" (input)="denominacion.set($any($event.target).value)" />
-              @if (sugerido() && !denominacion().trim()) {
+            <div>
+              <label class="block">
+                <span class="field-label">{{ tipo() === "factura" ? "Razón social" : tipoDoc() === "ninguno" ? "Nombre del cliente (opcional)" : "Nombre del cliente" }}</span>
+                <input class="input" maxlength="100" [attr.aria-label]="tipo() === 'factura' ? 'Razón social' : 'Nombre del cliente'" [placeholder]="tipoDoc() === 'ninguno' ? 'VARIOS' : ''" [value]="denominacion()" (input)="denominacion.set($any($event.target).value)" />
+              </label>
+              <!-- El nombre de la persona no sirve como razón social de una factura. -->
+              @if (tipo() === "boleta" && sugerido() && !denominacion().trim()) {
                 <button type="button" class="btn-text mt-1 text-[13px]" (click)="denominacion.set(sugerido())">Usar «{{ sugerido() }}»</button>
               }
-            </label>
+            </div>
             @if (tipo() === "factura") {
               <label class="block">
                 <span class="field-label">Dirección fiscal</span>
-                <input class="input" maxlength="100" [value]="direccion()" (input)="direccion.set($any($event.target).value)" />
+                <input class="input" maxlength="100" aria-label="Dirección fiscal" [value]="direccion()" (input)="direccion.set($any($event.target).value)" />
               </label>
             }
             <label class="block">
               <span class="field-label">Correo del cliente (opcional)</span>
-              <input class="input" type="email" maxlength="250" [value]="email()" (input)="email.set($any($event.target).value.trim())" />
+              <input class="input" type="email" maxlength="250" aria-label="Correo del cliente" [value]="email()" (input)="email.set($any($event.target).value.trim())" />
             </label>
             @if (tipo() === "boleta" && tipoDoc() === "ninguno") {
               <p class="text-[13px] text-muted">Sin documento sale con el nombre que escribas; si lo dejas vacío, a nombre de «VARIOS». Desde S/ {{ montoDoc }} SUNAT pide el DNI.</p>
@@ -244,7 +247,7 @@ export class ComprobanteVentaComponent {
         cliente: {
           tipoDoc: this.tipoDoc(),
           numero: this.numero(),
-          denominacion: this.denominacion().trim() || (this.tipoDoc() !== "ninguno" ? this.sugerido() : ""),
+          denominacion: this.denominacion().trim() || (this.tipo() === "boleta" && this.tipoDoc() !== "ninguno" ? this.sugerido() : ""),
           direccion: this.direccion().trim(),
           email: this.email(),
         },

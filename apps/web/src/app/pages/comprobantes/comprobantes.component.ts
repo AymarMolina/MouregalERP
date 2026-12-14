@@ -121,11 +121,11 @@ import { TABLA_CONTROLES } from "../../shared/tabla/tabla-controles.component";
                     </td>
                     <td>
                       @if (c.pedidoId) {
-                        <a class="btn-text" [routerLink]="['/pedidos', c.pedidoId]">{{ c.referencia }}</a>
+                        <a class="btn-text whitespace-nowrap" [routerLink]="['/pedidos', c.pedidoId]">{{ c.referencia }}</a>
                       } @else if (c.ramoPedidoId) {
-                        <a class="btn-text" [routerLink]="['/ramos', c.ramoPedidoId]">{{ c.referencia }}</a>
+                        <a class="btn-text whitespace-nowrap" [routerLink]="['/ramos', c.ramoPedidoId]">{{ c.referencia }}</a>
                       } @else {
-                        <span class="text-muted">{{ c.referencia ?? "—" }}</span>
+                        <span class="whitespace-nowrap text-muted">{{ c.referencia ?? "—" }}</span>
                       }
                     </td>
                     <td class="text-right font-semibold tabular-nums" [class.text-error]="c.tipo === 'nota_credito'">{{ c.tipo === "nota_credito" ? "−" : "" }}{{ soles(c.total) }}</td>

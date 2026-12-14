@@ -56,7 +56,7 @@
               <th>Entrega</th>
               <th>Estado</th>
               <th class="text-right">Total</th>
-              <th class="text-right">Pagado</th>
+              <th class="hidden text-right 2xl:table-cell">Pagado</th>
               <th class="text-right">Saldo</th>
               <th>Cobro</th>
               <th class="w-10"><span class="sr-only">Acciones</span></th>
@@ -79,7 +79,7 @@
                 </td>
                 <td><span [class]="'badge ' + claseEstado[f.estado]">{{ etiquetaEstado[f.estado] }}</span></td>
                 <td class="text-right tabular-nums">{{ soles(f.total) }}</td>
-                <td class="text-right tabular-nums">{{ soles(f.totalPagado) }}</td>
+                <td class="hidden text-right tabular-nums 2xl:table-cell">{{ soles(f.totalPagado) }}</td>
                 <td class="text-right font-semibold tabular-nums" [class.text-text]="f.saldo > 0">{{ soles(f.saldo) }}</td>
                 <td>
                   @if (pagoPendiente(f); as p) {

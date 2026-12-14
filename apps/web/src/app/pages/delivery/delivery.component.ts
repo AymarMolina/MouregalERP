@@ -141,7 +141,7 @@ export class DeliveryComponent implements OnInit {
     try {
       const repartidorId = this.esRepartidor() ? undefined : this.repartidorPorPedido()[p.id] || undefined;
       await this.api.despachar(p.id, repartidorId);
-      this.aviso.set(
+      this.avisosFlotantes.exito(
         p.saldo > 0 && !p.linkSaldo
           ? `${p.codigo} despachado. Se envió al cliente el link del saldo (${soles(p.saldo)}).`
           : `${p.codigo} despachado.`,
@@ -171,7 +171,6 @@ export class DeliveryComponent implements OnInit {
     this.aviso.set(null);
     try {
       await this.api.entregar(p.id);
-      this.aviso.set(`${p.codigo} entregado.`);
       this.avisosFlotantes.exito(`${p.codigo} entregado.`);
       await this.cargar(false);
     } catch (err) {
@@ -186,11 +185,10 @@ export class DeliveryComponent implements OnInit {
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
-      this.aviso.set("Link copiado al portapapeles.");
       this.avisosFlotantes.exito("Link copiado al portapapeles.");
     } catch {
+      // Sin permiso para el portapapeles: se muestra el link para copiarlo a mano.
       this.aviso.set(url);
-      this.avisosFlotantes.exito(url);
     }
   }
 

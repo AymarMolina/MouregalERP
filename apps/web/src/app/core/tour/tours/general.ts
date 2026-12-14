@@ -19,6 +19,13 @@ export const TOUR_GENERAL: Tour = {
       lado: "right",
     },
     {
+      // En tablet y celular el menú está cerrado: se explica el botón que lo abre.
+      elemento: "nav-boton",
+      titulo: "Menú",
+      texto: "<p>Toca este botón para abrir el menú. Solo ves las pantallas de tu rol. Para vender, empieza por <strong>Nuevo pedido</strong>.</p>",
+      lado: "bottom",
+    },
+    {
       elemento: "ayuda",
       titulo: "¿Dudas en una pantalla?",
       texto:

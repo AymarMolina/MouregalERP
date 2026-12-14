@@ -109,12 +109,12 @@ interface Kpi {
           <h2 class="font-display text-[15px] font-semibold text-[#4e345a]">Cobros por método de pago</h2>
           <p class="mb-3 text-[11px] text-[#987f9c]">Pagos confirmados en el período, por fecha de pago.</p>
           @if (metodos().length) {
-            <div class="flex items-center gap-6">
+            <div class="flex flex-col items-center gap-6 sm:flex-row print:flex-row">
               <app-donut-chart class="w-[190px] shrink-0" [datos]="metodos()" [colores]="paleta" [alto]="190" [formato]="soles" [titulo]="'Cobros por método'">
                 <span class="text-[10px] uppercase tracking-[0.14em] text-[#73607c]">Cobrado</span>
                 <span class="font-display text-[15px] font-semibold text-[#4e345a]">{{ soles(d.kpis.cobrado) }}</span>
               </app-donut-chart>
-              <ul class="min-w-0 flex-1 space-y-2 text-[12px]">
+              <ul class="w-full min-w-0 flex-1 space-y-2 text-[12px] sm:w-auto">
                 @for (m of metodos(); track m.etiqueta; let i = $index) {
                   <li class="flex items-center gap-2.5">
                     <span class="h-2.5 w-2.5 shrink-0 rounded-sm" [style.background]="paleta[i]"></span>

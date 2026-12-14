@@ -325,6 +325,8 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
 - **`@erp/shared`** se publica en CJS (`dist/`, para Nest y Jest) y ESM (`dist/esm/`, para Angular). Siempre `pnpm build:shared` tras cambiarlo.
 - **Tests del API** usan PGlite (Postgres en WASM), por eso el script `test` corre Jest con `--experimental-vm-modules`. `src/test/db-test.ts` crea una base nueva por test con las migraciones reales y el seed.
 - **`tsconfig.build.json` del API** excluye `drizzle.config.ts` y `src/test/**`. Si no, `dist/main.js` queda en `dist/src/` y `start:prod` falla.
+- **Menú lateral fijo solo desde 1280 px** (`xl:` en `layout/shell`). Debajo, en tablet horizontal o vertical y en celular, es un cajón que se abre con ☰. Así las tablas usan todo el ancho en 1024 px. El tutorial omite los pasos cuya sección está fuera de la pantalla y, en ese caso, explica el botón ☰ (`data-tour="nav-boton"`).
+- **Texto `sr-only` dentro de una tabla con scroll:** las celdas `.table th/td` son `relative`, y las tablas accesibles de los gráficos van dentro de un `div.sr-only`. Sin eso, el elemento absoluto ensancha la página entera.
 - **Sidebar:** la clase `w-60` mide 195 px reales porque la base de rem es 13 px. Lleva el logo completo `public/logo-mouregal.png` (el mismo del login).
 - **`ng serve` en Windows** a veces no detecta cambios de archivos y sigue sirviendo la versión vieja. Si la UI no refleja un cambio que sí compila con `npx ng build`, reinicia `pnpm demo`.
 - **Heredocs en Git Bash:** un heredoc grande con comillas simples dentro puede fallar con "unexpected EOF". Usa Edit/Write o un script en archivo.

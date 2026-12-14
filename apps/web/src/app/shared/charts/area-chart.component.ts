@@ -25,14 +25,16 @@ import type { Punto } from "./escala";
     <div class="relative" [style.height.px]="alto">
       <canvas #lienzo role="img" [attr.aria-label]="titulo"></canvas>
     </div>
-    <table class="sr-only">
-      <caption>{{ titulo }}</caption>
-      <tbody>
-        @for (d of serie(); track d.detalle) {
-          <tr><th scope="row">{{ d.detalle }}</th><td>{{ formato(d.valor) }}</td></tr>
-        }
-      </tbody>
-    </table>
+    <div class="sr-only">
+      <table>
+        <caption>{{ titulo }}</caption>
+        <tbody>
+          @for (d of serie(); track d.detalle) {
+            <tr><th scope="row">{{ d.detalle }}</th><td>{{ formato(d.valor) }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
   `,
   host: { class: "block" },
 })

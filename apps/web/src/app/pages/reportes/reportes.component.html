@@ -27,8 +27,8 @@
     <p class="ml-auto max-w-sm pb-2 text-right text-xs text-muted">Cada reporte usa la fecha real: cobros por fecha de pago, margen por fecha de armado, envíos por fecha de salida y más vendidos por fecha de venta.</p>
   </div>
 
-  <div class="mb-5 flex items-end justify-between gap-3">
-    <nav class="tabs flex-1" data-tour="rep-pestanas" aria-label="Reporte">
+  <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <nav class="tabs min-w-0 basis-full sm:basis-auto sm:flex-1" data-tour="rep-pestanas" aria-label="Reporte">
       @for (t of pestanas; track t.id) {
         <button type="button" class="tab" [class.tab-active]="pestana() === t.id" (click)="pestana.set(t.id)">
           {{ t.label }}
