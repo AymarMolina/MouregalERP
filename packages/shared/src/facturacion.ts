@@ -49,7 +49,7 @@ export type TipoDocCliente = (typeof TIPO_DOC_CLIENTE)[number];
 export const CODIGO_DOC_CLIENTE: Record<TipoDocCliente, string> = { ninguno: "-", dni: "1", ruc: "6", ce: "4", pasaporte: "7" };
 
 export const ETIQUETA_DOC_CLIENTE: Record<TipoDocCliente, string> = {
-  ninguno: "Sin documento (VARIOS)",
+  ninguno: "Sin documento",
   dni: "DNI",
   ruc: "RUC",
   ce: "Carné de extranjería",
@@ -107,7 +107,8 @@ export interface ClienteNubefact {
 /**
  * Reglas del cliente:
  * - Factura: solo con RUC válido, razón social y dirección.
- * - Boleta: sin documento va a "VARIOS", salvo que el total pase de S/ 700:
+ * - Boleta: sin documento va con el nombre que dé el cliente (o "VARIOS" si no
+ *   da ninguno), salvo que el total pase de S/ 700:
  *   entonces se exige el documento (DNI, CE, pasaporte o RUC) y el nombre.
  */
 export function clienteParaComprobante(
@@ -128,7 +129,7 @@ export function clienteParaComprobante(
   if (c.tipoDoc === "ninguno" || !numero) {
     if (total > MONTO_BOLETA_CON_DOCUMENTO)
       return { ok: false, motivo: `Una boleta de más de S/ ${MONTO_BOLETA_CON_DOCUMENTO} necesita el DNI del cliente` };
-    return { ok: true, cliente: cliente("ninguno", "-", "VARIOS", c.direccion, email) };
+    return { ok: true, cliente: cliente("ninguno", "-", c.denominacion || "VARIOS", c.direccion, email) };
   }
   if (c.tipoDoc === "dni" && !/^\d{8}$/.test(numero)) return { ok: false, motivo: "El DNI tiene 8 dígitos" };
   if (c.tipoDoc === "ruc" && !esRucValido(numero)) return { ok: false, motivo: `El RUC ${numero} no es válido` };

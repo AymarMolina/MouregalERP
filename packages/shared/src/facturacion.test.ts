@@ -24,6 +24,13 @@ describe("cliente del comprobante", () => {
     });
     expect(clienteParaComprobante("boleta", {}, 700.01)).toMatchObject({ ok: false });
   });
+  it("boleta sin documento con el nombre que da el cliente", () => {
+    expect(clienteParaComprobante("boleta", { denominacion: "Ana Pérez" }, 120)).toMatchObject({
+      ok: true,
+      cliente: { cliente_tipo_de_documento: "-", cliente_numero_de_documento: "-", cliente_denominacion: "Ana Pérez" },
+    });
+    expect(clienteParaComprobante("boleta", { denominacion: "Ana Pérez" }, 800)).toMatchObject({ ok: false });
+  });
   it("boleta con DNI", () => {
     expect(clienteParaComprobante("boleta", { tipoDoc: "dni", numero: "4567891", denominacion: "Ana" }, 750)).toMatchObject({ ok: false });
     expect(clienteParaComprobante("boleta", { tipoDoc: "dni", numero: "45678912", denominacion: "Ana" }, 750)).toMatchObject({

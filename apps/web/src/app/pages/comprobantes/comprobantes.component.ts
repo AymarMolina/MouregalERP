@@ -68,7 +68,11 @@ import { TABLA_CONTROLES } from "../../shared/tabla/tabla-controles.component";
           }
         </nav>
         <div class="table-head">
-          <h2 class="table-title">{{ filtrados().length }} comprobantes · {{ soles(totalVentas()) }}</h2>
+          @if (cargando()) {
+            <div class="skeleton h-6 w-56" aria-label="Cargando comprobantes"></div>
+          } @else {
+            <h2 class="table-title">{{ filtrados().length }} comprobantes · {{ soles(totalVentas()) }}</h2>
+          }
           <app-paginacion [tabla]="tabla" />
         </div>
         <app-seleccion-bar [tabla]="tabla" />
@@ -89,7 +93,19 @@ import { TABLA_CONTROLES } from "../../shared/tabla/tabla-controles.component";
             </thead>
             <tbody>
               @if (cargando()) {
-                <tr><td colspan="9" class="p-4"><div class="skeleton h-6"></div></td></tr>
+                @for (f of filasEsqueleto; track f) {
+                  <tr aria-hidden="true">
+                    <td class="col-check"><div class="skeleton h-4 w-4"></div></td>
+                    <td><div class="skeleton h-4 w-20"></div></td>
+                    <td><div class="skeleton h-4 w-20"></div></td>
+                    <td><div class="skeleton h-4 w-16"></div></td>
+                    <td><div class="skeleton h-4 w-36"></div></td>
+                    <td><div class="skeleton h-4 w-16"></div></td>
+                    <td><div class="skeleton ml-auto h-4 w-16"></div></td>
+                    <td><div class="skeleton h-5 w-24 rounded-md"></div></td>
+                    <td><div class="skeleton h-6 w-6"></div></td>
+                  </tr>
+                }
               } @else {
                 @for (c of tabla.filas(); track c.id) {
                   <tr [class.fila-sel]="tabla.marcado(c)">
@@ -114,7 +130,11 @@ import { TABLA_CONTROLES } from "../../shared/tabla/tabla-controles.component";
                     </td>
                     <td class="text-right font-semibold tabular-nums" [class.text-error]="c.tipo === 'nota_credito'">{{ c.tipo === "nota_credito" ? "−" : "" }}{{ soles(c.total) }}</td>
                     <td>
-                      <span [class]="'badge ' + clase(c.estado)" [title]="c.sunatDescripcion || c.errores || ''">{{ etiquetaEstado[c.estado] }}</span>
+                      @if (procesando() === c.id) {
+                        <span class="inline-flex items-center gap-1.5 text-[13px] text-muted"><span class="h-4 w-4 animate-spin rounded-full border-2 border-brand-line border-t-brand-darker" aria-hidden="true"></span> Consultando…</span>
+                      } @else {
+                        <span [class]="'badge ' + clase(c.estado)" [title]="c.sunatDescripcion || c.errores || ''">{{ etiquetaEstado[c.estado] }}</span>
+                      }
                     </td>
                     <td>
                       <app-row-menu [etiqueta]="'Acciones de ' + c.numeroCompleto">
@@ -124,7 +144,7 @@ import { TABLA_CONTROLES } from "../../shared/tabla/tabla-controles.component";
                         @if (c.estado === "pendiente" || c.estado === "error") {
                           <button type="button" class="btn-action" (click)="reintentar(c)" title="Reintentar" aria-label="Reintentar"><app-icon name="restaurar" [size]="16" /></button>
                         } @else {
-                          <button type="button" class="btn-action" (click)="consultar(c)" title="Consultar estado" aria-label="Consultar estado"><app-icon name="historial" [size]="16" /></button>
+                          <button type="button" class="btn-action" [disabled]="procesando() === c.id" (click)="consultar(c)" title="Consultar estado" aria-label="Consultar estado"><app-icon name="historial" [size]="16" /></button>
                         }
                       </app-row-menu>
                     </td>
@@ -154,6 +174,7 @@ export class ComprobantesComponent implements OnInit {
   readonly soles = soles;
   readonly fecha = fecha;
   readonly clase = claseEstadoComprobante;
+  readonly filasEsqueleto = [1, 2, 3, 4, 5, 6];
 
   readonly desde = signal(diasDesdeHoy(-30));
   readonly hasta = signal(hoyLima());
@@ -163,6 +184,8 @@ export class ComprobantesComponent implements OnInit {
   readonly modo = signal<string | null>(null);
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
+  /** Comprobante con una acción en curso (reintentar o consultar). */
+  readonly procesando = signal<string | null>(null);
 
   readonly filtrados = computed(() => {
     const e = this.estado();
@@ -217,19 +240,22 @@ export class ComprobantesComponent implements OnInit {
   }
 
   async reintentar(c: Comprobante): Promise<void> {
-    await this.accion(() => this.api.reintentar(c.id));
+    await this.accion(c.id, () => this.api.reintentar(c.id));
   }
 
   async consultar(c: Comprobante): Promise<void> {
-    await this.accion(() => this.api.consultar(c.id));
+    await this.accion(c.id, () => this.api.consultar(c.id));
   }
 
-  private async accion(fn: () => Promise<Comprobante>): Promise<void> {
+  private async accion(id: string, fn: () => Promise<Comprobante>): Promise<void> {
+    this.procesando.set(id);
     try {
       const r = await fn();
       this.todos.update((xs) => xs.map((x) => (x.id === r.id ? { ...x, ...r } : x)));
     } catch (err) {
       this.error.set(mensajeError(err, "No se pudo completar la acción"));
+    } finally {
+      this.procesando.set(null);
     }
   }
 }

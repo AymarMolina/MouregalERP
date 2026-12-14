@@ -20,7 +20,9 @@ type Campo = keyof ConfigFacturacionInput;
         </div>
         <div class="flex flex-wrap gap-2">
           <a routerLink="/comprobantes" class="btn-secondary">Ver comprobantes</a>
-          <button type="button" class="btn-primary" [disabled]="guardando() || !form()" (click)="guardar()">{{ guardando() ? "Guardando..." : "Guardar configuración" }}</button>
+          <button type="button" class="btn-primary" [disabled]="guardando() || !form()" (click)="guardar()">
+            @if (guardando()) { <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span> Guardando… } @else { Guardar configuración }
+          </button>
         </div>
       </div>
 
@@ -113,7 +115,32 @@ type Campo = keyof ConfigFacturacionInput;
           </section>
         </div>
       } @else if (!error()) {
-        <div class="skeleton h-40"></div>
+        <div class="grid gap-4 lg:grid-cols-2" aria-busy="true" aria-label="Cargando la configuración">
+          <section class="card space-y-3">
+            <div class="skeleton h-6 w-28"></div>
+            <div class="flex gap-2"><div class="skeleton h-6 w-52 rounded-md"></div><div class="skeleton h-6 w-24 rounded-md"></div></div>
+            <div class="skeleton h-4 w-full"></div>
+            <div class="skeleton h-4 w-3/4"></div>
+            <div class="skeleton h-4 w-32"></div>
+            <div class="skeleton h-11 w-full rounded-[10px]"></div>
+          </section>
+          <section class="card space-y-3">
+            <div class="skeleton h-6 w-44"></div>
+            <div class="skeleton h-4 w-full"></div>
+            <div class="grid grid-cols-2 gap-3">
+              @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+                <div class="space-y-1.5"><div class="skeleton h-4 w-28"></div><div class="skeleton h-11 w-full rounded-[10px]"></div></div>
+              }
+            </div>
+          </section>
+          <section class="card space-y-3 lg:col-span-2">
+            <div class="skeleton h-6 w-24"></div>
+            @for (i of [1, 2, 3, 4]; track i) {
+              <div class="flex items-center gap-2"><div class="skeleton h-5 w-5"></div><div class="skeleton h-4 w-80 max-w-full"></div></div>
+            }
+            <div class="skeleton h-11 w-64 rounded-[10px]"></div>
+          </section>
+        </div>
       }
     </div>
   `,

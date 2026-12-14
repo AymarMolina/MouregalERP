@@ -32,10 +32,24 @@ import { IconComponent } from "../icon/icon.component";
     <section class="card" data-tour="comprobante">
       <div class="mb-3 flex items-center justify-between gap-2">
         <h2 class="panel-title">Comprobante electrónico</h2>
-        @if (cargando()) {
-          <span class="text-[13px] text-muted">Cargando…</span>
-        }
       </div>
+
+      @if (primeraCarga()) {
+        <div class="rounded-[10px] border border-brand-line p-3" aria-busy="true" aria-label="Cargando el comprobante">
+          <div class="flex items-center justify-between gap-2">
+            <div class="space-y-2">
+              <div class="skeleton h-5 w-40"></div>
+              <div class="skeleton h-4 w-56"></div>
+            </div>
+            <div class="skeleton h-6 w-24 rounded-md"></div>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <div class="skeleton h-10 w-24 rounded-[10px]"></div>
+            <div class="skeleton h-10 w-28 rounded-[10px]"></div>
+            <div class="skeleton h-10 w-24 rounded-[10px]"></div>
+          </div>
+        </div>
+      }
 
       @for (c of comprobantes(); track c.id) {
         <div class="mb-3 rounded-[10px] border border-brand-line p-3" [class.opacity-70]="c.estado === 'anulado'">
@@ -64,12 +78,18 @@ import { IconComponent } from "../icon/icon.component";
               <a class="btn-secondary h-10" [href]="correo(c)"><app-icon name="enlace" [size]="16" /> Correo</a>
             }
             @if (c.estado === "pendiente" || c.estado === "error") {
-              <button type="button" class="btn-secondary h-10" [disabled]="ocupado()" (click)="reintentar(c)"><app-icon name="restaurar" [size]="16" /> Reintentar</button>
+              <button type="button" class="btn-secondary h-10" [disabled]="ocupado()" (click)="reintentar(c)">
+                @if (procesando() === c.id + ":reintentar") { <span class="h-4 w-4 animate-spin rounded-full border-2 border-brand-line border-t-brand-darker" aria-hidden="true"></span> Enviando… } @else { <app-icon name="restaurar" [size]="16" /> Reintentar }
+              </button>
             } @else {
-              <button type="button" class="btn-secondary h-10" [disabled]="ocupado()" (click)="consultar(c)"><app-icon name="historial" [size]="16" /> Consultar estado</button>
+              <button type="button" class="btn-secondary h-10" [disabled]="ocupado()" (click)="consultar(c)">
+                @if (procesando() === c.id + ":consultar") { <span class="h-4 w-4 animate-spin rounded-full border-2 border-brand-line border-t-brand-darker" aria-hidden="true"></span> Consultando… } @else { <app-icon name="historial" [size]="16" /> Consultar estado }
+              </button>
             }
             @if (esAdmin() && c.tipo !== "nota_credito" && (c.estado === "enviado" || c.estado === "aceptado" || c.estado === "rechazado")) {
-              <button type="button" class="btn-peligro h-10" [disabled]="ocupado()" (click)="notaCredito(c)"><app-icon name="anular" [size]="16" /> Nota de crédito</button>
+              <button type="button" class="btn-peligro h-10" [disabled]="ocupado()" (click)="notaCredito(c)">
+                @if (procesando() === c.id + ":nota") { <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span> Emitiendo nota… } @else { <app-icon name="anular" [size]="16" /> Nota de crédito }
+              </button>
             }
           </div>
         </div>
@@ -87,7 +107,7 @@ import { IconComponent } from "../icon/icon.component";
               <button type="button" class="chip" [class.chip-sel]="tipo() === 'boleta'" (click)="elegirTipo('boleta')">Boleta</button>
               <button type="button" class="chip" [class.chip-sel]="tipo() === 'factura'" (click)="elegirTipo('factura')">Factura</button>
             </div>
-            <div class="grid gap-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
+            <div class="flex flex-wrap gap-3 [&>label]:min-w-[11rem] [&>label]:flex-1">
               <label class="block">
                 <span class="field-label">Documento</span>
                 <select class="input" [value]="tipoDoc()" (change)="tipoDoc.set($any($event.target).value)" [disabled]="tipo() === 'factura'">
@@ -103,12 +123,13 @@ import { IconComponent } from "../icon/icon.component";
                 </label>
               }
             </div>
-            @if (tipoDoc() !== "ninguno") {
-              <label class="block">
-                <span class="field-label">{{ tipo() === "factura" ? "Razón social" : "Nombre del cliente" }}</span>
-                <input class="input" maxlength="100" [value]="denominacion()" (input)="denominacion.set($any($event.target).value)" />
-              </label>
-            }
+            <label class="block">
+              <span class="field-label">{{ tipo() === "factura" ? "Razón social" : tipoDoc() === "ninguno" ? "Nombre del cliente (opcional)" : "Nombre del cliente" }}</span>
+              <input class="input" maxlength="100" [placeholder]="tipoDoc() === 'ninguno' ? 'VARIOS' : ''" [value]="denominacion()" (input)="denominacion.set($any($event.target).value)" />
+              @if (sugerido() && !denominacion().trim()) {
+                <button type="button" class="btn-text mt-1 text-[13px]" (click)="denominacion.set(sugerido())">Usar «{{ sugerido() }}»</button>
+              }
+            </label>
             @if (tipo() === "factura") {
               <label class="block">
                 <span class="field-label">Dirección fiscal</span>
@@ -120,15 +141,20 @@ import { IconComponent } from "../icon/icon.component";
               <input class="input" type="email" maxlength="250" [value]="email()" (input)="email.set($any($event.target).value.trim())" />
             </label>
             @if (tipo() === "boleta" && tipoDoc() === "ninguno") {
-              <p class="text-[13px] text-muted">Sin documento va a nombre de «VARIOS». Desde S/ {{ montoDoc }} SUNAT pide el DNI.</p>
+              <p class="text-[13px] text-muted">Sin documento sale con el nombre que escribas; si lo dejas vacío, a nombre de «VARIOS». Desde S/ {{ montoDoc }} SUNAT pide el DNI.</p>
             }
             @if (errorForm()) {
               <p class="text-[13px] text-error" role="alert">{{ errorForm() }}</p>
             }
             <div class="flex gap-2">
-              <button type="button" class="btn-primary" [disabled]="ocupado()" (click)="emitir()">{{ ocupado() ? "Emitiendo…" : "Emitir " + (tipo() === "factura" ? "factura" : "boleta") }}</button>
-              <button type="button" class="btn-text" (click)="abierto.set(false)">Cancelar</button>
+              <button type="button" class="btn-primary" [disabled]="ocupado()" (click)="emitir()">
+                @if (ocupado()) { <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span> Enviando a Nubefact… } @else { Emitir {{ tipo() === "factura" ? "factura" : "boleta" }} }
+              </button>
+              <button type="button" class="btn-text" [disabled]="ocupado()" (click)="abierto.set(false)">Cancelar</button>
             </div>
+            @if (ocupado()) {
+              <p class="text-[13px] text-muted" role="status">Puede tardar unos segundos mientras Nubefact lo registra.</p>
+            }
           </div>
         }
       }
@@ -160,6 +186,11 @@ export class ComprobanteVentaComponent {
   readonly comprobantes = signal<Comprobante[]>([]);
   readonly cargando = signal(true);
   readonly ocupado = signal(false);
+  /** Acción en curso: "<id>:reintentar", "<id>:consultar" o "<id>:nota". */
+  readonly procesando = signal<string | null>(null);
+  /** Ya terminó la primera carga (después no vuelve el skeleton al refrescar). */
+  private readonly cargado = signal(false);
+  readonly primeraCarga = computed(() => this.cargando() && !this.cargado());
   readonly abierto = signal(false);
   readonly tipo = signal<"boleta" | "factura">("boleta");
   readonly tipoDoc = signal<TipoDocCliente>("ninguno");
@@ -168,7 +199,8 @@ export class ComprobanteVentaComponent {
   readonly direccion = signal("");
   readonly email = signal("");
   readonly errorForm = signal<string | null>(null);
-  private nombreSugerido = "";
+  /** Nombre del cliente de la venta, para usarlo con un toque. */
+  readonly sugerido = signal("");
 
   readonly esAdmin = computed(() => this.auth.user()?.rol === "admin");
   readonly vigente = computed(() => this.comprobantes().some((c) => c.tipo !== "nota_credito" && c.estado !== "anulado"));
@@ -186,12 +218,13 @@ export class ComprobanteVentaComponent {
     try {
       const r = await this.api.deVenta(origen, id);
       this.comprobantes.set(r.comprobantes);
-      this.nombreSugerido = r.cliente.denominacion;
+      this.sugerido.set(esNombreReal(r.cliente.denominacion) ? r.cliente.denominacion : "");
       if (!this.email()) this.email.set(r.cliente.email ?? "");
     } catch (err) {
       this.avisos.error(mensajeError(err, "No se pudo cargar el comprobante"));
     } finally {
       this.cargando.set(false);
+      this.cargado.set(true);
     }
   }
 
@@ -200,7 +233,6 @@ export class ComprobanteVentaComponent {
     if (t === "factura") this.tipoDoc.set("ruc");
     else if (this.tipoDoc() === "ruc") this.tipoDoc.set("ninguno");
     this.errorForm.set(null);
-    if (t === "boleta" && !this.denominacion()) this.denominacion.set(this.nombreSugerido);
   }
 
   async emitir(): Promise<void> {
@@ -212,7 +244,7 @@ export class ComprobanteVentaComponent {
         cliente: {
           tipoDoc: this.tipoDoc(),
           numero: this.numero(),
-          denominacion: this.denominacion().trim() || (this.tipoDoc() !== "ninguno" ? this.nombreSugerido : ""),
+          denominacion: this.denominacion().trim() || (this.tipoDoc() !== "ninguno" ? this.sugerido() : ""),
           direccion: this.direccion().trim(),
           email: this.email(),
         },
@@ -228,11 +260,11 @@ export class ComprobanteVentaComponent {
   }
 
   async reintentar(c: Comprobante): Promise<void> {
-    await this.accion(() => this.api.reintentar(c.id), "reenviada");
+    await this.accion(() => this.api.reintentar(c.id), "reenviada", `${c.id}:reintentar`);
   }
 
   async consultar(c: Comprobante): Promise<void> {
-    await this.accion(() => this.api.consultar(c.id), "consultada");
+    await this.accion(() => this.api.consultar(c.id), "consultada", `${c.id}:consultar`);
   }
 
   async notaCredito(c: Comprobante): Promise<void> {
@@ -244,11 +276,12 @@ export class ComprobanteVentaComponent {
       campo: { etiqueta: "Motivo", opciones: ["Devolución del pedido", "Error en los datos del cliente", "Pedido cancelado", "Otro"] },
     });
     if (!motivo) return;
-    await this.accion(() => this.api.notaCredito(c.id, motivo), "emitida");
+    await this.accion(() => this.api.notaCredito(c.id, motivo), "emitida", `${c.id}:nota`);
   }
 
-  private async accion(fn: () => Promise<Comprobante>, verbo: string): Promise<void> {
+  private async accion(fn: () => Promise<Comprobante>, verbo: string, clave: string): Promise<void> {
     this.ocupado.set(true);
+    this.procesando.set(clave);
     try {
       this.avisarResultado(await fn(), verbo);
       await this.cargar();
@@ -256,6 +289,7 @@ export class ComprobanteVentaComponent {
       this.avisos.error(mensajeError(err, "No se pudo completar la acción"));
     } finally {
       this.ocupado.set(false);
+      this.procesando.set(null);
     }
   }
 
@@ -276,4 +310,10 @@ export class ComprobanteVentaComponent {
     const asunto = `${this.tipos[c.tipo]} electrónica ${c.numeroCompleto} - Florería Mouregal`;
     return `mailto:${c.cliente.email ?? ""}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(textoComprobante(c))}`;
   }
+}
+
+/** "Cliente de mostrador" y similares no sirven como nombre en la boleta. */
+function esNombreReal(nombre: string | null | undefined): boolean {
+  const n = (nombre ?? "").trim().toLowerCase();
+  return !!n && !n.includes("mostrador") && n !== "cliente" && n !== "varios";
 }
