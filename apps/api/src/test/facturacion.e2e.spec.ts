@@ -320,6 +320,28 @@ describe('Facturación electrónica (e2e)', () => {
     expect(c.siguienteBoleta).toBe(4);
   });
 
+  it('más de 20 números ocupados seguidos: queda con error y nunca toma el documento ajeno', async () => {
+    for (let n = 1; n <= 21; n++) nube.existentes.set(`2|BBB1|${n}`, {});
+    const p = await ventaRapida();
+    const r = await como('vendedora')
+      .post(`/api/comprobantes/venta/pedido/${p.id}`, {})
+      .expect(201);
+    expect(r.body).toMatchObject({
+      estado: 'error',
+      numeroCompleto: 'BBB1-21',
+      intentos: 0,
+    });
+    expect(r.body.errores).toContain('sube el siguiente número');
+    // Reintentar sigue buscando un número libre (no adopta el 21 ajeno).
+    const r2 = await como('vendedora')
+      .post(`/api/comprobantes/${r.body.id}/reintentar`, {})
+      .expect(201);
+    expect(r2.body).toMatchObject({
+      estado: 'enviado',
+      numeroCompleto: 'BBB1-22',
+    });
+  });
+
   it('cancelar un pedido con comprobante emite la nota de crédito sola', async () => {
     // Pedido con delivery pagado completo (se puede cancelar antes de armarse).
     const id = (await ventaRapida(1, undefined, true)).id;

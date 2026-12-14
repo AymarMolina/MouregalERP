@@ -43,6 +43,8 @@ import { NubefactClient, type RespuestaNubefact } from './nubefact.client';
 
 type Comprobante = typeof comprobantes.$inferSelect;
 const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+/** Números ocupados seguidos que se saltan en un envío antes de dejarlo con error. */
+export const MAX_SALTOS_NUMERO = 20;
 const VIGENTE = and(
   ne(comprobantes.tipo, 'nota_credito'),
   ne(comprobantes.estado, 'anulado'),
@@ -643,22 +645,35 @@ export class FacturacionService {
       fecha_de_emision: fechaNubefact(),
     };
     let r = await this.nubefact.generar(solicitud);
+    // Número tomado por otro sistema y ya se saltaron muchos: queda con error
+    // (nunca se toma un documento ajeno). Vuelve a 0 intentos para que
+    // «Reintentar» siga buscando un número libre.
+    let numeroAjeno = false;
     if (!r.ok && r.codigo === 23) {
-      if (primerEnvio && saltos < 20) {
+      if (primerEnvio && saltos < MAX_SALTOS_NUMERO) {
         this.logger.warn(
           `${c.serie}-${c.numero} ya existe en Nubefact: se usa el siguiente número`,
         );
         return this.enviar(await this.renumerar(c), saltos + 1);
       }
-      r = await this.nubefact.consultar(
-        CODIGO_TIPO_COMPROBANTE[c.tipo],
-        c.serie,
-        c.numero,
-      );
+      if (primerEnvio) {
+        numeroAjeno = true;
+        r = {
+          ok: false,
+          red: false,
+          codigo: 23,
+          error: `${c.serie}-${c.numero} y los ${MAX_SALTOS_NUMERO} anteriores ya existen en Nubefact: sube el siguiente número de la serie en Configuración → Facturación electrónica y pulsa Reintentar`,
+        };
+      } else
+        r = await this.nubefact.consultar(
+          CODIGO_TIPO_COMPROBANTE[c.tipo],
+          c.serie,
+          c.numero,
+        );
     }
     const cambios: Partial<typeof comprobantes.$inferInsert> = {
       solicitud,
-      intentos: c.intentos + 1,
+      intentos: numeroAjeno ? 0 : c.intentos + 1,
       updatedAt: new Date(),
     };
     if (r.ok)
