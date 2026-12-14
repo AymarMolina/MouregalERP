@@ -247,6 +247,8 @@ export interface ReporteCobros {
     pagoId: string;
     pagadoAt: string | null;
     tipo: string;
+    /** "Pago completo", "Adelanto", "Saldo", "Ramo personalizado" o "Club de flores". */
+    etiquetaTipo?: string;
     metodo: string;
     monto: number;
     /** null en los pagos del Club (tipo "club") y de ramos personalizados (tipo "ramo"). */

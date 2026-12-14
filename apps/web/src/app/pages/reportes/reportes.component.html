@@ -120,7 +120,7 @@
                   <td class="tabular">{{ fechaHora(f.pagadoAt) }}</td>
                   <td><a [routerLink]="f.pedidoId ? ['/pedidos', f.pedidoId] : f.ramoId ? ['/ramos', f.ramoId] : ['/club', f.suscripcionId]" class="font-semibold text-text hover:underline">{{ f.codigo }}</a></td>
                   <td>{{ f.cliente }}</td>
-                  <td class="capitalize">{{ f.tipo }}</td>
+                  <td>{{ f.etiquetaTipo ?? f.tipo }}</td>
                   <td class="capitalize">{{ f.metodo }}</td>
                   <td>{{ f.estadoPedido ? etiquetaEstado[f.estadoPedido] : "Club de flores" }}</td>
                   <td class="text-right font-medium text-text">{{ soles(f.monto) }}</td>

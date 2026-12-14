@@ -4,7 +4,7 @@ import { DatePipe } from "@angular/common";
 import { MapaComponent } from "../../shared/mapa/mapa.component";
 import { Component, Input, OnInit, computed, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { calcularSaldo, validarTransicion } from "@erp/shared";
+import { calcularSaldo, etiquetaTipoPago, sumaAdelantosVigentes, validarTransicion } from "@erp/shared";
 import { CobroComponent, type EstadoCobro } from "../../shared/cobro/cobro.component";
 import { AuthService } from "../../core/auth/auth.service";
 import { mensajeError } from "../../core/http/errores";
@@ -51,6 +51,11 @@ export class PedidoDetalleComponent implements OnInit {
   readonly claseEstado = CLASE_ESTADO_PEDIDO;
   readonly etiquetaEstado = ETIQUETA_ESTADO_PEDIDO;
   readonly clasePago = CLASE_ESTADO_PAGO;
+
+  /** "Pago completo" si los adelantos cubren el total; si no, "Adelanto" o "Saldo". */
+  etiquetaPago(p: Pago): string {
+    return etiquetaTipoPago(p.tipo, sumaAdelantosVigentes(this.pagos()), Number(this.pedido()?.total ?? 0));
+  }
 
   readonly pedido = signal<PedidoDetalle | null>(null);
   readonly historial = signal<HistorialEstado[]>([]);

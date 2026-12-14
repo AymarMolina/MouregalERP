@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, gte, inArray, lte, min } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, min, sql } from 'drizzle-orm';
+import { etiquetaTipoPago } from '@erp/shared';
 import type { EstadoPedido, RangoFechas } from '@erp/shared';
 import { DB } from '../../db/db.module';
 import type { Db } from '../../db/client';
@@ -794,6 +795,9 @@ export class ReportesService {
         codigo: pedidos.codigo,
         estadoPedido: pedidos.estado,
         cliente: clientes.nombre,
+        totalPedido: pedidos.total,
+        // Adelantos vigentes del pedido: si cubren el total, el cobro fue el pago completo.
+        adelantosVigentes: sql<string>`(select coalesce(sum(a.monto), 0) from ${pagos} a where a.pedido_id = ${pedidos.id} and a.tipo = 'adelanto' and a.estado in ('pagado', 'pendiente'))`,
       })
       .from(pagos)
       .innerJoin(pedidos, eq(pagos.pedidoId, pedidos.id))
@@ -847,8 +851,13 @@ export class ReportesService {
     // Los pagos del Club van con tipo "club" y sin pedido (suscripcionId en su
     // lugar); los de ramos personalizados, con tipo "ramo" y ramoId.
     const detalle = [
-      ...filas.map((f) => ({
+      ...filas.map(({ totalPedido, adelantosVigentes, ...f }) => ({
         ...f,
+        etiquetaTipo: etiquetaTipoPago(
+          f.tipo,
+          Number(adelantosVigentes),
+          Number(totalPedido),
+        ),
         suscripcionId: null as string | null,
         ramoId: null as string | null,
       })),
@@ -856,6 +865,7 @@ export class ReportesService {
         pagoId: c.pagoId,
         pagadoAt: c.pagadoAt as Date | null,
         tipo: 'ramo' as const,
+        etiquetaTipo: etiquetaTipoPago('ramo'),
         metodo: c.metodo,
         monto: c.monto,
         pedidoId: null,
@@ -870,6 +880,7 @@ export class ReportesService {
         pagoId: c.pagoId,
         pagadoAt: c.pagadoAt as Date | null,
         tipo: 'club' as const,
+        etiquetaTipo: etiquetaTipoPago('club'),
         metodo: c.metodo,
         monto: c.monto,
         pedidoId: null,

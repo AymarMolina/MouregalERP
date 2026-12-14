@@ -87,3 +87,36 @@ function round3(n: number): number {
 function round4(n: number): number {
   return Math.round((n + Number.EPSILON) * 10000) / 10000;
 }
+
+/**
+ * Nombre que se muestra para un pago. El API guarda solo "adelanto" o "saldo",
+ * así que un cobro que cubre todo el pedido de una vez quedaba como "Adelanto".
+ * Si los adelantos vigentes (pagados o por cobrar) cubren el total, se muestran
+ * como "Pago completo". Los cobros de ramos y del club llevan su propio nombre.
+ */
+export function etiquetaTipoPago(
+  tipo: string,
+  adelantosVigentes = 0,
+  totalPedido = 0,
+): string {
+  if (tipo === "saldo") return "Saldo";
+  if (tipo === "ramo") return "Ramo personalizado";
+  if (tipo === "club") return "Club de flores";
+  if (tipo !== "adelanto") return tipo;
+  return totalPedido > 0 && adelantosVigentes >= totalPedido - 0.005
+    ? "Pago completo"
+    : "Adelanto";
+}
+
+/** Suma de los adelantos que siguen vigentes (sin anulados ni fallidos). */
+export function sumaAdelantosVigentes(
+  pagos: { tipo: string; estado: string; monto: string | number }[],
+): number {
+  return pagos
+    .filter(
+      (p) =>
+        p.tipo === "adelanto" &&
+        (p.estado === "pagado" || p.estado === "pendiente"),
+    )
+    .reduce((a, p) => a + Number(p.monto), 0);
+}

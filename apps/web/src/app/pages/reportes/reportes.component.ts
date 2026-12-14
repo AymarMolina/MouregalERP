@@ -200,7 +200,7 @@ export class ReportesComponent implements OnInit {
       fecha: this.fechaHora(f.pagadoAt),
       pedido: f.codigo,
       cliente: f.cliente,
-      tipo: f.tipo,
+      tipo: f.etiquetaTipo ?? f.tipo,
       metodo: f.metodo,
       monto: f.monto,
       estadoPedido: f.estadoPedido ? ETIQUETA_ESTADO_PEDIDO[f.estadoPedido] : "Club de flores",

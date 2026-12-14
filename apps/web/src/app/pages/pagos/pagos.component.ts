@@ -10,6 +10,7 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from "@angu
 import { RouterLink } from "@angular/router";
 import { mensajeError } from "../../core/http/errores";
 import { PagosApi } from "../../core/operacion/operacion.service";
+import { etiquetaTipoPago, sumaAdelantosVigentes } from "@erp/shared";
 import type { Pago, PedidoConSaldo } from "../../core/operacion/operacion.types";
 import {
   CLASE_ESTADO_PAGO,
@@ -38,6 +39,11 @@ export class PagosComponent implements OnInit {
   readonly claseEstado = CLASE_ESTADO_PEDIDO;
   readonly etiquetaEstado = ETIQUETA_ESTADO_PEDIDO;
   readonly clasePago = CLASE_ESTADO_PAGO;
+
+  /** "Pago completo" si los adelantos cubren el total; si no, "Adelanto" o "Saldo". */
+  etiquetaPago(p: Pago, f: PedidoConSaldo): string {
+    return etiquetaTipoPago(p.tipo, sumaAdelantosVigentes(f.pagos), Number(f.total));
+  }
 
   readonly soloConSaldo = signal(true);
   readonly fecha = signal("");

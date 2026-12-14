@@ -210,7 +210,7 @@
             @for (pg of pagos(); track pg.id) {
               <li class="flex items-center justify-between gap-2">
                 <div>
-                  <span class="capitalize">{{ pg.tipo }}</span>
+                  <span>{{ etiquetaPago(pg) }}</span>
                   <span class="text-muted capitalize"> · {{ pg.metodo }}</span>
                   <div><span [class]="'badge ' + clasePago[pg.estado]">{{ pg.estado }}</span></div>
                 </div>

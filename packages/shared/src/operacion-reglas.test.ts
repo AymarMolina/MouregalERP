@@ -6,6 +6,8 @@ import {
   costoPromedioPonderado,
   costoUnitarioCompra,
   estadoOrdenTrasRecepcion,
+  etiquetaTipoPago,
+  sumaAdelantosVigentes,
   validarDespacho,
   validarEntrega,
 } from "./operacion-reglas";
@@ -68,5 +70,35 @@ describe("saldo, despacho y entrega", () => {
     const r = validarEntrega({ saldo: 20, permitirConSaldo: true });
     expect(r).toMatchObject({ ok: true, advertencia: expect.stringContaining("20.00") });
     expect(validarEntrega({ saldo: 0, permitirConSaldo: false })).toEqual({ ok: true });
+  });
+});
+
+describe("etiquetaTipoPago", () => {
+  it("un adelanto que cubre todo el pedido es pago completo", () => {
+    expect(etiquetaTipoPago("adelanto", 140, 140)).toBe("Pago completo");
+  });
+  it("varios métodos que juntos cubren el total también", () => {
+    const pagos = [
+      { tipo: "adelanto", estado: "pagado", monto: "100.00" },
+      { tipo: "adelanto", estado: "pagado", monto: "40.00" },
+      { tipo: "adelanto", estado: "anulado", monto: "70.00" },
+    ];
+    expect(etiquetaTipoPago("adelanto", sumaAdelantosVigentes(pagos), 140)).toBe("Pago completo");
+  });
+  it("un adelanto parcial sigue siendo adelanto, y el saldo es saldo", () => {
+    expect(etiquetaTipoPago("adelanto", 50, 149.9)).toBe("Adelanto");
+    expect(etiquetaTipoPago("saldo", 99.9, 149.9)).toBe("Saldo");
+  });
+  it("ignora adelantos anulados o fallidos", () => {
+    const pagos = [
+      { tipo: "adelanto", estado: "anulado", monto: 140 },
+      { tipo: "adelanto", estado: "fallido", monto: 140 },
+      { tipo: "adelanto", estado: "pagado", monto: 70 },
+    ];
+    expect(etiquetaTipoPago("adelanto", sumaAdelantosVigentes(pagos), 140)).toBe("Adelanto");
+  });
+  it("ramos y club llevan su nombre", () => {
+    expect(etiquetaTipoPago("ramo")).toBe("Ramo personalizado");
+    expect(etiquetaTipoPago("club")).toBe("Club de flores");
   });
 });

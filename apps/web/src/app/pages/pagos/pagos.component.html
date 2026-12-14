@@ -83,7 +83,7 @@
                 <td class="text-right font-semibold tabular-nums" [class.text-text]="f.saldo > 0">{{ soles(f.saldo) }}</td>
                 <td>
                   @if (pagoPendiente(f); as p) {
-                    <span [class]="'badge ' + clasePago[p.estado]">{{ p.tipo }} {{ soles(p.monto) }}</span>
+                    <span [class]="'badge ' + clasePago[p.estado]">{{ etiquetaPago(p, f) }} {{ soles(p.monto) }}</span>
                   } @else if (f.saldo > 0) {
                     <span class="badge badge-neutral">sin link</span>
                   } @else {
@@ -141,7 +141,7 @@
               <li class="py-2.5">
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex min-w-0 items-center gap-2">
-                    <span class="font-medium capitalize">{{ p.tipo }}</span>
+                    <span class="font-medium">{{ etiquetaPago(p, f) }}</span>
                     <span [class]="'badge ' + clasePago[p.estado]">{{ p.estado }}</span>
                   </div>
                   <span class="whitespace-nowrap font-semibold tabular-nums">{{ soles(p.monto) }}</span>
