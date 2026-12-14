@@ -12,6 +12,7 @@ import { soles } from "../../core/util/formato";
 import { BuscadorComponent } from "../../shared/buscador/buscador.component";
 import { coincideBusqueda } from "../../shared/tabla/tabla";
 import { IconComponent } from "../../shared/icon/icon.component";
+import { AvisoCajaComponent } from "../../shared/cobro/aviso-caja.component";
 
 type Metodo = "efectivo" | "yape" | "plin" | "tarjeta";
 interface Linea {
@@ -30,7 +31,7 @@ interface Linea {
  */
 @Component({
   selector: "app-venta-rapida",
-  imports: [FormsModule, RouterLink, IconComponent, BuscadorComponent],
+  imports: [FormsModule, RouterLink, IconComponent, BuscadorComponent, AvisoCajaComponent],
   templateUrl: "./venta-rapida.component.html",
 })
 export class VentaRapidaComponent implements OnInit {
@@ -107,6 +108,7 @@ export class VentaRapidaComponent implements OnInit {
       if (i >= 0) return c.map((l, j) => (j === i ? { ...l, cantidad: l.cantidad + 1 } : l));
       return [...c, { productoId: p.id, nombre: p.nombre, talla, precio: this.precio(p), cantidad: 1, florId: p.florPrincipalId, papelId: p.papelDefaultId }];
     });
+    this.error.set(null);
     void this.cotizar();
   }
 

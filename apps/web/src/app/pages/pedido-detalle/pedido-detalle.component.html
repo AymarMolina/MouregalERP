@@ -1,6 +1,13 @@
 <div class="px-4 pb-14 pt-6 sm:px-10">
-  @if (loading()) {
-    <p class="text-muted">Cargando...</p>
+  <!-- Tras una acción se recarga sin borrar lo que se ve; el esqueleto es solo para la primera carga. -->
+  @if (loading() && !pedido()) {
+    <div class="space-y-4" aria-label="Cargando el pedido">
+      <div class="skeleton h-10 w-64"></div>
+      <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="space-y-4"><div class="skeleton h-32"></div><div class="skeleton h-24"></div><div class="skeleton h-40"></div></div>
+        <div class="space-y-4"><div class="skeleton h-40"></div><div class="skeleton h-24"></div></div>
+      </div>
+    </div>
   } @else if (error()) {
     <p class="text-accent-2">{{ error() }}</p>
   } @else if (pedido()) {

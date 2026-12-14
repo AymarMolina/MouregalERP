@@ -2,6 +2,7 @@ import { Component, computed, effect, input, output, signal, untracked } from "@
 import type { MetodoCobroDirecto } from "@erp/shared";
 import { soles } from "../../core/util/formato";
 import { IconComponent, type NombreIcono } from "../icon/icon.component";
+import { AvisoCajaComponent } from "./aviso-caja.component";
 
 export interface ParteCobroUi {
   metodo: MetodoCobroDirecto;
@@ -41,7 +42,7 @@ const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
  */
 @Component({
   selector: "app-cobro",
-  imports: [IconComponent],
+  imports: [IconComponent, AvisoCajaComponent],
   template: `
     <div class="space-y-3">
       @for (l of lineas(); track $index; let i = $index) {
@@ -127,6 +128,9 @@ const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
       </div>
       @if (estado().error; as e) {
         <p class="text-[13px] text-red-700">{{ e }}</p>
+      }
+      @if (monto() > 0) {
+        <app-aviso-caja />
       }
     </div>
   `,

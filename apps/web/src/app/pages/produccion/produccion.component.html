@@ -311,6 +311,16 @@
                       <input type="number" [step]="esUnidadEntera(v.unidadBase) ? 1 : 0.001" min="0" formControlName="perdido" class="input !w-20 !py-1 text-right" [class.!border-error]="perdidoInvalido(v)" [class.text-error]="v.perdido > 0" [attr.aria-label]="'Se perdió de ' + v.nombre" />
                     </td>
                   </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="4">
+                      @if (cargandoReceta()) {
+                        <div class="skeleton h-20" aria-label="Cargando la receta"></div>
+                      } @else {
+                        <span class="text-muted">Este pedido no tiene receta cargada.</span>
+                      }
+                    </td>
+                  </tr>
                 }
               </tbody>
             </table>
@@ -334,13 +344,13 @@
         }
       }
       @if (pedido.estado === "en_armado") {
-        <button type="button" (click)="confirmarConsumo()" [disabled]="guardando() || cargandoDetalle()" class="btn-primary !min-h-[48px]">
+        <button type="button" (click)="confirmarConsumo()" [disabled]="guardando() || cargandoDetalle() || cargandoReceta()" class="btn-primary !min-h-[48px]">
           {{ guardando() ? "Guardando..." : "Terminé: confirmar consumo" }}
         </button>
       }
       @if (pedido.estado === "listo") {
         @if (pedido.tipoEntrega === "recojo") {
-          <p class="text-center text-[14px] text-muted">Listo en el mostrador: la vendedora lo entrega al cliente.</p>
+          <p class="text-center text-[14px] text-muted">Listo en el mostrador: la vendedora o Recepción lo entrega al cliente.</p>
         } @else if (puedeDespachar()) {
           <button type="button" (click)="pasarAEnCamino()" class="btn-primary !min-h-[48px]" [disabled]="cantidadFotos() < minFotos">Pasar a en camino</button>
           @if (cantidadFotos() < minFotos) {

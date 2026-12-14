@@ -90,9 +90,9 @@
                 <td class="text-right">{{ cantidad(f.sugerida.demanda, 1) }}</td>
                 <td class="text-right text-muted">{{ cantidad(f.sugerida.pendienteEnOrdenes) }}</td>
                 <td class="text-right font-semibold">{{ cantidad(f.sugerida.aComprar) }}</td>
-                <td><input type="number" min="0" step="any" class="input px-2 py-1 text-right" [(ngModel)]="f.paquetes" (ngModelChange)="refrescarFilas()" [disabled]="!f.marcada" /></td>
-                <td><input type="number" min="0" step="any" class="input px-2 py-1 text-right" [(ngModel)]="f.unidadesPorPaquete" (ngModelChange)="refrescarFilas()" [disabled]="!f.marcada" /></td>
-                <td><input type="number" min="0" step="0.01" class="input px-2 py-1 text-right" [(ngModel)]="f.costoTotal" (ngModelChange)="refrescarFilas()" [disabled]="!f.marcada" /></td>
+                <td><input type="number" min="0" step="any" class="input min-w-[4.5rem] px-2 py-1 text-right" aria-label="Paquetes recibidos" [(ngModel)]="f.paquetes" (ngModelChange)="refrescarFilas()" [disabled]="!f.marcada" /></td>
+                <td><input type="number" min="0" step="any" class="input min-w-[4.5rem] px-2 py-1 text-right" aria-label="Unidades por paquete" [(ngModel)]="f.unidadesPorPaquete" (ngModelChange)="refrescarFilas()" [disabled]="!f.marcada" /></td>
+                <td><input type="number" min="0" step="0.01" class="input min-w-[6rem] px-2 py-1 text-right" aria-label="Costo total de lo recibido" [(ngModel)]="f.costoTotal" (ngModelChange)="refrescarFilas()" [disabled]="!f.marcada" /></td>
               </tr>
             } @empty {
               <tr>
@@ -133,7 +133,7 @@
 
   <!-- ===================== ÓRDENES ===================== -->
   @if (pestana() === "ordenes") {
-    <div [class]="orden() ? 'grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]' : 'grid items-start gap-6'">
+    <div [class]="orden() ? 'grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]' : 'grid items-start gap-6'">
       <div>
         <div class="table-wrap">
           <div class="px-4 pt-3">
@@ -230,7 +230,7 @@
                   @if (o.estado === "enviada" || o.estado === "recibida_parcial") {
                     <th class="w-24">Paq.</th>
                     <th class="w-28">Unid./paq.</th>
-                    <th class="w-32">Costo (S/)</th>
+                    <th class="w-32">Costo total (S/)</th>
                     <th class="text-right">Suma</th>
                   } @else {
                     <th class="text-right">Costo unit.</th>

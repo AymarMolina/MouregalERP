@@ -84,6 +84,8 @@ export class ProduccionComponent implements OnInit {
   readonly encargadas = signal<Usuario[]>([]);
   readonly seleccionado = signal<PedidoDetalle | null>(null);
   readonly cargandoDetalle = signal(false);
+  /** Llega la receta efectiva (stock por usar o líneas de consumo). */
+  readonly cargandoReceta = signal(false);
   readonly consultaAbierta = signal<Consulta | null>(null);
   readonly lineasConsumo = signal<LineaConsumo[]>([]);
   private readonly insumosService = inject(InsumosService);
@@ -219,16 +221,31 @@ export class ProduccionComponent implements OnInit {
     if (this.seleccionado()?.id !== pedido.id) return;
     this.seleccionado.set(detalle);
 
-    const abiertas = await this.consultasService.list("abierta");
+    // Mientras llega la receta, la tabla de consumo queda vacía y el botón de
+    // confirmar, bloqueado: si no, se podría confirmar sin líneas o con las de
+    // otro pedido.
+    const conReceta = detalle.estado === "pendiente" || detalle.estado === "en_armado";
+    if (detalle.estado === "en_armado") {
+      this.lineasForm.clear();
+      this.lineasConsumo.set([]);
+    }
+    this.cargandoReceta.set(conReceta);
+    let abiertas: Awaited<ReturnType<ConsultasService["list"]>>;
+    let lineas: Awaited<ReturnType<PedidosService["recetaEfectiva"]>> | null;
+    try {
+      [abiertas, lineas] = await Promise.all([
+        this.consultasService.list("abierta"),
+        conReceta ? this.pedidosService.recetaEfectiva(detalle.id) : Promise.resolve(null),
+      ]);
+    } finally {
+      if (this.seleccionado()?.id === detalle.id) this.cargandoReceta.set(false);
+    }
+    if (this.seleccionado()?.id !== detalle.id) return;
     this.consultaAbierta.set(abiertas.find((c) => c.pedidoId === detalle.id) ?? null);
 
-    if (detalle.estado === "pendiente") {
-      const lineas = await this.pedidosService.recetaEfectiva(detalle.id);
-      if (this.seleccionado()?.id === detalle.id) this.recetaPendiente.set(lineas);
-    }
+    if (detalle.estado === "pendiente" && lineas) this.recetaPendiente.set(lineas);
 
-    if (detalle.estado === "en_armado") {
-      const lineas = await this.pedidosService.recetaEfectiva(detalle.id);
+    if (detalle.estado === "en_armado" && lineas) {
       this.lineasConsumo.set(lineas.map((l) => ({ insumoId: l.insumoId, nombre: l.nombre, cantidadReceta: l.cantidad })));
       this.lineasForm.clear();
       for (const l of lineas) {
@@ -317,7 +334,14 @@ export class ProduccionComponent implements OnInit {
         return;
       }
       await this.pedidosService.confirmarConsumo(pedido.id, lineas);
-      this.avisosFlotantes.exito(`${pedido.codigo} está listo`, "Sube la foto del arreglo para que se pueda despachar.");
+      this.avisosFlotantes.exito(
+        `${pedido.codigo} está listo`,
+        pedido.tipoEntrega === "recojo"
+          ? "Queda en el mostrador para entregarlo al cliente."
+          : this.cantidadFotos() > 0
+            ? "Ya se puede despachar."
+            : "Sube la foto del arreglo para que se pueda despachar.",
+      );
       await this.cargarTablero();
       await this.seleccionar({ ...pedido, estado: "listo" });
     } catch (err) {

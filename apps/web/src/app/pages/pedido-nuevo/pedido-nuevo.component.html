@@ -1345,7 +1345,7 @@
                 ></span
               >
             }
-            @if (c.vehiculo === "carro") {
+            @if (c.vehiculo === "carro" && !esRecojo()) {
               <span class="badge badge-info">requiere carro</span>
             }
             @if (c.requiereConsulta) {

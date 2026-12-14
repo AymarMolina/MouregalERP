@@ -124,7 +124,6 @@ export class PagosComponent implements OnInit {
     this.aviso.set(null);
     try {
       await accion();
-      this.aviso.set(ok);
       this.avisosFlotantes.exito(ok);
       const id = this.seleccionadoId();
       await this.cargar();
@@ -190,7 +189,6 @@ export class PagosComponent implements OnInit {
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
-      this.aviso.set("Link copiado al portapapeles.");
       this.avisosFlotantes.exito("Link copiado al portapapeles.");
     } catch {
       this.aviso.set(url);

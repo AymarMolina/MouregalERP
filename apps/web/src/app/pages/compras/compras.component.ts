@@ -258,7 +258,6 @@ export class ComprasComponent implements OnInit {
     await Promise.all([this.cargarSugeridas(), this.cargarOrdenes()]);
     this.pestana.set("ordenes");
     this.abrirOrden(orden);
-    this.aviso.set(`Orden #${orden.numero} creada en borrador. Revísala y márcala como enviada.`);
     this.avisosFlotantes.exito(`Orden #${orden.numero} creada en borrador. Revísala y márcala como enviada.`);
   }
 
@@ -318,7 +317,6 @@ export class ComprasComponent implements OnInit {
     );
     if (!actualizada) return;
     this.abrirOrden(actualizada);
-    this.aviso.set(`Orden #${o.numero}: ${ETIQUETA_OC[estado].toLowerCase()}.`);
     this.avisosFlotantes.exito(`Orden #${o.numero}: ${ETIQUETA_OC[estado].toLowerCase()}.`);
     await this.cargarOrdenes();
   }
@@ -335,13 +333,31 @@ export class ComprasComponent implements OnInit {
         costoTotal: Number(f.costoTotal || 0),
       }));
     if (!lineas.length) return;
+    // Recibir más de lo pendiente a veces pasa (el proveedor manda de más),
+    // pero casi siempre es un número mal escrito: se confirma antes.
+    const demas = this.filasRecepcion().filter(
+      (f) => f.marcada && f.paquetes > 0 && f.unidadesPorPaquete > 0 && this.cantidadRecibir(f) > f.pendiente,
+    );
+    if (
+      demas.length &&
+      !(await this.dialogo.confirmar({
+        titulo: "Llegó más de lo pedido",
+        detalle: demas
+          .map((f) => {
+            const l = o.lineas.find((x) => x.id === f.lineaId);
+            return `${l?.nombre ?? "Insumo"}: faltaban ${cantidad(f.pendiente)} y vas a recibir ${cantidad(this.cantidadRecibir(f))}.`;
+          })
+          .join(" "),
+        aceptar: "Sí, recibir",
+      }))
+    )
+      return;
     const actualizada = await this.ejecutar(
       () => this.api.recepcion(o.id, { lineas, nota: this.notaRecepcion() || undefined }),
       "No se pudo registrar la recepción.",
     );
     if (!actualizada) return;
     this.abrirOrden(actualizada);
-    this.aviso.set(`Recepción registrada: el stock y el costo promedio se actualizaron en el Kardex.`);
     this.avisosFlotantes.exito(`Recepción registrada: el stock y el costo promedio se actualizaron en el Kardex.`);
     await Promise.all([this.cargarOrdenes(), this.cargarSugeridas()]);
   }
@@ -376,7 +392,6 @@ export class ComprasComponent implements OnInit {
     );
     if (!p) return;
     this.proveedorForm.reset();
-    this.aviso.set(`Proveedor "${p.nombre}" creado.`);
     this.avisosFlotantes.exito(`Proveedor "${p.nombre}" creado.`);
     await this.cargarProveedores();
   }

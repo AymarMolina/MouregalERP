@@ -15,7 +15,7 @@
       <label class="field-label">Hasta</label>
       <input type="date" class="input" [ngModel]="hasta()" (ngModelChange)="hasta.set($event); atajo.set(null)" />
     </div>
-    <button type="button" class="btn-primary" [disabled]="loading()" (click)="cargar()">Aplicar</button>
+    <button type="button" class="btn-secondary bg-white" [disabled]="loading()" (click)="cargar()">Aplicar</button>
     <nav class="tabs border-b-0 pb-0.5" data-tour="rep-atajos" aria-label="Período">
       @for (a of atajos; track a.dias) {
         <button type="button" class="tab" [class.tab-active]="atajo() === a.dias" (click)="usarAtajo(a.dias)">{{ a.label }}</button>
