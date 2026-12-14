@@ -43,10 +43,17 @@ cd apps/web && npx ng build      # verifica plantillas y tipos de la web
     - Se dejaron fuera las 4 bromelias sin nombre, las 4 flores "por clasificar", las 6 portadas de colección y 7 repetidos con otro nombre.
     - Box Amor de Mamá tiene precio por cantidad (S/ 34.90 desde 3 unidades, S/ 27.90 desde 6). Va en la descripción, porque el ERP no maneja escalas.
     - Rama de desarrollo de Neon (2026-11-30): 155 insumos y 155 productos.
-  - **Limpiar ventas de prueba:** `pnpm --filter api ventas:limpiar [--confirmar]` (`src/db/limpiar-ventas.ts`). Sin `--confirmar` solo cuenta.
-    - Borra pedidos (con todo lo suyo y sus fotos), pagos, cajas y clientes.
-    - Devuelve el stock: borra el Kardex con referencia `pedido` y recalcula saldos y stock.
-    - Reinicia el correlativo. Se niega con NODE_ENV=production.
+  - **Limpiar ventas de prueba:** `pnpm --filter api ventas:limpiar [--produccion] [--confirmar]` (`src/db/limpiar-ventas.ts`). Sin `--confirmar` solo cuenta.
+    - Borra pedidos (con todo lo suyo y sus fotos), pagos, cajas, clientes, comprobantes del ERP (no los de Nubefact), ramos personalizados, suscripciones del club, pedidos de Shopify y gastos.
+    - Devuelve el stock: borra el Kardex con referencia `pedido`, `ramo` y `club` y recalcula saldos y stock. Compras, ajustes, apertura y merma de almacén se quedan.
+    - Reinicia los correlativos de pedidos, ramos y suscripciones. El de comprobantes **no**, para no chocar con números ya usados en Nubefact.
+    - `--produccion` toma `DATABASE_URL` de `apps/api/.env.produccion` (ignorado por git). Las fotos de esa base están en el volumen de Railway y no se borran.
+    - Se niega si corre con NODE_ENV=production.
+  - **Bases separadas** (2026-12-14): el local usa la rama de desarrollo de Neon (`.env`, `ep-ancient-poetry…`) y producción la rama `production` (`ep-summer-darkness…`). Antes Railway usaba la de desarrollo.
+    - La de producción se creó con las migraciones y `pnpm --filter api catalogo:copiar [--confirmar]` (`src/db/copiar-catalogo.ts`).
+    - El script copia de `.env` a `.env.produccion` el catálogo y la configuración: insumos con stock 0, productos, recetas, reglas, extras, distritos, tarifario, club, ramos, Shopify, facturación y correlativos.
+    - No copia usuarios, proveedores, compras, Kardex ni ventas. Se niega si el destino ya tiene pedidos o Kardex.
+    - Para crear usuarios en producción desde local: `$env:DOTENV_CONFIG_PATH=".env.produccion"` y luego `pnpm usuario:crear …` en `apps/api`.
     - Se corrió en la rama de desarrollo el 2026-11-30: 0 pedidos, 0 clientes y stock cuadrado con el Kardex.
   - **Recetas de prueba** (no son reales): `pnpm --filter api recetas:prueba [--dry-run]` (`src/db/recetas-prueba.ts`).
     - Solo llena las tallas sin receta, y nunca pisa una existente.

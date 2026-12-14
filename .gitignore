@@ -17,3 +17,4 @@ FOTOS/
 
 # Fotos de pedidos guardadas en local (en producción van al volumen FOTOS_DIR)
 apps/api/uploads/
+.env.produccion
