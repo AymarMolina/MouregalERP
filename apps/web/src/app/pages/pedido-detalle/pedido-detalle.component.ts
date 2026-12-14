@@ -1,3 +1,4 @@
+import { ComprobanteVentaComponent } from "../../shared/comprobante/comprobante-venta.component";
 import { DialogoService } from "../../core/dialogo/dialogo.service";
 import { DatePipe } from "@angular/common";
 import { MapaComponent } from "../../shared/mapa/mapa.component";
@@ -19,7 +20,7 @@ import { CLASE_ESTADO_PAGO, CLASE_ESTADO_PEDIDO, ETIQUETA_CANAL, ETIQUETA_ESTADO
 
 @Component({
   selector: "app-pedido-detalle",
-  imports: [DatePipe, RouterLink, MapaComponent, CobroComponent, IconComponent, VistaComandaComponent, CostoEnvioComponent],
+  imports: [DatePipe, RouterLink, MapaComponent, CobroComponent, IconComponent, VistaComandaComponent, CostoEnvioComponent, ComprobanteVentaComponent],
   templateUrl: "./pedido-detalle.component.html",
 })
 export class PedidoDetalleComponent implements OnInit {
@@ -29,7 +30,7 @@ export class PedidoDetalleComponent implements OnInit {
   /** Vista previa de la comanda (con su botón de imprimir). */
   readonly verComanda = signal(false);
   /** Costo real del envío: lo registran quien pide el taxi (vendedora o delivery) y el admin. */
-  readonly puedeRegistrarEnvio = computed(() => ["admin", "vendedora", "delivery"].includes(this.auth.user()?.rol ?? ""));
+  readonly puedeRegistrarEnvio = computed(() => ["admin", "vendedora", "delivery", "recepcion"].includes(this.auth.user()?.rol ?? ""));
   readonly costoEnvioAbierto = signal(false);
 
   costoEnvioGuardado(r: { envioCostoReal: string; envioTransportista: string | null; tieneEvidencia: boolean }): void {
@@ -81,7 +82,7 @@ export class PedidoDetalleComponent implements OnInit {
 
   /** Recepción y Producción imprimen la comanda (el papel que va pegado al ramo). */
   readonly puedeImprimirComanda = computed(() => ["admin", "vendedora", "produccion"].includes(this.auth.user()?.rol ?? ""));
-  readonly puedeVerPagos = computed(() => ["admin", "vendedora"].includes(this.auth.user()?.rol ?? ""));
+  readonly puedeVerPagos = computed(() => ["admin", "vendedora", "recepcion"].includes(this.auth.user()?.rol ?? ""));
 
   /** Misma regla que la API: quién puede cancelar y desde qué estado. */
   readonly puedeCancelar = computed(() => {

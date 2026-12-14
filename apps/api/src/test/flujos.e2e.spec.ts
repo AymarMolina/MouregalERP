@@ -14,7 +14,8 @@ import {
 
 jest.setTimeout(90_000);
 
-type Rol = 'admin' | 'vendedora' | 'produccion' | 'almacen' | 'delivery';
+type Rol =
+  'admin' | 'vendedora' | 'produccion' | 'almacen' | 'delivery' | 'recepcion';
 type Pago = { id: string; tipo: string; estado: string; monto: string };
 
 const PASSWORD = 'clave-de-prueba';
@@ -58,6 +59,7 @@ describe('Flujos de negocio por HTTP (e2e)', () => {
       'produccion',
       'almacen',
       'delivery',
+      'recepcion',
     ] as const) {
       const res = await request(app.getHttpServer())
         .post('/api/auth/login')
@@ -464,6 +466,80 @@ describe('Flujos de negocio por HTTP (e2e)', () => {
       .get(`/api/reportes/mas-vendidos?${RANGO}`)
       .expect(200);
     expect(JSON.stringify(vendidos.body)).not.toMatch(/Ramo Clásico/);
+  });
+
+  it('recepción: pide el inDrive, despacha, registra el costo, cobra el saldo y entrega; ve Club y almacén', async () => {
+    const creado = await nuevoPedido({ porcentajeAdelanto: 0 });
+    expect(creado.status).toBe(201);
+    const id = creado.body.id as string;
+    const total = Number(creado.body.total);
+
+    // No vende, no arma y no cancela.
+    await como('recepcion')
+      .post('/api/cotizaciones', {
+        productoId: creado.body.items[0].productoTallaId,
+      })
+      .expect(403);
+    await como('recepcion')
+      .post(`/api/pedidos/${id}/transicion`, { a: 'en_armado' })
+      .expect(400);
+    await como('recepcion')
+      .post(`/api/pedidos/${id}/transicion`, { a: 'cancelado' })
+      .expect(400);
+
+    await armarYConsumir(id);
+
+    // Despacha sin repartidor de la tienda (inDrive): queda en camino.
+    const tablero = await como('recepcion').get('/api/delivery').expect(200);
+    expect(tablero.body.pedidos.some((p: { id: string }) => p.id === id)).toBe(
+      true,
+    );
+    const despachado = await como('recepcion')
+      .post(`/api/pedidos/${id}/despachar`, {})
+      .expect(201);
+    expect(despachado.body.estado).toBe('en_camino');
+    expect(despachado.body.repartidorId).toBeNull();
+
+    // Costo real del inDrive con la foto del Yape.
+    const http = app.getHttpServer();
+    await request(http)
+      .post(`/api/pedidos/${id}/costo-envio`)
+      .auth(tokens.recepcion, { type: 'bearer' })
+      .field('monto', '18.50')
+      .field('transportista', 'inDrive')
+      .attach('evidencia', JPEG_PRUEBA, 'yape.jpg')
+      .expect(200);
+
+    // Cobra el saldo al entregar y marca entregado.
+    await como('recepcion')
+      .post(`/api/pedidos/${id}/pagos`, { metodo: 'efectivo', monto: total })
+      .expect(201);
+    const entregado = await como('recepcion')
+      .post(`/api/pedidos/${id}/transicion`, { a: 'entregado' })
+      .expect(201);
+    expect(entregado.body.estado).toBe('entregado');
+    expect(Number(entregado.body.envioCostoReal)).toBe(18.5);
+
+    // Club, almacén, pagos, caja y Hoy: sí. Reportes, gastos y configuración: no.
+    for (const url of [
+      '/api/club/resumen',
+      '/api/club/entregas?fecha=2026-12-19',
+      '/api/insumos',
+      '/api/ordenes-compra',
+      '/api/proveedores',
+      '/api/pagos',
+      '/api/caja',
+      '/api/dashboard/hoy',
+      `/api/pedidos/${id}/historial`,
+    ])
+      await como('recepcion').get(url).expect(200);
+    for (const url of [
+      '/api/reportes/ventas',
+      '/api/gastos',
+      '/api/usuarios/todos',
+      '/api/shopify/estado',
+    ])
+      await como('recepcion').get(url).expect(403);
   });
 
   it('compra: almacén crea la orden, la envía y la recepción sube stock y costo promedio', async () => {

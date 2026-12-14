@@ -9,7 +9,7 @@ import { KardexService } from './kardex.service';
 export class AjustesController {
   constructor(private readonly kardex: KardexService) {}
 
-  @Roles('admin', 'almacen')
+  @Roles('admin', 'almacen', 'recepcion')
   @Post('ajustes')
   async ajustar(
     @Body() body: unknown,
@@ -23,7 +23,7 @@ export class AjustesController {
   }
 
   /** Merma fuera de un pedido. Producción también la registra: es quien ve las flores. */
-  @Roles('admin', 'almacen', 'produccion')
+  @Roles('admin', 'almacen', 'produccion', 'recepcion')
   @Post('merma')
   merma(@Body() body: unknown, @Req() req: Request & { user: JwtPayload }) {
     return this.kardex.registrarMerma(

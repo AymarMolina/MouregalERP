@@ -1,3 +1,4 @@
+import { FacturacionService } from '../facturacion/facturacion.service';
 import {
   BadRequestException,
   Inject,
@@ -147,6 +148,7 @@ export class ShopifyPedidosService {
     @Inject(DB) private readonly db: Db,
     private readonly pedidosService: PedidosService,
     private readonly sync: ShopifySyncService,
+    private readonly facturacion: FacturacionService,
   ) {}
 
   // ---------- Webhooks ----------
@@ -586,6 +588,24 @@ export class ShopifyPedidosService {
         referencia: fila.id,
         ok: true,
       });
+    await this.emitirComprobante(fila.pedidoId, fila.nombre, fila.id);
+  }
+
+  /** Boleta o factura del pedido pagado (no detiene el webhook si falla). */
+  private async emitirComprobante(
+    pedidoId: string,
+    nombre: string,
+    ref: string,
+  ) {
+    const c = await this.facturacion.emitirShopify(pedidoId);
+    if (c)
+      await this.sync.registrar({
+        tipo: 'pedido',
+        descripcion: `Comprobante de ${nombre}: ${c.numeroCompleto} (${c.estado})`,
+        referencia: ref,
+        ok: c.estado !== 'error' && c.estado !== 'pendiente',
+        error: c.errores,
+      });
   }
 
   /** orders/cancelled: cancela la comanda y libera los insumos reservados. */
@@ -644,6 +664,12 @@ export class ShopifyPedidosService {
         })
         .where(eq(shopifyPedidos.id, fila.id));
     });
+    if (resultado === 'cancelado' && fila.pedidoId)
+      await this.facturacion.alCancelar(
+        'pedido',
+        fila.pedidoId,
+        'Cancelado en Shopify',
+      );
     await this.sync.registrar({
       tipo: 'pedido',
       descripcion:

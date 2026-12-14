@@ -1,3 +1,5 @@
+import { FacturacionService } from '../modules/facturacion/facturacion.service';
+import { NubefactClient } from '../modules/facturacion/nubefact.client';
 import { readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -59,6 +61,7 @@ export async function crearEntornoDePrueba(env: Record<string, string> = {}) {
     'produccion',
     'almacen',
     'delivery',
+    'recepcion',
   ] as const) {
     const [u] = await db
       .insert(schema.usuarios)
@@ -79,7 +82,8 @@ export async function crearEntornoDePrueba(env: Record<string, string> = {}) {
   const kardex = new KardexService(db);
   const disponibilidad = new DisponibilidadService(db);
   const resolver = new ItemResolverService();
-  const pagos = new PagosService(db, config, notificaciones);
+  const facturacion = new FacturacionService(db, new NubefactClient(config));
+  const pagos = new PagosService(db, config, notificaciones, facturacion);
   const fotos = new FotosService(db, config);
   const pedidos = new PedidosService(
     db,
@@ -91,6 +95,7 @@ export async function crearEntornoDePrueba(env: Record<string, string> = {}) {
     notificaciones,
     new UbicacionService(),
     fotos,
+    facturacion,
   );
 
   const insumoId = async (codigo: string) => {

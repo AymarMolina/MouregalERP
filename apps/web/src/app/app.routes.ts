@@ -8,7 +8,7 @@ import { roleGuard } from "./core/auth/role.guard";
 import { ShellComponent } from "./layout/shell/shell.component";
 import { LoginComponent } from "./pages/login/login.component";
 
-const TODOS: RolUsuario[] = ["admin", "vendedora", "produccion", "almacen", "delivery"];
+const TODOS: RolUsuario[] = ["admin", "vendedora", "produccion", "almacen", "delivery", "recepcion"];
 
 export const routes: Routes = [
   { path: "login", component: LoginComponent },
@@ -32,14 +32,14 @@ export const routes: Routes = [
         path: "hoy",
         loadComponent: () => import("./pages/hoy/hoy.component").then((m) => m.HoyComponent),
         canActivate: [roleGuard],
-        data: { roles: ["admin", "vendedora", "produccion"] },
+        data: { roles: ["admin", "vendedora", "produccion", "recepcion"] },
       },
       {
         path: "pedidos",
         pathMatch: "full",
         loadComponent: () => import("./pages/pedidos/pedidos.component").then((m) => m.PedidosComponent),
         canActivate: [roleGuard],
-        data: { roles: ["admin", "vendedora"] },
+        data: { roles: ["admin", "vendedora", "recepcion"] },
       },
       {
         path: "venta-rapida",
@@ -57,7 +57,7 @@ export const routes: Routes = [
         path: "caja",
         loadComponent: () => import("./pages/caja/caja.component").then((m) => m.CajaComponent),
         canActivate: [roleGuard],
-        data: { roles: ["admin", "vendedora"] },
+        data: { roles: ["admin", "vendedora", "recepcion"] },
       },
       {
         path: "pedidos/nuevo",
@@ -69,7 +69,7 @@ export const routes: Routes = [
         path: "pedidos/:id",
         loadComponent: () => import("./pages/pedido-detalle/pedido-detalle.component").then((m) => m.PedidoDetalleComponent),
         canActivate: [roleGuard],
-        data: { roles: ["admin", "vendedora", "produccion", "delivery"] },
+        data: { roles: ["admin", "vendedora", "produccion", "delivery", "recepcion"] },
       },
       {
         path: "produccion",
@@ -81,25 +81,37 @@ export const routes: Routes = [
         path: "delivery",
         loadComponent: () => import("./pages/delivery/delivery.component").then((m) => m.DeliveryComponent),
         canActivate: [roleGuard],
-        data: { roles: ["admin", "delivery", "vendedora"] },
+        data: { roles: ["admin", "delivery", "vendedora", "recepcion"] },
+      },
+      {
+        path: "comprobantes",
+        loadComponent: () => import("./pages/comprobantes/comprobantes.component").then((m) => m.ComprobantesComponent),
+        canActivate: [roleGuard],
+        data: { titulo: "Comprobantes", roles: ["admin", "vendedora", "recepcion"] },
+      },
+      {
+        path: "config/facturacion",
+        loadComponent: () => import("./pages/config-facturacion/config-facturacion.component").then((m) => m.ConfigFacturacionComponent),
+        canActivate: [roleGuard],
+        data: { titulo: "Facturación electrónica", roles: ["admin"] },
       },
       {
         path: "pagos",
         loadComponent: () => import("./pages/pagos/pagos.component").then((m) => m.PagosComponent),
         canActivate: [roleGuard],
-        data: { roles: ["admin", "vendedora"] },
+        data: { roles: ["admin", "vendedora", "recepcion"] },
       },
       {
         path: "inventario",
         loadComponent: () => import("./pages/inventario/inventario.component").then((m) => m.InventarioComponent),
         canActivate: [roleGuard],
-        data: { roles: ["admin", "almacen"] },
+        data: { roles: ["admin", "almacen", "recepcion"] },
       },
       {
         path: "compras",
         loadComponent: () => import("./pages/compras/compras.component").then((m) => m.ComprasComponent),
         canActivate: [roleGuard],
-        data: { roles: ["admin", "almacen"] },
+        data: { roles: ["admin", "almacen", "recepcion"] },
       },
       {
         path: "config/recetas",
@@ -129,13 +141,13 @@ export const routes: Routes = [
         path: "club",
         loadComponent: () => import("./pages/club/club.component").then((m) => m.ClubComponent),
         canActivate: [roleGuard],
-        data: { roles: ["admin", "vendedora"] },
+        data: { roles: ["admin", "vendedora", "recepcion"] },
       },
       {
         path: "club/entregas",
         loadComponent: () => import("./pages/club/club-entregas.component").then((m) => m.ClubEntregasComponent),
         canActivate: [roleGuard],
-        data: { roles: ["admin", "vendedora", "delivery"] },
+        data: { roles: ["admin", "vendedora", "delivery", "recepcion"] },
       },
       {
         path: "club/configuracion",
@@ -147,7 +159,7 @@ export const routes: Routes = [
         path: "club/:id",
         loadComponent: () => import("./pages/club/club-detalle.component").then((m) => m.ClubDetalleComponent),
         canActivate: [roleGuard],
-        data: { roles: ["admin", "vendedora"] },
+        data: { roles: ["admin", "vendedora", "recepcion"] },
       },
       {
         path: "ramos",

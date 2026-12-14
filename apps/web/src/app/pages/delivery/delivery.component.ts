@@ -83,7 +83,7 @@ export class DeliveryComponent implements OnInit {
   }
 
   readonly esRepartidor = computed(() => this.auth.user()?.rol === "delivery");
-  readonly puedeEntregar = computed(() => ["admin", "delivery"].includes(this.auth.user()?.rol ?? ""));
+  readonly puedeEntregar = computed(() => ["admin", "delivery", "recepcion"].includes(this.auth.user()?.rol ?? ""));
 
   readonly columnas = computed<Columna[]>(() => {
     const t = this.tablero();

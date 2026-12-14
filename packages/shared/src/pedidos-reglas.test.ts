@@ -29,6 +29,15 @@ describe("validarTransicion", () => {
     expect(validarTransicion("admin", "entregado", "cancelado").ok).toBe(false);
   });
 
+  it("recepción despacha y entrega (delivery y recojo), pero no arma ni cancela", () => {
+    expect(validarTransicion("recepcion", "listo", "en_camino").ok).toBe(true);
+    expect(validarTransicion("recepcion", "en_camino", "entregado").ok).toBe(true);
+    expect(validarTransicion("recepcion", "listo", "entregado", "recojo").ok).toBe(true);
+    expect(validarTransicion("recepcion", "listo", "entregado").ok).toBe(false);
+    expect(validarTransicion("recepcion", "pendiente", "en_armado").ok).toBe(false);
+    expect(validarTransicion("recepcion", "pendiente", "cancelado").ok).toBe(false);
+  });
+
   it("almacén no transiciona pedidos", () => {
     expect(validarTransicion("almacen", "pendiente", "en_armado").ok).toBe(false);
   });

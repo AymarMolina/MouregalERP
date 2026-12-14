@@ -1,3 +1,4 @@
+import { FacturacionService } from '../facturacion/facturacion.service';
 import {
   BadRequestException,
   ConflictException,
@@ -30,6 +31,7 @@ export class PagosService {
     @Inject(DB) private readonly db: Db,
     private readonly config: ConfigService,
     private readonly notificaciones: NotificacionesService,
+    private readonly facturacion: FacturacionService,
   ) {}
 
   /** URL del link de pago. Stub hasta definir pasarela (Shopify Draft Order u otra). */
@@ -101,6 +103,25 @@ export class PagosService {
     input: PagoManualInput,
     registradoPor?: string,
   ) {
+    const r = await this.registrarManualEnTx(pedidoId, input, registradoPor);
+    await this.trasPagoShopify(pedidoId);
+    return r;
+  }
+
+  /**
+   * Un pedido de Shopify marcado pagado en el ERP emite su comprobante
+   * (boleta, o factura si trae RUC). Los demás se emiten con el botón.
+   */
+  private async trasPagoShopify(pedidoId: string) {
+    if (await this.facturacion.pedidoEsDeShopify(pedidoId))
+      await this.facturacion.emitirShopify(pedidoId);
+  }
+
+  private registrarManualEnTx(
+    pedidoId: string,
+    input: PagoManualInput,
+    registradoPor?: string,
+  ) {
     return this.db.transaction(async (tx) => {
       const pedido = await this.bloquearPedido(tx, pedidoId);
       const saldo = calcularSaldo(
@@ -158,6 +179,16 @@ export class PagosService {
 
   /** Marca como pagado un pago pendiente (link cobrado, verificado a mano o por webhook). */
   async confirmar(
+    pagoId: string,
+    input: ConfirmarPagoInput,
+    registradoPor?: string,
+  ) {
+    const r = await this.confirmarEnTx(pagoId, input, registradoPor);
+    await this.trasPagoShopify(r.pedidoId);
+    return r;
+  }
+
+  private confirmarEnTx(
     pagoId: string,
     input: ConfirmarPagoInput,
     registradoPor?: string,

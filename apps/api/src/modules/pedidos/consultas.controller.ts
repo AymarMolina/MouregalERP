@@ -18,7 +18,7 @@ import { ConsultasService } from './consultas.service';
 export class ConsultasController {
   constructor(private readonly consultas: ConsultasService) {}
 
-  @Roles('admin', 'produccion', 'vendedora')
+  @Roles('admin', 'produccion', 'vendedora', 'recepcion')
   @Get()
   list(@Query('estado') estado?: EstadoConsulta) {
     return this.consultas.list(estado);

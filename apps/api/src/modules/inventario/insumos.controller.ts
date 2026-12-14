@@ -20,25 +20,25 @@ export class InsumosController {
     private readonly kardex: KardexService,
   ) {}
 
-  @Roles('admin', 'almacen', 'produccion', 'vendedora')
+  @Roles('admin', 'almacen', 'produccion', 'vendedora', 'recepcion')
   @Get()
   list() {
     return this.insumos.list();
   }
 
-  @Roles('admin', 'almacen')
+  @Roles('admin', 'almacen', 'recepcion')
   @Post()
   create(@Body() body: unknown) {
     return this.insumos.create(insumoInputSchema.parse(body));
   }
 
-  @Roles('admin', 'almacen')
+  @Roles('admin', 'almacen', 'recepcion')
   @Patch(':id')
   update(@Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
     return this.insumos.update(id, insumoInputSchema.partial().parse(body));
   }
 
-  @Roles('admin', 'almacen', 'produccion')
+  @Roles('admin', 'almacen', 'produccion', 'recepcion')
   @Get(':id/kardex')
   kardexDe(
     @Param('id', ParseUUIDPipe) id: string,

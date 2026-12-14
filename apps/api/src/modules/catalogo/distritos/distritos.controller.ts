@@ -18,7 +18,7 @@ import { DistritosService } from './distritos.service';
 export class DistritosController {
   constructor(private readonly distritos: DistritosService) {}
 
-  @Roles('admin', 'vendedora', 'produccion', 'almacen', 'delivery')
+  @Roles('admin', 'vendedora', 'produccion', 'almacen', 'delivery', 'recepcion')
   @Get()
   list() {
     return this.distritos.list();

@@ -127,6 +127,20 @@
       "when": 1796935312922,
       "tag": "0017_shopify_envio_checkout",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797263806420,
+      "tag": "0018_rol_recepcion",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797265365195,
+      "tag": "0019_facturacion_electronica",
+      "breakpoints": true
     }
   ]
 }

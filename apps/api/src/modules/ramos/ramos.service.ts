@@ -1,3 +1,4 @@
+import { FacturacionService } from '../facturacion/facturacion.service';
 import {
   BadRequestException,
   ConflictException,
@@ -114,6 +115,7 @@ export class RamosService {
     @Inject(DB) private readonly db: Db,
     private readonly kardex: KardexService,
     private readonly disponibilidad: DisponibilidadService,
+    private readonly facturacion: FacturacionService,
   ) {}
 
   // ---------- Catálogo ----------
@@ -740,6 +742,8 @@ export class RamosService {
       });
       return { aviso };
     });
+    if (estado === 'cancelado')
+      await this.facturacion.alCancelar('ramo', id, nota ?? null);
     return { ...(await this.detalle(id)), aviso: r.aviso };
   }
 

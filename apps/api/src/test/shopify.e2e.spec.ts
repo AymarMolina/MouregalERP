@@ -14,6 +14,8 @@ import {
   type VarianteShopify,
 } from '../modules/shopify/shopify.client';
 import { ShopifySyncService } from '../modules/shopify/shopify-sync.service';
+import { NubefactClient } from '../modules/facturacion/nubefact.client';
+import { NubefactFalso } from './nubefact-falso';
 import { crearEntornoDePrueba, type EntornoDePrueba } from './db-test';
 
 jest.setTimeout(120_000);
@@ -208,6 +210,7 @@ describe('Shopify (e2e)', () => {
   let e: EntornoDePrueba;
   let app: INestApplication;
   let falso: ShopifyFalso;
+  let nube: NubefactFalso;
   const tokens: Record<string, string> = {};
 
   beforeEach(async () => {
@@ -220,11 +223,14 @@ describe('Shopify (e2e)', () => {
       .update(schema.usuarios)
       .set({ passwordHash: await bcrypt.hash(PASSWORD, 4) });
     falso = new ShopifyFalso();
+    nube = new NubefactFalso();
     const m = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(DB)
       .useValue(e.db)
       .overrideProvider(ShopifyClient)
       .useValue(falso)
+      .overrideProvider(NubefactClient)
+      .useValue(nube)
       .compile();
     app = m.createNestApplication({ logger: ['error'], rawBody: true });
     app.setGlobalPrefix('api');
@@ -391,6 +397,24 @@ describe('Shopify (e2e)', () => {
       .from(schema.pagos)
       .where(eq(schema.pagos.pedidoId, p.id));
     expect(pagos2).toHaveLength(1);
+
+    // Pagado: boleta con los productos, el delivery (ZZ) y el descuento de Shopify.
+    const [b] = await e.db
+      .select()
+      .from(schema.comprobantes)
+      .where(eq(schema.comprobantes.pedidoId, p.id));
+    expect(b).toMatchObject({
+      tipo: 'boleta',
+      serie: 'BBB1',
+      numero: 1,
+      total: '193.00',
+    });
+    const doc = nube.enviados[0] as { items: { unidad_de_medida: string }[] };
+    expect(doc.items.map((i) => i.unidad_de_medida)).toEqual(['NIU', 'ZZ']);
+    // Otro orders/paid no emite otra.
+    await webhook('orders-paid', orden()).expect(200);
+    await esperarWebhooks();
+    expect(nube.enviados).toHaveLength(1);
   });
 
   it('SKU sin vincular: queda en revisión y se crea al vincularlo y reintentar', async () => {

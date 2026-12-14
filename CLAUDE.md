@@ -57,7 +57,7 @@ cd apps/web && npx ng build      # verifica plantillas y tipos de la web
     - Hay que reemplazarlas por las reales en Recetas.
 - La lista de dependencias con scripts de instalación permitidos (`onlyBuiltDependencies`) está en `pnpm-workspace.yaml`. pnpm 10 ya no la lee desde `package.json`.
 
-Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery@mouregal.pe`, contraseña `dev12345`.
+Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery|recepcion@mouregal.pe`, contraseña `dev12345`.
 
 `apps/api/.env` **no está en git** (tiene la URL de Neon). Copia `apps/api/.env.example` y pide los valores. Variables nuevas además de las del spec: `CORS_ORIGIN`, `TRUST_PROXY`, `PAGOS_LINK_BASE` (stub de links de pago), `PERMITIR_ENTREGA_CON_SALDO`.
 
@@ -89,6 +89,8 @@ Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery@mouregal.pe`, 
 - `0015_shopify_integracion` (2026-12-07) — crea `shopify_vinculos`, `shopify_config` (una fila, id 1), `shopify_pedidos` y `shopify_sync_log` (y su enum). Solo crea. Reversa en `drizzle-reversa/0015_shopify_integracion.down.sql`. **No aplicada aún.**
 - `0016_shopify_stock_apagado` (2026-12-10) — `shopify_config.sincronizar_stock` pasa a `false` por defecto y apaga el valor actual (solo toca esa tabla). Reversa en `drizzle-reversa/0016_shopify_stock_apagado.down.sql`.
 - `0017_shopify_envio_checkout` (2026-12-10) — agrega a `shopify_config` `tipos_perecibles`, `envio_gratis_desde` (220), `tarifa_shalom` (5) y `tarifa_fuera_cobertura` (false). Solo esa tabla. Reversa en `drizzle-reversa/0017_shopify_envio_checkout.down.sql`.
+- `0019_facturacion_electronica` (2026-12-14) — crea `facturacion_config` (una fila, id 1, sembrada con BBB1/FFF1), `comprobante_correlativos` (tipo + serie → siguiente) y `comprobantes` (y los enums `tipo_comprobante`, `estado_comprobante`, `origen_comprobante`), con índices únicos parciales: un comprobante vigente por pedido, ramo o pago del club. Solo crea. Reversa en `drizzle-reversa/0019_facturacion_electronica.down.sql`.
+- `0018_rol_recepcion` (2026-12-14) — agrega `recepcion` al enum `rol_usuario`. Solo eso. Reversa en `drizzle-reversa/0018_rol_recepcion.down.sql` (recrea el enum; falla si queda un usuario con ese rol).
 - **Rama de desarrollo de Neon (estado al 2026-11-08):** tiene `0000` y `0001` aplicadas. Se vació (TRUNCATE de las tablas de la app, sin tocar `drizzle.__drizzle_migrations`) y se volvió a sembrar: 16 insumos que cuadran con su Kardex (solo apertura), 3 productos con receta S/M/L, 5 reglas, 3 extras, 8 distritos, 5 usuarios, **0 pedidos**. Antes tenía restos de una prueba vieja (consumos de un pedido borrado y un producto "Ramo de Prueba E2E"); ya no.
 
 ## Arquitectura y dónde vive cada regla
@@ -119,8 +121,9 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
 
 - **Permisos por transición** (`validarTransicion`):
   - `en_armado`: produccion y admin.
-  - `en_camino`: delivery, vendedora y admin.
-  - `entregado`: delivery y admin; en **recojo**, vendedora y admin (listo → entregado en el mostrador, sin en_camino ni foto).
+  - `en_camino`: delivery, vendedora, recepcion y admin.
+  - `entregado`: delivery, recepcion y admin; en **recojo**, vendedora, recepcion y admin (listo → entregado en el mostrador, sin en_camino ni foto).
+- **Rol Recepción** (`recepcion`, 2026-12-14): pide el inDrive o el motorizado, despacha (sin repartidor de la tienda), registra el costo real del envío con la foto y marca la entrega, también de los envíos a provincia por agencia Shalom (entran como recojo; solo viajan no perecibles). Ve Hoy, Todos los pedidos, Delivery, Pagos, Caja, Club (sin su configuración), Inventario y Compras. No crea pedidos, no arma, no cancela, y no ve reportes, gastos ni configuración. Su inicio es `/delivery`. Prueba e2e en `flujos.e2e.spec.ts`.
   - `cancelado`: la vendedora solo antes de consumir (pendiente o en_armado); desde listo o en_camino solo el admin, porque lo consumido cuenta como merma.
 - Producción **no** despacha: el botón solo aparece a quien la regla lo permite.
 - **No se puede crear un pedido sin stock** (409 con el detalle de lo que falta).
@@ -201,6 +204,15 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
   - Pagos en `ramo_pagos`, unidos en Caja, Reportes (ventas y cobros, tipo `ramo`) y Utilidad.
   - Web: `/ramos` (bandeja, también producción), `/ramos/:id` (ficha con WhatsApp), `/ramos/catalogo` y `/ramos/reglas` (admin). El menú muestra los nuevos y el shell avisa cuando entra uno.
   - Los ramos **no** aparecen en los tableros de Producción ni Delivery.
+- **Facturación electrónica** (2026-12-14, módulo `facturacion`, reglas puras en `packages/shared/src/facturacion.ts`): Nubefact API JSON (`NUBEFACT_RUTA`, `NUBEFACT_TOKEN`, `NUBEFACT_MODO`). Manual: goo.gl/WHMmSb. `NubefactClient` hace un POST con `Authorization: Token token="…"` y **nunca registra el token**.
+  - Precios con IGV: `armarItems` saca cada línea de su total con IGV (subtotal = total/1.18 a 2 decimales, igv = total − subtotal), así la suma cuadra al céntimo. El descuento del pedido se reparte entre los productos (no el envío) y va sin IGV en `descuento` de cada línea. Si el total cobrado difiere hasta S/ 0.10, se ajusta en la última línea; más es error. Productos `NIU`, delivery `ZZ`, `tipo_de_igv` 1.
+  - Cliente (`clienteParaComprobante`): boleta sin documento → «VARIOS» (`-`) hasta S/ 700; **más de S/ 700 exige documento**. Factura solo con RUC válido (dígito verificador), razón social y dirección.
+  - Correlativo del ERP por tipo y serie (`comprobante_correlativos`, fila bloqueada FOR UPDATE). Las notas de crédito usan la serie del comprobante que anulan (tipo 3, `tipo_de_nota_de_credito` 1) con su propio número. En Configuración no se puede bajar a un número ya usado.
+  - Estados: pendiente (sin respuesta de Nubefact; se reintenta solo cada 5 min, mismo número), error (Nubefact rechazó un dato; «Reintentar» con el mismo número, se puede corregir el cliente), enviado (Nubefact lo tiene; **las boletas van a SUNAT en el resumen diario**, por eso quedan `aceptada_por_sunat=false` al emitir), aceptado, rechazado (código SUNAT 2000–3999), anulado (tiene nota de crédito).
+  - Código 23 «ya existe»: en un reintento es nuestro documento (se consulta y se toma su estado); en el **primer envío** el número lo usó otro sistema (p. ej. pruebas en la cuenta demo) y se salta al siguiente libre.
+  - Cuándo: pedidos, ramos y pagos del club con el bloque «Comprobante electrónico» (`shared/comprobante`, `POST /comprobantes/venta/:origen/:id`, solo con la venta pagada completa; admin, vendedora, recepción). Shopify: solo al pagarse (orders/paid o pago registrado en el ERP de un pedido canal shopify); factura si la nota, un atributo o la empresa de facturación trae un RUC válido (`datosFacturaShopify`). Cancelar un pedido o ramo con comprobante emite la nota de crédito (si no llegó a Nubefact, solo se marca anulado). Nunca se borra un comprobante. La nota de crédito manual es solo del admin.
+  - Web: `/comprobantes` (filtros por fecha, tipo y estado, Excel) y `/config/facturacion` (admin: series, siguientes números, envío a SUNAT, correo, formato TICKET/A4, Shopify, nota al cancelar).
+  - Tests: `src/test/facturacion.e2e.spec.ts` con `NubefactFalso`. Pruebas reales contra la cuenta demo (PGlite, no toca Neon): `NUBEFACT_DEMO=1 pnpm --filter api test -- nubefact-demo`.
 - **Shopify** (2026-12-07, módulo `shopify`, reglas puras en `packages/shared/src/shopify.ts`): la tienda es la vitrina y el ERP manda. Se unen por SKU (`shopify_vinculos`: talla del ERP ↔ variante).
   - Variables: `SHOPIFY_SHOP`, `SHOPIFY_ADMIN_TOKEN` (o `SHOPIFY_CLIENT_ID` + `SHOPIFY_API_SECRET`, client credentials de 24 h), `SHOPIFY_API_SECRET` (firma de webhooks), `SHOPIFY_LOCATION_ID`, `SHOPIFY_API_VERSION` (por defecto `2026-10`).
   - Webhooks públicos `POST /api/webhooks/shopify/orders-create|orders-paid|orders-cancelled`: validan HMAC con el cuerpo crudo (`rawBody: true` en `main.ts`), se guardan en `integraciones_log` (idempotente) y responden 200; se procesan con `setImmediate`.
@@ -327,4 +339,4 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
    - Las fotos que vienen con la web son `.webp` optimizados en `apps/web/public/productos/`. Las del catálogo de WhatsApp están en `catalogo/`, a 720 px, convertidas con ffmpeg desde `INFODEMOURGAL/Mouregal_fotos`.
    - Las que se suben en **Recetas → Foto del producto** (admin) se reducen en el navegador, se guardan en `<FOTOS_DIR>/productos` y se sirven en la ruta pública `GET /api/productos/imagenes/:archivo` (sin token, porque las usa `<img>`).
    - `srcImagen()` del `ProductosService` web les antepone `apiUrl`, porque en desarrollo la web y el API están en orígenes distintos. Los originales (`FOTOS/`, ~1 GB de .DNG/.MOV) **no están en git**: un archivo pasa el límite de 100 MB de GitHub. Se guardan fuera del repo (Drive o disco).
-6. **Diseño Mouregal, pantallas nuevas** (ver `docs/diseno/DISENO_MOUREGAL.md`, sección 4): ya están Todos los pedidos (`/pedidos`), ajuste por conteo (Inventario) y Usuarios y permisos (`/config/usuarios`, endpoints `GET /usuarios/todos`, `POST /usuarios`, `PATCH /usuarios/:id`, `POST /usuarios/:id/clave`). También Venta rápida (`POST /pedidos/venta-rapida`), Caja (`/caja`) y Clientes (`/clientes`), con tests en `src/test/diseno.e2e.spec.ts`. Faltan comprobantes SUNAT (necesita proveedor OSE).
+6. **Diseño Mouregal, pantallas nuevas** (ver `docs/diseno/DISENO_MOUREGAL.md`, sección 4): ya están Todos los pedidos (`/pedidos`), ajuste por conteo (Inventario) y Usuarios y permisos (`/config/usuarios`, endpoints `GET /usuarios/todos`, `POST /usuarios`, `PATCH /usuarios/:id`, `POST /usuarios/:id/clave`). También Venta rápida (`POST /pedidos/venta-rapida`), Caja (`/caja`) y Clientes (`/clientes`), con tests en `src/test/diseno.e2e.spec.ts`. Los comprobantes SUNAT ya están (Nubefact, ver «Facturación electrónica»); falta pasar la cuenta a producción.

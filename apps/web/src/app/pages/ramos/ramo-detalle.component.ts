@@ -1,3 +1,4 @@
+import { ComprobanteVentaComponent } from "../../shared/comprobante/comprobante-venta.component";
 import { Component, OnInit, computed, inject, input, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { ESTADO_PEDIDO_RAMO_ETIQUETA, type EstadoPedidoRamo, type MetodoPago } from "@erp/shared";
@@ -26,7 +27,7 @@ const METODOS: { valor: MetodoPago; etiqueta: string }[] = [
 /** Ficha de un ramo personalizado: receta, entrega, dedicatoria, total, pagos y estados. */
 @Component({
   selector: "app-ramo-detalle",
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, ComprobanteVentaComponent],
   template: `
     <div class="px-4 pb-14 pt-6 sm:px-10">
       <a routerLink="/ramos" class="btn-text mb-3 inline-flex items-center gap-1 text-[14px]"><app-icon name="izquierda" [size]="16" /> Ramos personalizados</a>
@@ -180,6 +181,16 @@ const METODOS: { valor: MetodoPago; etiqueta: string }[] = [
               }
             </section>
 
+            @if (puedeFacturar()) {
+              <app-comprobante-venta
+                origen="ramo"
+                [ventaId]="p.id"
+                [telefono]="p.clienteTelefono"
+                [puedeEmitir]="p.saldo <= 0 && p.estado !== 'cancelado'"
+                [motivoNoEmitir]="p.estado === 'cancelado' ? 'Pedido cancelado: sin comprobante.' : 'Se emite cuando el ramo está pagado completo.'"
+              />
+            }
+
             <section class="card">
               <h2 class="panel-title mb-1">Stock</h2>
               <p class="mb-3 text-[13px] text-muted">
@@ -303,6 +314,7 @@ export class RamoDetalleComponent implements OnInit {
 
   private readonly rol = computed(() => this.auth.user()?.rol);
   readonly puedeCobrar = computed(() => this.rol() === "admin" || this.rol() === "vendedora");
+  readonly puedeFacturar = computed(() => ["admin", "vendedora", "recepcion"].includes(this.rol() ?? ""));
 
   /** Estados a los que este usuario puede pasar el pedido (producción: preparar y despachar). */
   readonly siguientes = computed<EstadoPedidoRamo[]>(() => {

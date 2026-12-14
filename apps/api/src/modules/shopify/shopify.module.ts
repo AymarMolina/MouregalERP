@@ -1,3 +1,4 @@
+import { FacturacionModule } from '../facturacion/facturacion.module';
 import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { PedidosModule } from '../pedidos/pedidos.module';
@@ -17,7 +18,7 @@ import {
 
 /** Integración con la tienda Shopify (pedidos, stock y precios). */
 @Module({
-  imports: [PedidosModule],
+  imports: [PedidosModule, FacturacionModule],
   controllers: [
     ShopifyWebhooksController,
     ShopifyTarifasController,

@@ -24,7 +24,7 @@ import type { JwtPayload } from '../auth/strategies/jwt-access.strategy';
 import { ComprasService } from './compras.service';
 
 @Controller()
-@Roles('admin', 'almacen')
+@Roles('admin', 'almacen', 'recepcion')
 export class ComprasController {
   constructor(private readonly compras: ComprasService) {}
 

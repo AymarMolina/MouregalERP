@@ -21,6 +21,9 @@ export const TRANSICIONES_VALIDAS: Record<EstadoPedido, readonly EstadoPedido[]>
  * - en_camino: delivery despacha; la vendedora también ("Enviar link y despachar").
  * - entregado: delivery marca la entrega. En recojo la marca la vendedora al
  *   entregarlo en el mostrador (listo → entregado, sin pasar por en_camino).
+ * - recepcion: pide el inDrive y despacha (en_camino) y marca la entrega, en
+ *   delivery y en recojo (los envíos a provincia por agencia entran como recojo).
+ *   No arma ni cancela.
  * - cancelado: la vendedora puede cancelar mientras no se haya consumido
  *   inventario (pendiente / en_armado). Desde listo o en_camino la
  *   cancelación genera merma, así que solo la hace el admin.
@@ -30,8 +33,8 @@ const ROLES_POR_DESTINO: Record<EstadoPedido, readonly RolUsuario[]> = {
   pendiente: [],
   en_armado: ["admin", "produccion"],
   listo: ["admin", "produccion"],
-  en_camino: ["admin", "delivery", "vendedora"],
-  entregado: ["admin", "delivery", "vendedora"],
+  en_camino: ["admin", "delivery", "vendedora", "recepcion"],
+  entregado: ["admin", "delivery", "vendedora", "recepcion"],
   cancelado: ["admin", "vendedora"],
 };
 

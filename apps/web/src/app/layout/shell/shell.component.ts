@@ -104,7 +104,7 @@ export class ShellComponent {
     // Aviso del Club en el menú: al entrar y cada minuto (solo quien ve el Club).
     const refrescarClub = async () => {
       const rol = this.user()?.rol;
-      if (rol === "admin" || rol === "vendedora") await this.club.resumen();
+      if (rol === "admin" || rol === "vendedora" || rol === "recepcion") await this.club.resumen();
     };
     void refrescarClub().catch(() => undefined);
     usarPolling(refrescarClub, 60_000);

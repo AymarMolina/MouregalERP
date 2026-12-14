@@ -9,7 +9,9 @@
         }
       </p>
     </div>
-    <a routerLink="/pedidos/nuevo" class="btn-primary"><app-icon name="nuevo" [size]="16" /> Nuevo pedido</a>
+    @if (puedeVender()) {
+      <a routerLink="/pedidos/nuevo" class="btn-primary"><app-icon name="nuevo" [size]="16" /> Nuevo pedido</a>
+    }
   </div>
 
   @if (error()) {

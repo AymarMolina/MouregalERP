@@ -11,6 +11,7 @@ const INICIO_POR_ROL: Record<RolUsuario, string> = {
   produccion: "/produccion",
   almacen: "/inventario",
   delivery: "/delivery",
+  recepcion: "/delivery",
 };
 
 export function rutaInicio(rol: RolUsuario | undefined | null): string {

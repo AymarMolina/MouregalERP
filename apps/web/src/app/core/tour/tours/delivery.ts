@@ -33,6 +33,17 @@ export const TOUR_DELIVERY: Tour = {
       roles: ["delivery"],
     },
     {
+      titulo: "Cómo funciona para Recepción",
+      texto:
+        "<ol>" +
+        "<li>Cuando un pedido está en «Listos para despachar», pide el inDrive (o el motorizado) y presiona «Despachar». Si no es un repartidor de la tienda, deja «Sin repartidor».</li>" +
+        "<li>Con «Registrar costo» anota cuánto le pagaste y sube la foto del Yape o del recibo.</li>" +
+        "<li>Cuando llega, presiona «Marcar entregado».</li>" +
+        "<li>Los envíos a provincia van por agencia Shalom y solo con productos que no se malogran (peluches, cajas de regalo, chocolates de larga duración). Esos se marcan como entregados desde el detalle del pedido al dejarlos en la agencia.</li>" +
+        "</ol>",
+      roles: ["recepcion"],
+    },
+    {
       elemento: "deliv-tablero",
       titulo: "Tablero de reparto",
       texto:
@@ -46,7 +57,7 @@ export const TOUR_DELIVERY: Tour = {
       texto:
         "<p>Elige el repartidor en el selector y presiona «Despachar». Si el cliente debe saldo y aún no tiene link, el botón dice «Enviar link y despachar»: el link se genera en ese momento.</p>",
       lado: "right",
-      roles: ["admin", "vendedora"],
+      roles: ["admin", "vendedora", "recepcion"],
     },
     {
       elemento: "deliv-col-0",
@@ -63,7 +74,7 @@ export const TOUR_DELIVERY: Tour = {
         "<p>Pedidos en reparto. «Marcar entregado» los cierra. Si queda saldo, el sistema pide confirmación, o desactiva el botón si la tienda exige cobrar antes de entregar.</p>" +
         "<p>Con el ícono de copiar reenvías el link del saldo al cliente.</p>",
       lado: "bottom",
-      roles: ["admin", "delivery"],
+      roles: ["admin", "delivery", "recepcion"],
     },
     {
       elemento: "deliv-col-1",

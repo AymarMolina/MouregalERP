@@ -2,6 +2,7 @@ import { Component, computed, inject, OnInit, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import type { Canal, EstadoPedido } from "@erp/shared";
+import { AuthService } from "../../core/auth/auth.service";
 import { mensajeError } from "../../core/http/errores";
 import { PedidosService, UsuariosService, type Usuario } from "../../core/pedidos/pedidos.service";
 import type { PedidoLista } from "../../core/pedidos/pedidos.types";
@@ -33,6 +34,9 @@ export class PedidosComponent implements OnInit {
   private readonly api = inject(PedidosService);
   private readonly usuariosApi = inject(UsuariosService);
   private readonly ruta = inject(ActivatedRoute);
+  private readonly auth = inject(AuthService);
+  /** Recepción ve los pedidos pero no vende. */
+  readonly puedeVender = computed(() => ["admin", "vendedora"].includes(this.auth.user()?.rol ?? ""));
 
   readonly soles = soles;
   readonly hora = hora;

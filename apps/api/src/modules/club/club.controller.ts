@@ -25,7 +25,7 @@ import { ClubService } from './club.service';
 type ConUsuario = Request & { user: JwtPayload };
 
 /** Panel del Club: admin y vendedoras; la configuración, solo admin. */
-@Roles('admin', 'vendedora')
+@Roles('admin', 'vendedora', 'recepcion')
 @Controller('club')
 export class ClubController {
   constructor(private readonly club: ClubService) {}
@@ -96,13 +96,13 @@ export class ClubController {
   }
 
   /** Hoja de ruta: ?fecha=AAAA-MM-DD (un sábado). Delivery también la ve. */
-  @Roles('admin', 'vendedora', 'delivery')
+  @Roles('admin', 'vendedora', 'delivery', 'recepcion')
   @Get('entregas')
   entregas(@Query('fecha') fecha: string) {
     return this.club.entregasDelDia(fecha);
   }
 
-  @Roles('admin', 'vendedora', 'delivery')
+  @Roles('admin', 'vendedora', 'delivery', 'recepcion')
   @Patch('entregas/:id')
   actualizarEntrega(
     @Param('id', ParseUUIDPipe) id: string,

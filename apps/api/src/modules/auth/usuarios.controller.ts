@@ -55,7 +55,7 @@ export class UsuariosController {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   /** Usuarios activos (para elegir encargada, repartidor o vendedora). */
-  @Roles('admin', 'vendedora', 'produccion', 'almacen')
+  @Roles('admin', 'vendedora', 'produccion', 'almacen', 'recepcion')
   @Get()
   async list(@Query('rol') rol?: RolUsuario) {
     const rows = await this.db

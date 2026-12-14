@@ -1,7 +1,12 @@
 // Enums de negocio (sección 4.1 del spec). Son la fuente única de verdad:
 // se usan tanto para los pgEnum de Drizzle como para los z.enum de validación.
 
-export const ROL_USUARIO = ["admin", "vendedora", "produccion", "almacen", "delivery"] as const;
+/**
+ * `recepcion`: coordina los envíos (pide el inDrive o el motorizado, despacha,
+ * registra el costo real y marca la entrega; también los envíos a provincia por
+ * agencia), lleva el Club, el almacén, los pagos y su caja.
+ */
+export const ROL_USUARIO = ["admin", "vendedora", "produccion", "almacen", "delivery", "recepcion"] as const;
 export type RolUsuario = (typeof ROL_USUARIO)[number];
 
 export const UNIDAD_BASE = ["tallo", "g", "hoja", "m", "und"] as const;

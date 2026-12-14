@@ -15,7 +15,7 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-const TODOS: RolUsuario[] = ["admin", "vendedora", "produccion", "almacen", "delivery"];
+const TODOS: RolUsuario[] = ["admin", "vendedora", "produccion", "almacen", "delivery", "recepcion"];
 
 // Mismo alcance por rol que la tabla de la sección 8 del spec, agrupado
 // visualmente siguiendo las 7 partes del flujo (sección 1).
@@ -24,7 +24,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Principal",
     items: [
       { path: "/mapa", label: "Mapa del flujo", icon: "mapa", roles: TODOS },
-      { path: "/hoy", label: "Hoy", icon: "hoy", roles: ["admin", "vendedora", "produccion"] },
+      { path: "/hoy", label: "Hoy", icon: "hoy", roles: ["admin", "vendedora", "produccion", "recepcion"] },
     ],
   },
   {
@@ -32,18 +32,19 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { path: "/pedidos/nuevo", label: "Nuevo pedido", icon: "nuevo", roles: ["admin", "vendedora"] },
       { path: "/venta-rapida", label: "Venta rápida", icon: "tienda", roles: ["admin", "vendedora"] },
-      { path: "/pedidos", label: "Todos los pedidos", icon: "pedido", roles: ["admin", "vendedora"] },
+      { path: "/pedidos", label: "Todos los pedidos", icon: "pedido", roles: ["admin", "vendedora", "recepcion"] },
       { path: "/clientes", label: "Clientes", icon: "usuario", roles: ["admin", "vendedora"] },
-      { path: "/pagos", label: "Pagos", icon: "pagos", roles: ["admin", "vendedora"] },
-      { path: "/caja", label: "Caja", icon: "pagos", roles: ["admin", "vendedora"] },
-      { path: "/delivery", label: "Delivery", icon: "delivery", roles: ["admin", "delivery", "vendedora"] },
+      { path: "/pagos", label: "Pagos", icon: "pagos", roles: ["admin", "vendedora", "recepcion"] },
+      { path: "/caja", label: "Caja", icon: "pagos", roles: ["admin", "vendedora", "recepcion"] },
+      { path: "/comprobantes", label: "Comprobantes", icon: "ticket", roles: ["admin", "vendedora", "recepcion"] },
+      { path: "/delivery", label: "Delivery", icon: "delivery", roles: ["admin", "delivery", "vendedora", "recepcion"] },
     ],
   },
   {
     label: "Club",
     items: [
-      { path: "/club", label: "Suscripciones", icon: "flor", roles: ["admin", "vendedora"], contador: "club" },
-      { path: "/club/entregas", label: "Entregas del sábado", icon: "calendario", roles: ["admin", "vendedora", "delivery"] },
+      { path: "/club", label: "Suscripciones", icon: "flor", roles: ["admin", "vendedora", "recepcion"], contador: "club" },
+      { path: "/club/entregas", label: "Entregas del sábado", icon: "calendario", roles: ["admin", "vendedora", "delivery", "recepcion"] },
       { path: "/club/configuracion", label: "Configuración del club", icon: "tarifario", roles: ["admin"] },
     ],
   },
@@ -59,8 +60,8 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Operación",
     items: [
       { path: "/produccion", label: "Producción", icon: "produccion", roles: ["admin", "produccion"] },
-      { path: "/inventario", label: "Inventario", icon: "inventario", roles: ["admin", "almacen"] },
-      { path: "/compras", label: "Compras", icon: "compras", roles: ["admin", "almacen"] },
+      { path: "/inventario", label: "Inventario", icon: "inventario", roles: ["admin", "almacen", "recepcion"] },
+      { path: "/compras", label: "Compras", icon: "compras", roles: ["admin", "almacen", "recepcion"] },
     ],
   },
   {
@@ -70,6 +71,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { path: "/config/reglas", label: "Reglas de cambio", icon: "reglas", roles: ["admin"] },
       { path: "/config/tarifario", label: "Tarifario", icon: "tarifario", roles: ["admin"] },
       { path: "/config/usuarios", label: "Usuarios y permisos", icon: "usuario", roles: ["admin"] },
+      { path: "/config/facturacion", label: "Facturación electrónica", icon: "ticket", roles: ["admin"] },
       { path: "/config/integraciones", label: "Integraciones", icon: "integraciones", roles: ["admin"] },
     ],
   },

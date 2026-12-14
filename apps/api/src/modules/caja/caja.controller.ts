@@ -23,25 +23,25 @@ const cerrarSchema = z.object({
 export class CajaController {
   constructor(private readonly caja: CajaService) {}
 
-  @Roles('admin', 'vendedora')
+  @Roles('admin', 'vendedora', 'recepcion')
   @Get()
   actual(@Req() req: Req_) {
     return this.caja.actual(req.user.sub);
   }
 
-  @Roles('admin', 'vendedora')
+  @Roles('admin', 'vendedora', 'recepcion')
   @Post('abrir')
   abrir(@Req() req: Req_, @Body() body: unknown) {
     return this.caja.abrir(req.user.sub, abrirSchema.parse(body).fondo);
   }
 
-  @Roles('admin', 'vendedora')
+  @Roles('admin', 'vendedora', 'recepcion')
   @Post('movimientos')
   movimiento(@Req() req: Req_, @Body() body: unknown) {
     return this.caja.movimiento(req.user.sub, movimientoSchema.parse(body));
   }
 
-  @Roles('admin', 'vendedora')
+  @Roles('admin', 'vendedora', 'recepcion')
   @Post('cerrar')
   cerrar(@Req() req: Req_, @Body() body: unknown) {
     const d = cerrarSchema.parse(body);

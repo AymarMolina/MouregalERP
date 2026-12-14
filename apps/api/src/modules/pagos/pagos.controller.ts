@@ -19,7 +19,7 @@ export class PagosController {
   constructor(private readonly pagos: PagosService) {}
 
   /** Tabla de pagos y saldos (pantalla /pagos). `saldo=1` filtra los que deben algo. */
-  @Roles('admin', 'vendedora')
+  @Roles('admin', 'vendedora', 'recepcion')
   @Get('pagos')
   resumen(@Query('saldo') saldo?: string, @Query('fecha') fecha?: string) {
     return this.pagos.resumen({
@@ -28,13 +28,13 @@ export class PagosController {
     });
   }
 
-  @Roles('admin', 'vendedora', 'delivery')
+  @Roles('admin', 'vendedora', 'delivery', 'recepcion')
   @Get('pedidos/:id/pagos')
   list(@Param('id', ParseUUIDPipe) id: string) {
     return this.pagos.listPorPedido(id);
   }
 
-  @Roles('admin', 'vendedora')
+  @Roles('admin', 'vendedora', 'recepcion')
   @Post('pedidos/:id/pagos')
   registrar(
     @Param('id', ParseUUIDPipe) id: string,
@@ -48,13 +48,13 @@ export class PagosController {
     );
   }
 
-  @Roles('admin', 'vendedora', 'delivery')
+  @Roles('admin', 'vendedora', 'delivery', 'recepcion')
   @Post('pedidos/:id/pagos/link-saldo')
   linkSaldo(@Param('id', ParseUUIDPipe) id: string) {
     return this.pagos.generarLinkSaldo(id);
   }
 
-  @Roles('admin', 'vendedora')
+  @Roles('admin', 'vendedora', 'recepcion')
   @Post('pagos/:id/confirmar')
   confirmar(
     @Param('id', ParseUUIDPipe) id: string,
@@ -68,7 +68,7 @@ export class PagosController {
     );
   }
 
-  @Roles('admin', 'vendedora')
+  @Roles('admin', 'vendedora', 'recepcion')
   @Post('pagos/:id/anular')
   anular(@Param('id', ParseUUIDPipe) id: string) {
     return this.pagos.anular(id);

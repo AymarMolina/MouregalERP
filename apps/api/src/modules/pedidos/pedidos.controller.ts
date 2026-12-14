@@ -54,7 +54,7 @@ export class PedidosController {
     return this.ubicacion.resolver(url);
   }
 
-  @Roles('admin', 'vendedora', 'produccion', 'delivery')
+  @Roles('admin', 'vendedora', 'produccion', 'delivery', 'recepcion')
   @Get()
   list(
     @Query('fecha') fecha?: string,
@@ -80,7 +80,7 @@ export class PedidosController {
     });
   }
 
-  @Roles('admin', 'vendedora', 'produccion', 'delivery')
+  @Roles('admin', 'vendedora', 'produccion', 'delivery', 'recepcion')
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.pedidos.findOne(id);
@@ -94,19 +94,19 @@ export class PedidosController {
     return this.pedidos.marcarComandaImpresa(id);
   }
 
-  @Roles('admin', 'vendedora', 'produccion', 'delivery')
+  @Roles('admin', 'vendedora', 'produccion', 'delivery', 'recepcion')
   @Get(':id/historial')
   historial(@Param('id', ParseUUIDPipe) id: string) {
     return this.pedidos.historial(id);
   }
 
-  @Roles('admin', 'vendedora', 'produccion', 'delivery')
+  @Roles('admin', 'vendedora', 'produccion', 'delivery', 'recepcion')
   @Get(':id/fotos')
   listarFotos(@Param('id', ParseUUIDPipe) id: string) {
     return this.fotos.listar(id);
   }
 
-  @Roles('admin', 'vendedora', 'produccion', 'delivery')
+  @Roles('admin', 'vendedora', 'produccion', 'delivery', 'recepcion')
   @Get(':id/fotos/:fotoId')
   async verFoto(
     @Param('id', ParseUUIDPipe) id: string,
@@ -138,7 +138,7 @@ export class PedidosController {
    * evidencia en el campo "evidencia". Para corregir el monto sin cambiar la
    * foto, se manda sin archivo.
    */
-  @Roles('admin', 'vendedora', 'delivery')
+  @Roles('admin', 'vendedora', 'delivery', 'recepcion')
   @Post(':id/costo-envio')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
@@ -160,7 +160,7 @@ export class PedidosController {
     );
   }
 
-  @Roles('admin', 'vendedora', 'delivery')
+  @Roles('admin', 'vendedora', 'delivery', 'recepcion')
   @Get(':id/costo-envio/evidencia')
   async verEvidenciaEnvio(@Param('id', ParseUUIDPipe) id: string) {
     const f = await this.envioCosto.evidencia(id);
@@ -226,7 +226,7 @@ export class PedidosController {
     });
   }
 
-  @Roles('admin', 'vendedora', 'produccion', 'delivery')
+  @Roles('admin', 'vendedora', 'produccion', 'delivery', 'recepcion')
   @Post(':id/transicion')
   transicion(
     @Param('id', ParseUUIDPipe) id: string,
@@ -261,7 +261,7 @@ export class PedidosController {
   }
 
   /** Enviar link del saldo (si falta) y despachar. */
-  @Roles('admin', 'delivery', 'vendedora')
+  @Roles('admin', 'delivery', 'vendedora', 'recepcion')
   @Post(':id/despachar')
   despachar(
     @Param('id', ParseUUIDPipe) id: string,
@@ -279,7 +279,7 @@ export class PedidosController {
 export class DeliveryController {
   constructor(private readonly pedidos: PedidosService) {}
 
-  @Roles('admin', 'delivery', 'vendedora')
+  @Roles('admin', 'delivery', 'vendedora', 'recepcion')
   @Get()
   tablero(@Query('fecha') fecha?: string) {
     const hoy = new Date().toLocaleDateString('en-CA', {

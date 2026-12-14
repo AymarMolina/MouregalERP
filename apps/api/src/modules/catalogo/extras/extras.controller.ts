@@ -18,7 +18,7 @@ import { ExtrasService } from './extras.service';
 export class ExtrasController {
   constructor(private readonly extras: ExtrasService) {}
 
-  @Roles('admin', 'vendedora', 'produccion', 'almacen')
+  @Roles('admin', 'vendedora', 'produccion', 'almacen', 'recepcion')
   @Get()
   list() {
     return this.extras.list();

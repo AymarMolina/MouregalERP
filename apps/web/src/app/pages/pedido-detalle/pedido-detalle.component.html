@@ -214,6 +214,16 @@
             }
           </ul>
         </section>
+
+        @if (puedeVerPagos()) {
+          <app-comprobante-venta
+            origen="pedido"
+            [ventaId]="p.id"
+            [telefono]="p.telefonoCliente ?? p.telefonoReceptor"
+            [puedeEmitir]="saldo() <= 0 && p.estado !== 'cancelado'"
+            [motivoNoEmitir]="p.estado === 'cancelado' ? 'Pedido cancelado: sin comprobante.' : 'Se emite cuando el pedido está pagado completo (falta ' + soles(saldo()) + ').'"
+          />
+        }
       </aside>
     </div>
   }

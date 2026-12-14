@@ -69,13 +69,13 @@ export class ProductosController {
     return this.imagenes.quitar(id);
   }
 
-  @Roles('admin', 'produccion', 'almacen', 'vendedora')
+  @Roles('admin', 'produccion', 'almacen', 'vendedora', 'recepcion')
   @Get()
   list() {
     return this.productos.list();
   }
 
-  @Roles('admin', 'produccion', 'almacen', 'vendedora')
+  @Roles('admin', 'produccion', 'almacen', 'vendedora', 'recepcion')
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.productos.findOne(id);

@@ -9,7 +9,7 @@ import { InsumosService } from './insumos.service';
 export class AperturaController {
   constructor(private readonly insumos: InsumosService) {}
 
-  @Roles('admin', 'almacen')
+  @Roles('admin', 'almacen', 'recepcion')
   @Post('apertura')
   cargarApertura(
     @Body() body: unknown,

@@ -1,3 +1,4 @@
+import { FacturacionService } from '../facturacion/facturacion.service';
 import {
   BadRequestException,
   ConflictException,
@@ -148,6 +149,7 @@ export class PedidosService {
     private readonly notificaciones: NotificacionesService,
     private readonly ubicacion: UbicacionService,
     private readonly fotos: FotosService,
+    private readonly facturacion: FacturacionService,
   ) {}
 
   async list(filtros: {
@@ -401,6 +403,9 @@ export class PedidosService {
     await this.db.transaction((tx) =>
       this.aplicarTransicion(tx, id, destino, nota, actor),
     );
+    // Con comprobante emitido: nota de crédito (nunca se borra).
+    if (destino === 'cancelado')
+      await this.facturacion.alCancelar('pedido', id, nota ?? null);
     return this.findOne(id);
   }
 

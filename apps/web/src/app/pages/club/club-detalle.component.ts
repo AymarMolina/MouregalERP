@@ -1,3 +1,4 @@
+import { ComprobanteVentaComponent } from "../../shared/comprobante/comprobante-venta.component";
 import { Component, OnInit, computed, inject, input, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { GRUPO_CLUB_ETIQUETA, type MetodoPago } from "@erp/shared";
@@ -29,7 +30,7 @@ const METODOS: { valor: MetodoPago; etiqueta: string }[] = [
 /** Detalle de una suscripción del club: datos, direcciones, pagos y entregas. */
 @Component({
   selector: "app-club-detalle",
-  imports: [RouterLink, IconComponent, ClubEditarComponent],
+  imports: [RouterLink, IconComponent, ClubEditarComponent, ComprobanteVentaComponent],
   template: `
     <div class="px-4 pb-14 pt-6 sm:px-10">
       <a routerLink="/club" class="btn-text mb-3 inline-flex items-center gap-1"><app-icon name="izquierda" [size]="16" /> Club de flores</a>
@@ -181,6 +182,7 @@ const METODOS: { valor: MetodoPago; etiqueta: string }[] = [
                     <th>Fecha de pago</th>
                     <th>Método</th>
                     <th class="text-right">Monto</th>
+                    <th><span class="sr-only">Comprobante</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -190,9 +192,10 @@ const METODOS: { valor: MetodoPago; etiqueta: string }[] = [
                       <td class="tabular-nums">{{ fecha(p.pagadoAt) }}<div class="text-[12px] text-muted">{{ p.registradoPor }}</div></td>
                       <td class="capitalize">{{ p.metodo }}@if (p.referencia) {<div class="text-[12px] text-muted">{{ p.referencia }}</div>}</td>
                       <td class="text-right font-medium tabular-nums">{{ soles(p.monto) }}</td>
+                      <td class="text-right"><button type="button" class="btn-text whitespace-nowrap" (click)="comprobanteDe.set(p.id)">Comprobante</button></td>
                     </tr>
                   } @empty {
-                    <tr><td colspan="4" class="py-8 text-center text-muted">Sin pagos. Coordina el pago por WhatsApp y regístralo con «Activar».</td></tr>
+                    <tr><td colspan="5" class="py-8 text-center text-muted">Sin pagos. Coordina el pago por WhatsApp y regístralo con «Activar».</td></tr>
                   }
                 </tbody>
               </table>
@@ -203,6 +206,19 @@ const METODOS: { valor: MetodoPago; etiqueta: string }[] = [
         <div class="skeleton h-40"></div>
       }
     </div>
+    @if (comprobanteDe(); as pagoId) {
+      <div class="modal-fondo" (click)="$event.target === $event.currentTarget && comprobanteDe.set(null)">
+        <div class="modal max-w-[560px]" role="dialog" aria-modal="true" aria-label="Comprobante del pago">
+          <div class="modal-cabecera items-center">
+            <h2 class="text-[20px] font-bold text-brand-darker">Comprobante del pago</h2>
+            <button type="button" class="flex h-11 w-11 items-center justify-center rounded-[10px] hover:bg-brand-soft" (click)="comprobanteDe.set(null)" aria-label="Cerrar" title="Cerrar"><app-icon name="cerrar" [size]="20" /></button>
+          </div>
+          <div class="modal-cuerpo">
+            <app-comprobante-venta origen="club_pago" [ventaId]="pagoId" [telefono]="s()?.cliente?.telefono ?? null" />
+          </div>
+        </div>
+      </div>
+    }
 
     @if (pago(); as p) {
       <div class="modal-fondo" (click)="$event.target === $event.currentTarget && pago.set(null)">
@@ -257,6 +273,8 @@ export class ClubDetalleComponent implements OnInit {
   private readonly api = inject(ClubService);
   private readonly avisos = inject(AvisosService);
   private readonly dialogo = inject(DialogoService);
+  /** Pago del club cuyo comprobante está abierto. */
+  readonly comprobanteDe = signal<string | null>(null);
 
   readonly etiquetaEstado = ETIQUETA_ESTADO_SUSCRIPCION;
   readonly claseEstado = CLASE_ESTADO_SUSCRIPCION;

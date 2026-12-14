@@ -15,6 +15,7 @@ const ETIQUETA_ROL: Record<RolUsuario, string> = {
   produccion: "Producción",
   almacen: "Almacén",
   delivery: "Delivery",
+  recepcion: "Recepción",
 };
 
 /**
@@ -22,12 +23,15 @@ const ETIQUETA_ROL: Record<RolUsuario, string> = {
  * @Roles de cada endpoint y las rutas de la web); no es configurable desde aquí.
  */
 const PERMISOS: { accion: string; detalle: string; roles: Partial<Record<RolUsuario, string>> }[] = [
-  { accion: "Tomar pedidos y cobrar", detalle: "Nuevo pedido, Pagos, Caja", roles: { admin: "Sí", vendedora: "Sí" } },
+  { accion: "Tomar pedidos", detalle: "Nuevo pedido, Venta rápida", roles: { admin: "Sí", vendedora: "Sí" } },
+  { accion: "Cobrar", detalle: "Pagos y Caja", roles: { admin: "Sí", vendedora: "Sí", recepcion: "Sí" } },
   { accion: "Cancelar pedidos", detalle: "Lo ya armado cuenta como merma", roles: { admin: "Siempre", vendedora: "Antes de armar" } },
   { accion: "Armar y confirmar consumo", detalle: "Responder consultas, subir fotos", roles: { admin: "Sí", produccion: "Sí" } },
-  { accion: "Despachar", detalle: "Pasar a en camino", roles: { admin: "Sí", vendedora: "Sí", delivery: "Sí" } },
-  { accion: "Marcar entregado", detalle: "Cobro contra entrega", roles: { admin: "Sí", delivery: "Sí", vendedora: "Solo recojos" } },
-  { accion: "Inventario y compras", detalle: "Kardex, ajustes, órdenes", roles: { admin: "Sí", almacen: "Sí" } },
+  { accion: "Despachar", detalle: "Pasar a en camino", roles: { admin: "Sí", vendedora: "Sí", delivery: "Sí", recepcion: "Pide el inDrive" } },
+  { accion: "Costo real del envío", detalle: "Monto y foto de la evidencia", roles: { admin: "Sí", vendedora: "Sí", delivery: "Sí", recepcion: "Sí" } },
+  { accion: "Marcar entregado", detalle: "Cobro contra entrega", roles: { admin: "Sí", delivery: "Sí", vendedora: "Solo recojos", recepcion: "Sí, también provincia" } },
+  { accion: "Club de flores", detalle: "Suscripciones y entregas del sábado", roles: { admin: "Sí", vendedora: "Sí", recepcion: "Sí" } },
+  { accion: "Inventario y compras", detalle: "Kardex, ajustes, órdenes", roles: { admin: "Sí", almacen: "Sí", recepcion: "Sí" } },
   { accion: "Recetas", detalle: "Productos, tallas y recetas", roles: { admin: "Sí", produccion: "Sí", almacen: "Sí" } },
   { accion: "Reglas, tarifario y usuarios", detalle: "Configuración", roles: { admin: "Sí" } },
   { accion: "Ver reportes", detalle: "Ventas, cobros, margen y merma", roles: { admin: "Sí" } },

@@ -6,7 +6,7 @@ import { DashboardService } from './dashboard.service';
 export class DashboardController {
   constructor(private readonly dashboard: DashboardService) {}
 
-  @Roles('admin', 'vendedora', 'produccion')
+  @Roles('admin', 'vendedora', 'produccion', 'recepcion')
   @Get('hoy')
   hoy() {
     return this.dashboard.hoy();

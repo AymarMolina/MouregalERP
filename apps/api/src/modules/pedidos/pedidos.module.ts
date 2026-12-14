@@ -1,3 +1,4 @@
+import { FacturacionModule } from '../facturacion/facturacion.module';
 import { Module } from '@nestjs/common';
 import { InventarioModule } from '../inventario/inventario.module';
 import { ConsultasController } from './consultas.controller';
@@ -14,7 +15,7 @@ import { PedidosService } from './pedidos.service';
 import { UbicacionService } from './ubicacion.service';
 
 @Module({
-  imports: [InventarioModule, PagosModule],
+  imports: [InventarioModule, PagosModule, FacturacionModule],
   controllers: [
     CotizacionesController,
     PedidosController,

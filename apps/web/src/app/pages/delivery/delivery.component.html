@@ -160,7 +160,7 @@
                         [ngModel]="repartidorPorPedido()[p.id] ?? p.repartidorId ?? ''"
                         (ngModelChange)="elegirRepartidor(p.id, $event)"
                       >
-                        <option value="">Sin repartidor</option>
+                        <option value="">Sin repartidor (inDrive o taxi)</option>
                         @for (r of t.repartidores; track r.id) {
                           <option [value]="r.id">{{ r.nombre }}</option>
                         }

@@ -1,3 +1,4 @@
+import { FacturacionModule } from '../facturacion/facturacion.module';
 import { Module } from '@nestjs/common';
 import { ClubRateLimiter } from '../club/club-rate-limiter';
 import { InventarioModule } from '../inventario/inventario.module';
@@ -7,7 +8,7 @@ import { RamosController } from './ramos.controller';
 import { RamosService } from './ramos.service';
 
 @Module({
-  imports: [InventarioModule, PedidosModule],
+  imports: [InventarioModule, PedidosModule, FacturacionModule],
   controllers: [RamosPublicoController, RamosController],
   // Su propio contador de intentos (no comparte cupo con el club).
   providers: [RamosService, ClubRateLimiter],
