@@ -5,6 +5,8 @@ import {
   tallaDeVariante,
   buscarDistrito,
   extraerDatosEntrega,
+  dedicatoriaConRemitente,
+  esRecojoEnTienda,
   gidShopify,
   horaInicioDeHorario,
   idNumericoShopify,
@@ -217,5 +219,47 @@ describe("tarifas de envío del checkout", () => {
   it("fuera del Perú o sin distrito ni región: sin tarifas", () => {
     expect(pedir({ country: "CL", province: "RM", city: "Santiago" }, [peluche]).tarifas).toEqual([]);
     expect(pedir({ country: "PE", city: "Ciudad X" }, [peluche]).destino.zona).toBe("desconocido");
+  });
+});
+
+describe("tema en vivo, remitente y recojo en tienda", () => {
+  it("toma la fecha ISO cuando la legible no trae año, y lee «Para» y «De»", () => {
+    const d = extraerDatosEntrega([
+      {
+        properties: [
+          { name: "Fecha de entrega", value: "jueves 24 de diciembre" },
+          { name: "_fecha_iso", value: "2026-12-24" },
+          { name: "Horario de entrega", value: "Tarde (2 pm – 4 pm)" },
+          { name: "Para", value: "Carmen" },
+          { name: "De", value: "Juan" },
+        ],
+      },
+    ]);
+    expect(d).toMatchObject({ fecha: "2026-12-24", horario: "Tarde (2 pm – 4 pm)", recibe: "Carmen", de: "Juan" });
+  });
+
+  it("si la fecha legible sí se entiende, la usa", () => {
+    expect(extraerDatosEntrega([{ properties: [{ name: "Fecha de entrega", value: "2026-12-24" }] }]).fecha).toBe(
+      "2026-12-24",
+    );
+  });
+
+  it("agrega quién envía al final de la dedicatoria, sin repetirlo", () => {
+    expect(dedicatoriaConRemitente("Feliz Navidad, mamá", "Juan")).toBe("Feliz Navidad, mamá — De: Juan");
+    expect(dedicatoriaConRemitente(null, "Juan")).toBe("De: Juan");
+    expect(dedicatoriaConRemitente("Te quiero", null)).toBe("Te quiero");
+    expect(dedicatoriaConRemitente("Te quiero. De Juan", "Juan")).toBe("Te quiero. De Juan");
+    expect(dedicatoriaConRemitente("", "")).toBeNull();
+  });
+
+  it("reconoce el recojo en tienda pero no la agencia Shalom", () => {
+    expect(esRecojoEnTienda("Recojo en tienda")).toBe(true);
+    expect(esRecojoEnTienda("Recoger en tienda")).toBe(true);
+    expect(esRecojoEnTienda("Pickup")).toBe(true);
+    expect(esRecojoEnTienda("Recojo en agencia Shalom")).toBe(false);
+    expect(esRecojoEnTienda("Delivery en Lima – Miraflores")).toBe(false);
+    expect(esRecojoEnTienda(null)).toBe(false);
+    const d = extraerDatosEntrega([], [{ name: "Tipo de entrega", value: "Recojo en tienda" }]);
+    expect(d.tipoEntrega).toBe("Recojo en tienda");
   });
 });

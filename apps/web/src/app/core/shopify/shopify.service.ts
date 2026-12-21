@@ -136,6 +136,7 @@ export interface PedidoShopifyFila {
     dedicatoria?: string | null;
     recibe?: string | null;
     provincia?: boolean;
+    recojoTienda?: boolean;
     agenciaShalom?: string | null;
     envio?: string | null;
   };

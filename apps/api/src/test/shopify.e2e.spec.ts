@@ -991,6 +991,72 @@ describe('Shopify (e2e)', () => {
     expect(p.referencia).toContain('Calle Mercaderes 100');
   });
 
+  it('tema en vivo: fecha legible + _fecha_iso, «Para» y «De» en la dedicatoria', async () => {
+    await vincularS();
+    const vivo = orden({
+      line_items: [
+        {
+          ...orden().line_items[0],
+          properties: [
+            { name: 'Fecha de entrega', value: 'jueves 24 de diciembre' },
+            { name: '_fecha_iso', value: '2026-12-24' },
+            { name: 'Horario de entrega', value: 'Mañana (10 am – 12 pm)' },
+            { name: 'Para', value: 'Carmen Pérez' },
+            { name: 'De', value: 'Juan' },
+            { name: 'Dedicatoria', value: 'Feliz Navidad, mamá' },
+          ],
+        },
+      ],
+    });
+    await webhook('orders-create', vivo).expect(200);
+    await esperarWebhooks();
+    const sp = await shopifyPedido();
+    expect(sp.estado).toBe('creado');
+    const [p] = await e.db
+      .select()
+      .from(schema.pedidos)
+      .where(eq(schema.pedidos.id, sp.pedidoId!));
+    expect(p).toMatchObject({
+      tipoEntrega: 'delivery',
+      fechaEntrega: '2026-12-24',
+      horaEntrega: '10:00:00',
+      nombreReceptor: 'Carmen Pérez',
+      dedicatoria: 'Feliz Navidad, mamá — De: Juan',
+      distritoId: await e.distritoId('Miraflores'),
+    });
+  });
+
+  it('recojo en tienda (atributo «Tipo de entrega»): sin distrito ni dirección y no va a revisión', async () => {
+    await vincularS();
+    const recojo = orden({
+      shipping_address: null,
+      billing_address: { name: 'Ana Pérez', phone: '+51987654321' },
+      note_attributes: [{ name: 'Tipo de entrega', value: 'Recojo en tienda' }],
+      shipping_lines: [],
+      total_shipping_price_set: { shop_money: { amount: '0.00' } },
+      total_price: '179.00',
+    });
+    await webhook('orders-create', recojo).expect(200);
+    await esperarWebhooks();
+    const sp = await shopifyPedido();
+    expect(sp.estado).toBe('creado');
+    expect(sp.motivos).toEqual(['Recoge en tienda']);
+    expect(sp.entrega).toMatchObject({ recojoTienda: true, provincia: false });
+    const [p] = await e.db
+      .select()
+      .from(schema.pedidos)
+      .where(eq(schema.pedidos.id, sp.pedidoId!));
+    expect(p).toMatchObject({
+      tipoEntrega: 'recojo',
+      distritoId: null,
+      direccion: null,
+      vehiculo: null,
+      fechaEntrega: '2026-12-24',
+      horaEntrega: '14:00:00',
+      costoEnvio: '0.00',
+    });
+  });
+
   it('la administración es solo del admin', async () => {
     await http()
       .get('/api/shopify/estado')

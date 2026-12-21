@@ -73,10 +73,13 @@ export interface PropiedadShopify {
 
 /** Claves aceptadas (ya normalizadas) para cada dato que pone el tema. */
 const CLAVES_ENTREGA = {
-  fecha: ["fecha de entrega", "fecha entrega", "fecha", "dia de entrega", "delivery date", "fecha de envio"],
+  // "_fecha_iso": el tema en vivo manda la fecha legible ("jueves 24 de diciembre") y aparte la ISO.
+  fecha: ["fecha iso", "fecha de entrega", "fecha entrega", "fecha", "dia de entrega", "delivery date", "fecha de envio"],
   horario: ["horario", "horario de entrega", "hora de entrega", "hora", "rango horario", "delivery time"],
   dedicatoria: ["dedicatoria", "mensaje", "mensaje de la tarjeta", "texto de la tarjeta", "tarjeta"],
-  recibe: ["quien recibe", "recibe", "nombre de quien recibe", "destinatario", "nombre del destinatario"],
+  recibe: ["quien recibe", "recibe", "nombre de quien recibe", "destinatario", "nombre del destinatario", "para"],
+  /** Quién envía ("De"): va al final de la dedicatoria. */
+  de: ["de", "de parte de", "remitente", "quien envia"],
   telefonoRecibe: [
     "telefono de quien recibe",
     "telefono quien recibe",
@@ -86,6 +89,8 @@ const CLAVES_ENTREGA = {
     "celular del destinatario",
   ],
   distrito: ["distrito", "distrito de entrega"],
+  /** "Tipo de entrega = Recojo en tienda" (atributo del carrito). */
+  tipoEntrega: ["tipo de entrega", "metodo de entrega", "modalidad de entrega"],
 } as const;
 
 export type DatoEntrega = keyof typeof CLAVES_ENTREGA;
@@ -105,16 +110,34 @@ export function extraerDatosEntrega(
   const r: DatosEntregaShopify = {};
   for (const dato of Object.keys(CLAVES_ENTREGA) as DatoEntrega[]) {
     const claves: readonly string[] = CLAVES_ENTREGA[dato];
-    for (const p of fuentes) {
-      const valor = p.value === null || p.value === undefined ? "" : String(p.value).trim();
-      if (!valor) continue;
-      if (claves.includes(normalizarClave(p.name))) {
-        r[dato] = valor;
-        break;
-      }
-    }
+    const valores = fuentes
+      .filter((p) => claves.includes(normalizarClave(p.name)))
+      .map((p) => (p.value === null || p.value === undefined ? "" : String(p.value).trim()))
+      .filter(Boolean);
+    // La fecha: gana la primera que se entienda (la legible puede venir sin año).
+    const elegido = dato === "fecha" ? (valores.find((v) => parsearFechaEntrega(v)) ?? valores[0]) : valores[0];
+    if (elegido) r[dato] = elegido;
   }
   return r;
+}
+
+/** Dedicatoria con quién envía al final: "Feliz Navidad — De: Juan". */
+export function dedicatoriaConRemitente(
+  dedicatoria: string | null | undefined,
+  de: string | null | undefined,
+): string | null {
+  const d = dedicatoria?.trim() || "";
+  const r = de?.trim() || "";
+  if (!r) return d || null;
+  if (normalizarClave(d).includes(normalizarClave(`de ${r}`))) return d;
+  return d ? `${d} — De: ${r}` : `De: ${r}`;
+}
+
+/** "Recojo en tienda", "Recoger en tienda", "Retiro en tienda", "Pickup": el cliente pasa a recoger. */
+export function esRecojoEnTienda(texto: string | null | undefined): boolean {
+  const t = normalizarClave(texto ?? "");
+  if (!t || esTextoProvincia(t)) return false;
+  return /\b(recojo|recoger|recoge|retiro|retirar|pickup|pick up)\b/.test(t);
 }
 
 const MESES: Record<string, number> = {

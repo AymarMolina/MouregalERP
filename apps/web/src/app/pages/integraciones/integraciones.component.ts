@@ -183,6 +183,9 @@ const CLASE_ESTADO: Record<EstadoPedidoShopify, string> = {
                         @if (p.entrega.provincia) {
                           <div class="font-semibold">Provincia · Agencia Shalom</div>
                           <div class="text-muted">{{ p.entrega.agenciaShalom ?? "Agencia sin indicar" }}</div>
+                        } @else if (p.entrega.recojoTienda) {
+                          <div>{{ p.entrega.fechaEntrega ? fecha(p.entrega.fechaEntrega) : "Sin fecha" }} · {{ p.entrega.horario ?? "sin horario" }}</div>
+                          <div class="font-semibold">Recoge en tienda</div>
                         } @else {
                           <div>{{ p.entrega.fechaEntrega ? fecha(p.entrega.fechaEntrega) : "Sin fecha" }} · {{ p.entrega.horario ?? "sin horario" }}</div>
                           <div class="text-muted">{{ p.entrega.distritoNombre ?? "Sin distrito" }}</div>

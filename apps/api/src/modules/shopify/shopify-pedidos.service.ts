@@ -9,6 +9,8 @@ import {
 import {
   CODIGO_TARIFA,
   buscarDistrito,
+  dedicatoriaConRemitente,
+  esRecojoEnTienda,
   esTextoProvincia,
   extraerDatosEntrega,
   normalizarClave,
@@ -111,6 +113,8 @@ export interface EntregaPedidoShopify extends DatosEntregaShopify {
   referencia: string | null;
   /** Envío a provincia por agencia (Shalom): sin fecha, horario ni distrito. */
   provincia?: boolean;
+  /** El cliente recoge en la tienda física: sin distrito ni dirección. */
+  recojoTienda?: boolean;
   /** Agencia Shalom elegida (atributo del carrito "Agencia Shalom"). */
   agenciaShalom?: string | null;
   /** Título de la tarifa de envío elegida en el checkout. */
@@ -301,6 +305,24 @@ export class ShopifyPedidosService {
           ? buscarDistrito(envioTitulo?.split(/[–-]/).pop(), activos)
           : null));
     const horario = ajuste?.horario || datos.horario;
+    if (
+      !provincia &&
+      (esRecojoEnTienda(datos.tipoEntrega) || esRecojoEnTienda(envioTitulo))
+    )
+      return {
+        ...datos,
+        horario,
+        provincia: false,
+        recojoTienda: true,
+        agenciaShalom: null,
+        envio: envioTitulo,
+        fechaEntrega: ajuste?.fechaEntrega ?? parsearFechaEntrega(datos.fecha),
+        horaEntrega: horaInicioDeHorario(horario),
+        distritoId: null,
+        distritoNombre: null,
+        direccion: null,
+        referencia: orden.note?.trim() || null,
+      };
     if (provincia)
       return {
         ...datos,
@@ -419,13 +441,13 @@ export class ShopifyPedidosService {
           ? `Fecha de entrega no reconocida: "${entrega.fecha}"`
           : 'Falta la fecha de entrega',
       );
-    if (!entrega.provincia && !entrega.distritoId)
+    if (!entrega.provincia && !entrega.recojoTienda && !entrega.distritoId)
       motivos.push(
         entrega.distritoNombre
           ? `Distrito no reconocido o sin cobertura: "${entrega.distritoNombre}"`
           : 'Falta el distrito de entrega',
       );
-    if (!entrega.provincia && !entrega.direccion)
+    if (!entrega.provincia && !entrega.recojoTienda && !entrega.direccion)
       motivos.push('Falta la dirección de entrega');
 
     const base = {
@@ -485,16 +507,19 @@ export class ShopifyPedidosService {
           cliente: { nombre: clienteNombre, telefono, email: base.email },
           fechaEntrega: entrega.fechaEntrega!,
           horaEntrega: entrega.horaEntrega ?? '12:00',
-          tipoEntrega: entrega.provincia ? 'recojo' : 'delivery',
+          tipoEntrega:
+            entrega.provincia || entrega.recojoTienda ? 'recojo' : 'delivery',
           distritoId: entrega.distritoId,
           direccion: entrega.direccion,
           notaEntrega: entrega.provincia
             ? `Envío a provincia por ${entrega.direccion}${entrega.referencia ? ` (${entrega.referencia})` : ''}`
-            : null,
+            : entrega.recojoTienda
+              ? 'Recoge en tienda (pedido de la tienda online)'
+              : null,
           referencia: entrega.referencia,
           nombreReceptor: entrega.recibe ?? null,
           telefonoReceptor: normalizarTelefonoPe(entrega.telefonoRecibe),
-          dedicatoria: entrega.dedicatoria ?? null,
+          dedicatoria: dedicatoriaConRemitente(entrega.dedicatoria, entrega.de),
           lineas: lineas.map((l) => {
             const t = tallaPorId.get(l.productoTallaId!)!;
             return {
@@ -513,6 +538,7 @@ export class ShopifyPedidosService {
           ...(entrega.provincia
             ? [`Provincia: despachar por ${entrega.direccion}`]
             : []),
+          ...(entrega.recojoTienda ? ['Recoge en tienda'] : []),
           ...(entrega.horaEntrega || entrega.provincia
             ? []
             : ['Sin horario reconocido: quedó a las 12:00']),
