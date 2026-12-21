@@ -538,6 +538,11 @@ export class ShopifyPedidosService {
       });
       return fila.fila;
     } catch (err) {
+      // orders/create y orders/paid llegan casi juntos y se procesan en
+      // paralelo: si el otro ya creó el pedido (shopify_order_id es único),
+      // no es un error, y no hay que pisar su estado con "requiere revisión".
+      const ganador = await this.yaCreado(shopifyOrderId);
+      if (ganador) return ganador;
       const mensaje = (err as Error).message;
       const fila = await guardar(this.db, 'requiere_revision', {
         motivos: [mensaje],
@@ -551,6 +556,29 @@ export class ShopifyPedidosService {
       });
       return fila;
     }
+  }
+
+  /** Fila de shopify_pedidos si otro proceso ya creó el pedido del ERP. */
+  private async yaCreado(shopifyOrderId: string) {
+    const [p] = await this.db
+      .select({ id: pedidos.id })
+      .from(pedidos)
+      .where(eq(pedidos.shopifyOrderId, shopifyOrderId))
+      .limit(1);
+    if (!p) return null;
+    const [fila] = await this.db
+      .select()
+      .from(shopifyPedidos)
+      .where(eq(shopifyPedidos.shopifyOrderId, shopifyOrderId))
+      .limit(1);
+    if (fila?.pedidoId === p.id && fila.estado === 'creado') return fila;
+    // El ganador no alcanzó a guardar su fila: se deja como creado.
+    const [actualizada] = await this.db
+      .update(shopifyPedidos)
+      .set({ estado: 'creado', pedidoId: p.id, updatedAt: new Date() })
+      .where(eq(shopifyPedidos.shopifyOrderId, shopifyOrderId))
+      .returning();
+    return actualizada ?? null;
   }
 
   /** orders/paid: registra el cobro de Shopify en el pedido del ERP (una vez). */
@@ -720,6 +748,13 @@ export class ShopifyPedidosService {
     if (fila.estado === 'cancelado')
       throw new BadRequestException('El pedido se canceló en Shopify');
     const r = await this.procesarOrden(fila.payload as OrdenShopify, ajuste);
+    // Si el pago llegó mientras estaba en revisión, orders/paid ya pasó sin
+    // pedido: la boleta se emite ahora (emitirShopify solo emite si está
+    // pagado completo y no tiene otra vigente).
+    if (r.pedidoId)
+      await this.emitirComprobante(r.pedidoId, r.nombre, r.id).catch((err) =>
+        this.log.error(`Comprobante de ${r.nombre}: ${(err as Error).message}`),
+      );
     this.sync.solicitar();
     return r;
   }

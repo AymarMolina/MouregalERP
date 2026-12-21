@@ -14,6 +14,7 @@ import {
   type VarianteShopify,
 } from '../modules/shopify/shopify.client';
 import { ShopifySyncService } from '../modules/shopify/shopify-sync.service';
+import { ShopifyPedidosService } from '../modules/shopify/shopify-pedidos.service';
 import { NubefactClient } from '../modules/facturacion/nubefact.client';
 import { NubefactFalso } from './nubefact-falso';
 import { crearEntornoDePrueba, type EntornoDePrueba } from './db-test';
@@ -454,6 +455,38 @@ describe('Shopify (e2e)', () => {
       .from(schema.pedidos)
       .where(eq(schema.pedidos.id, r.body.pedidoId));
     expect(p.totalPagado).toBe('193.00');
+    // El pago llegó cuando no había pedido: la boleta se emite al reintentar.
+    const boletas = await e.db
+      .select()
+      .from(schema.comprobantes)
+      .where(eq(schema.comprobantes.pedidoId, p.id));
+    expect(boletas).toMatchObject([{ tipo: 'boleta', total: '193.00' }]);
+    expect(nube.enviados).toHaveLength(1);
+  });
+
+  it('orders/create y orders/paid a la vez: un solo pedido, queda creado y con una boleta', async () => {
+    await vincularS();
+    // En producción ambos se procesan en paralelo: los dos ven que aún no hay
+    // pedido y los dos intentan crearlo.
+    const svc = app.get(ShopifyPedidosService);
+    await Promise.all([svc.procesarOrden(orden()), svc.procesarPago(orden())]);
+
+    const pedidos = await e.db
+      .select()
+      .from(schema.pedidos)
+      .where(eq(schema.pedidos.canal, 'shopify'));
+    expect(pedidos).toHaveLength(1);
+    const sp = await shopifyPedido();
+    expect(sp).toMatchObject({ estado: 'creado', pedidoId: pedidos[0].id });
+    expect((sp.motivos as string[]).join(' ')).not.toMatch(
+      /duplicate|duplicad/i,
+    );
+    const pagos = await e.db
+      .select()
+      .from(schema.pagos)
+      .where(eq(schema.pagos.pedidoId, pedidos[0].id));
+    expect(pagos).toHaveLength(1);
+    expect(nube.enviados).toHaveLength(1);
   });
 
   it('pide revisión si falta la fecha o el distrito no tiene cobertura, y acepta completarlos', async () => {
