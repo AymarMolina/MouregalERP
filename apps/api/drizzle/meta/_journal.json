@@ -141,6 +141,13 @@
       "when": 1797265365195,
       "tag": "0019_facturacion_electronica",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797892910259,
+      "tag": "0020_tienda_cobros_reclamos",
+      "breakpoints": true
     }
   ]
 }

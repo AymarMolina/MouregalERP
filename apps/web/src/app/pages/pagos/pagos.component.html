@@ -158,6 +158,23 @@
                     </span>
                   }
                 </div>
+                @if (fotosDe(p).length || puedeAgregarFoto(p)) {
+                  <div class="mt-1 flex flex-wrap items-center gap-x-2">
+                    @if (fotosDe(p).length) {
+                      <button type="button" class="btn-text -ml-2 text-[13px]" (click)="verFotos(p)">
+                        <app-icon name="foto" [size]="14" title="Ver foto" aria-label="Ver foto" />
+                        {{ fotosDe(p).length > 1 ? "Ver fotos (" + fotosDe(p).length + ")" : "Ver foto" }}
+                      </button>
+                    }
+                    @if (puedeAgregarFoto(p)) {
+                      <label class="btn-text text-[13px]" [class.-ml-2]="!fotosDe(p).length" [class.cursor-pointer]="subiendoFoto() !== p.id" [class.opacity-50]="subiendoFoto() === p.id">
+                        <app-icon name="nuevo" [size]="14" title="Agregar foto" aria-label="Agregar foto" />
+                        {{ subiendoFoto() === p.id ? "Subiendo foto..." : "Agregar foto" }}
+                        <input type="file" accept="image/*" class="sr-only" [disabled]="subiendoFoto() === p.id" (change)="agregarFoto(p, $event)" aria-label="Agregar foto del pago" />
+                      </label>
+                    }
+                  </div>
+                }
               </li>
             } @empty {
               <li class="py-2 text-muted">Sin pagos registrados.</li>
@@ -197,3 +214,23 @@
     }
   </div>
 </div>
+
+@if (fotosVista(); as v) {
+  <div class="modal-fondo" (click)="$event.target === $event.currentTarget && cerrarFotos()">
+    <div class="modal max-w-[560px]" role="dialog" aria-modal="true" aria-label="Foto del pago">
+      <div class="modal-cabecera items-center">
+        <h2 class="text-[20px] font-bold text-brand-darker">Foto del pago · {{ v.titulo }}</h2>
+        <button type="button" class="flex h-11 w-11 items-center justify-center rounded-[10px] hover:bg-brand-soft" (click)="cerrarFotos()" aria-label="Cerrar" title="Cerrar"><app-icon name="cerrar" [size]="20" /></button>
+      </div>
+      <div class="modal-cuerpo items-center gap-3">
+        @for (u of v.urls; track $index) {
+          @if (u) {
+            <img [src]="u" alt="Foto del pago" class="max-h-[70vh] w-auto rounded-lg" />
+          } @else {
+            <div class="skeleton h-80 w-64"></div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+}

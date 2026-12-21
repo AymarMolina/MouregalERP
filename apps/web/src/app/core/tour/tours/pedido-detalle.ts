@@ -64,8 +64,16 @@ export const TOUR_PEDIDO_DETALLE: Tour = {
       elemento: "detalle-pagos",
       titulo: "Pagos",
       texto:
-        "<p>Cobros del pedido (adelanto y saldo) con método y estado: pendiente, pagado, fallido o anulado. Aquí solo se consultan.</p>",
+        "<p>Cobros del pedido (adelanto y saldo) con método y estado: pendiente, pagado, fallido o anulado. En los pagos que no son en efectivo puedes ver o agregar la foto del comprobante (captura del Yape, voucher).</p>",
       lado: "left",
+    },
+    {
+      elemento: "detalle-reclamo",
+      titulo: "Registrar reclamo",
+      texto:
+        "<p>Si el cliente reclama (demora, arreglo mal hecho, flor equivocada), regístralo aquí. Luego se resuelve rehaciendo el arreglo sin costo o cerrándolo con una nota. Todos están en Reclamos.</p>",
+      roles: ["admin", "vendedora", "recepcion"],
+      lado: "bottom",
     },
     {
       elemento: "detalle-cancelar",

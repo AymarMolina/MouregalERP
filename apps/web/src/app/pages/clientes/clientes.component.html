@@ -6,6 +6,88 @@
     </div>
   </div>
 
+  <nav class="tabs mb-5" aria-label="Secciones de clientes">
+    <button type="button" class="tab" [class.tab-active]="pestana() === 'clientes'" (click)="pestana.set('clientes')">Clientes <span class="tab-count">{{ lista().length }}</span></button>
+    <button type="button" class="tab" [class.tab-active]="pestana() === 'deudas'" (click)="pestana.set('deudas')" data-tour="clientes-deudas">Deudas <span class="tab-count">{{ deudas().length }}</span></button>
+  </nav>
+
+  @if (pestana() === "deudas") {
+    <section class="table-wrap" aria-label="Deudas de clientes">
+      <div class="table-head flex-wrap gap-3">
+        <span class="table-title">Deudas</span>
+        @if (totalDeudas() > 0) {
+          <span class="text-[14px] font-semibold text-saldo-fg tabular-nums">{{ soles(totalDeudas()) }} por cobrar</span>
+        }
+        <label class="flex items-center gap-2 text-[13px] text-muted">
+          <input type="checkbox" class="checkbox" [ngModel]="verTodas()" (ngModelChange)="cambiarVerTodas($event)" />
+          Ver también otros saldos
+        </label>
+        <app-paginacion [tabla]="tablaDeudas" />
+      </div>
+      <app-seleccion-bar [tabla]="tablaDeudas" />
+      <div class="overflow-x-auto">
+        <table class="table min-w-[860px]">
+          <thead>
+            <tr>
+              <th class="col-check"><app-check-todos [tabla]="tablaDeudas" /></th>
+              <th>Cliente</th>
+              <th>Teléfono</th>
+              <th class="text-right">Deuda</th>
+              <th>Desde</th>
+              <th class="text-right">Pedidos</th>
+              <th class="text-right">Límite</th>
+              <th class="w-10"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (cargandoDeudas() && !deudas().length) {
+              @for (i of [1, 2, 3]; track i) {
+                <tr><td colspan="8"><div class="skeleton h-6"></div></td></tr>
+              }
+            }
+            @for (d of tablaDeudas.filas(); track d.clienteId) {
+              <tr [class.fila-sel]="tablaDeudas.marcado(d)">
+                <td class="col-check"><app-check-fila [tabla]="tablaDeudas" [fila]="d" [etiqueta]="'Seleccionar ' + d.cliente" /></td>
+                <td>
+                  <div class="font-semibold">{{ d.trabajadora ?? d.cliente }}</div>
+                  @if (d.trabajadora) {
+                    <div class="text-[13px] text-muted">Trabajadora</div>
+                  } @else if (!d.credito) {
+                    <div class="text-[13px] text-muted">Sin crédito</div>
+                  }
+                </td>
+                <td class="text-muted">{{ d.telefono || "—" }}</td>
+                <td class="text-right font-bold tabular-nums text-saldo-fg">{{ soles(d.deuda) }}</td>
+                <td class="whitespace-nowrap">{{ fechaIso(d.desde) }}</td>
+                <td class="text-right tabular-nums" [title]="codigos(d)">{{ d.pedidos.length }}</td>
+                <td class="text-right tabular-nums">
+                  @if (d.credito) {
+                    {{ d.limite !== null ? soles(d.limite) : "Sin tope" }}
+                  } @else {
+                    <span class="text-muted">—</span>
+                  }
+                </td>
+                <td>
+                  <app-row-menu [etiqueta]="'Acciones de ' + d.cliente">
+                    <button type="button" class="btn-action" aria-label="Registrar pago" (click)="pagarDeudaFila(d)"><app-icon name="pagos" [size]="15" /></button>
+                    <button type="button" class="btn-action" aria-label="Abrir ficha" (click)="abrirFicha(d.clienteId)"><app-icon name="usuario" [size]="15" /></button>
+                  </app-row-menu>
+                </td>
+              </tr>
+            } @empty {
+              @if (!cargandoDeudas()) {
+                <tr>
+                  <td colspan="8">
+                    <p class="py-10 text-center text-[15px] text-muted">{{ verTodas() ? "Nadie tiene saldo pendiente." : "Ningún cliente con crédito ni trabajadora debe." }}</p>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @else {
   <div class="flex flex-wrap items-start gap-6">
     <!-- Lista -->
     <section aria-label="Lista de clientes" class="flex min-w-0 flex-[1_1_300px] flex-col overflow-hidden rounded-[14px] border border-brand-line" data-tour="clientes-lista">
@@ -19,7 +101,7 @@
         @for (c of lista(); track c.id) {
           <button type="button" class="flex w-full flex-col gap-0.5 border-t border-brand-divisor px-4 py-3 text-left text-[14px] transition-colors hover:bg-brand-band" [class.!bg-brand-soft]="sel() === c.id" [attr.aria-pressed]="sel() === c.id" (click)="elegir(c.id)">
             <span class="flex justify-between gap-2">
-              <span class="font-semibold">{{ c.nombre }}</span>
+              <span class="font-semibold">{{ c.nombre }}@if (conCredito().has(c.id)) {<span class="ml-1.5 rounded-full border border-brand-line px-1.5 text-[11px] font-semibold text-muted" title="Puede comprar a crédito">Crédito</span>}</span>
               @if (c.debe > 0) {
                 <span class="text-[12px] font-semibold text-saldo-fg">Debe</span>
               } @else if (c.pedidos >= 3) {
@@ -49,6 +131,50 @@
           <div class="flex flex-col gap-0.5 rounded-[12px] border border-brand-line p-3.5"><span class="text-[13px] text-muted">Gastado en total</span><span class="text-[22px] font-bold tabular-nums">{{ soles(f.gastado) }}</span></div>
           <div class="flex flex-col gap-0.5 rounded-[12px] p-3.5" [class]="f.debe > 0 ? 'bg-saldo-bg text-saldo-fuerte' : 'border border-brand-line'"><span class="text-[13px]" [class.text-muted]="f.debe === 0">Debe</span><span class="text-[22px] font-bold tabular-nums">{{ soles(f.debe) }}</span></div>
           <div class="flex flex-col gap-0.5 rounded-[12px] border border-brand-line p-3.5"><span class="text-[13px] text-muted">Ticket promedio</span><span class="text-[22px] font-bold tabular-nums">{{ soles(f.pedidos ? f.gastado / f.pedidos : 0) }}</span></div>
+        </div>
+
+        <div class="flex flex-col gap-3 rounded-[14px] border border-brand-line p-[18px]" data-tour="clientes-credito">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 class="text-[16px] font-bold">Crédito</h3>
+              <p class="mt-0.5 text-[14px]">
+                @if (f.credito?.activo) {
+                  Con crédito · {{ f.credito!.limite !== null ? "límite " + soles(f.credito!.limite) : "sin tope" }}
+                } @else {
+                  <span class="text-muted">Sin crédito</span>
+                }
+              </p>
+              @if (deudaFicha(f) > 0) {
+                <p class="mt-1 text-[14px]">Deuda actual <strong class="font-bold text-saldo-fg tabular-nums">{{ soles(deudaFicha(f)) }}</strong></p>
+              }
+              @if (ultimoPago()) {
+                <p class="mt-1 text-[14px] font-semibold text-exito" role="status">{{ ultimoPago() }}</p>
+              }
+            </div>
+            @if (deudaFicha(f) > 0) {
+              <button type="button" class="btn-secondary" (click)="pagarDeudaFicha()"><app-icon name="pagos" [size]="16" /> Registrar pago de deuda</button>
+            }
+          </div>
+          @if (esAdmin()) {
+            <div class="flex flex-wrap items-end gap-3 border-t border-brand-divisor pt-3">
+              <label class="flex min-h-[40px] items-center gap-2 text-[14px]">
+                <input type="checkbox" class="checkbox" [ngModel]="creditoActivo()" (ngModelChange)="creditoActivo.set($event)" />
+                Puede comprar a crédito
+              </label>
+              @if (creditoActivo()) {
+                <label class="flex flex-col gap-1 text-[13px] text-muted">
+                  Límite (opcional)
+                  <span class="relative">
+                    <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">S/</span>
+                    <input type="number" min="1" step="1" class="input !min-h-[40px] w-36 pl-8 text-right tabular" [value]="creditoLimite()" (input)="creditoLimite.set($any($event.target).value)" placeholder="Sin tope" />
+                  </span>
+                </label>
+              }
+              <button type="button" class="rounded-[8px] bg-brand px-3 py-2.5 text-[13px] font-semibold text-white hover:bg-brand-darker disabled:opacity-60" [disabled]="guardandoCredito()" (click)="guardarCredito()">
+                {{ guardandoCredito() ? "Guardando…" : "Guardar" }}
+              </button>
+            </div>
+          }
         </div>
 
         <div class="flex flex-wrap items-start gap-4">
@@ -106,4 +232,9 @@
       <p class="flex-[2_1_520px] rounded-[14px] border border-dashed border-brand-input px-4 py-12 text-center text-muted">Elige un cliente para ver su ficha.</p>
     }
   </div>
+  }
 </div>
+
+@if (pagando(); as pg) {
+  <app-pago-deuda [clienteId]="pg.clienteId" [cliente]="pg.cliente" [deuda]="pg.deuda" (cerrar)="pagando.set(null)" (pagado)="deudaPagada($event)" />
+}

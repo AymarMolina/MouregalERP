@@ -11,3 +11,4 @@ export * from "./club";
 export * from "./ramos";
 export * from "./shopify";
 export * from "./facturacion";
+export * from "./tienda";

@@ -6,11 +6,17 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
+  Req,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { z } from 'zod';
+import { creditoClienteSchema, pagoDeudaSchema } from '@erp/shared';
 import { Roles } from '../../common/decorators/roles.decorator';
+import type { JwtPayload } from '../auth/strategies/jwt-access.strategy';
 import { ClientesService } from './clientes.service';
+import { CreditoService } from './credito.service';
 
 const fechaSchema = z
   .object({
@@ -24,7 +30,10 @@ const fechaSchema = z
 
 @Controller('clientes')
 export class ClientesController {
-  constructor(private readonly clientes: ClientesService) {}
+  constructor(
+    private readonly clientes: ClientesService,
+    private readonly credito: CreditoService,
+  ) {}
 
   @Roles('admin', 'vendedora')
   @Get()
@@ -41,10 +50,50 @@ export class ClientesController {
     );
   }
 
+  /** Quiénes deben (clientes con crédito y trabajadoras). `todos=1`: cualquier saldo. */
+  @Roles('admin', 'vendedora', 'recepcion')
+  @Get('deudas')
+  deudas(@Query('todos') todos?: string) {
+    return this.credito.deudas(todos === '1' || todos === 'true');
+  }
+
   @Roles('admin', 'vendedora')
   @Get(':id')
-  ficha(@Param('id', ParseUUIDPipe) id: string) {
-    return this.clientes.ficha(id);
+  async ficha(@Param('id', ParseUUIDPipe) id: string) {
+    const [ficha, credito] = await Promise.all([
+      this.clientes.ficha(id),
+      this.credito.credito(id),
+    ]);
+    return { ...ficha, credito };
+  }
+
+  /** Solo Administración da o quita crédito (fiado) y fija el límite. */
+  @Roles('admin')
+  @Put(':id/credito')
+  fijarCredito(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+    @Req() req: Request & { user: JwtPayload },
+  ) {
+    return this.credito.fijarCredito(
+      id,
+      creditoClienteSchema.parse(body),
+      req.user.sub,
+    );
+  }
+
+  @Roles('admin', 'vendedora', 'recepcion')
+  @Post(':id/pago-deuda')
+  pagarDeuda(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+    @Req() req: Request & { user: JwtPayload },
+  ) {
+    return this.credito.pagarDeuda(
+      id,
+      pagoDeudaSchema.parse(body),
+      req.user.sub,
+    );
   }
 
   @Roles('admin', 'vendedora')

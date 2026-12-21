@@ -6,8 +6,8 @@ export interface NavItem {
   label: string;
   icon: NombreIcono;
   roles: RolUsuario[];
-  /** Muestra al lado el número de pendientes (Club o ramos nuevos). */
-  contador?: "club" | "ramos";
+  /** Muestra al lado el número de pendientes (Club, ramos nuevos o reclamos abiertos). */
+  contador?: "club" | "ramos" | "reclamos";
 }
 
 export interface NavGroup {
@@ -34,6 +34,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { path: "/venta-rapida", label: "Venta rápida", icon: "tienda", roles: ["admin", "vendedora"] },
       { path: "/pedidos", label: "Todos los pedidos", icon: "pedido", roles: ["admin", "vendedora", "recepcion"] },
       { path: "/clientes", label: "Clientes", icon: "usuario", roles: ["admin", "vendedora"] },
+      { path: "/reclamos", label: "Reclamos", icon: "alerta", roles: ["admin", "vendedora", "recepcion", "produccion"], contador: "reclamos" },
       { path: "/pagos", label: "Pagos", icon: "pagos", roles: ["admin", "vendedora", "recepcion"] },
       { path: "/caja", label: "Caja", icon: "pagos", roles: ["admin", "vendedora", "recepcion"] },
       { path: "/comprobantes", label: "Comprobantes", icon: "ticket", roles: ["admin", "vendedora", "recepcion"] },

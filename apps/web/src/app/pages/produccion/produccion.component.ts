@@ -24,7 +24,9 @@ import { usarPolling } from "../../core/util/polling";
 import { CLASE_ESTADO_PEDIDO, ETIQUETA_ESTADO_PEDIDO } from "../../core/util/formato";
 import { BuscadorComponent } from "../../shared/buscador/buscador.component";
 import { coincideBusqueda } from "../../shared/tabla/tabla";
-import { ComandaService } from "../../core/comanda/comanda.service";
+import { ComandaService, OPCIONES_COPIAS } from "../../core/comanda/comanda.service";
+import { DialogoService } from "../../core/dialogo/dialogo.service";
+import { PausasService, type PausaActiva } from "../../core/pedidos/pausas.service";
 import { VistaComandaComponent } from "../../shared/comanda/vista-comanda.component";
 import { descargarExcel } from "../../shared/tabla/excel";
 
@@ -46,6 +48,17 @@ export class ProduccionComponent implements OnInit {
   readonly comanda = inject(ComandaService);
   /** Vista previa de la comanda del pedido abierto en el panel. */
   readonly verComanda = signal(false);
+  readonly opcionesCopias = OPCIONES_COPIAS;
+  private readonly pausasService = inject(PausasService);
+  private readonly dialogo = inject(DialogoService);
+  /** Pausas abiertas de los pedidos en armado, por id de pedido. */
+  readonly pausas = signal<ReadonlyMap<string, PausaActiva>>(new Map());
+  /** Quién puede pausar y reanudar (lo valida también el API). */
+  readonly puedePausar = computed(() => {
+    const rol = this.auth.user()?.rol;
+    return rol === "admin" || rol === "produccion";
+  });
+  readonly pausando = signal<string | null>(null);
   private readonly consultasService = inject(ConsultasService);
   private readonly usuariosService = inject(UsuariosService);
   private readonly fb = inject(FormBuilder);
@@ -192,16 +205,21 @@ export class ProduccionComponent implements OnInit {
   }
 
   private async cargarTablero(): Promise<void> {
-    const [pendientes, enArmado, listos] = await Promise.all([
+    const [pendientes, enArmado, listos, pausas] = await Promise.all([
       this.pedidosService.list({ estado: "pendiente" }),
       this.pedidosService.list({ estado: "en_armado" }),
       this.pedidosService.list({ estado: "listo" }),
+      this.puedePausar() ? this.pausasService.activas().catch(() => null) : Promise.resolve([] as PausaActiva[]),
     ]);
+    // Si las pausas no llegan, se conservan las que ya se veían.
+    if (pausas) this.pausas.set(new Map(pausas.map((x) => [x.pedidoId, x])));
     // Por fecha y luego hora: un pedido de mañana a las 09:00 va después de uno de hoy a las 15:00.
     const porEntrega = (a: PedidoDetalle, b: PedidoDetalle) =>
       `${a.fechaEntrega} ${a.horaEntrega}`.localeCompare(`${b.fechaEntrega} ${b.horaEntrega}`);
     this.pendientes.set(pendientes.sort(porEntrega));
-    this.enArmado.set(enArmado.sort(porEntrega));
+    // Las pausadas van al final de la columna: primero lo que se está armando.
+    const pausada = (x: PedidoDetalle) => (this.pausas().has(x.id) ? 1 : 0);
+    this.enArmado.set(enArmado.sort((a, b) => pausada(a) - pausada(b) || porEntrega(a, b)));
     this.listos.set(listos.sort(porEntrega));
     // Pedido nuevo en Producción → su comanda sale sola (si esta computadora lo tiene encendido).
     if (this.comanda.autoDesde()) void this.comanda.imprimirNuevos([...pendientes, ...enArmado]);
@@ -266,6 +284,54 @@ export class ProduccionComponent implements OnInit {
 
   cerrar(): void {
     this.seleccionado.set(null);
+  }
+
+  pausaDe(p: PedidoDetalle): PausaActiva | null {
+    return p.estado === "en_armado" ? (this.pausas().get(p.id) ?? null) : null;
+  }
+
+  /** "hace 12 min", "hace 1 h 5 min". */
+  haceCuanto(iso: string): string {
+    const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
+    return min < 1 ? "recién" : `hace ${this.duracion(min)}`;
+  }
+
+  /** Deja el pedido en armado a un lado para tomar otro más urgente. */
+  async pausar(p: PedidoDetalle): Promise<void> {
+    const motivo = await this.dialogo.pedirTexto({
+      titulo: `¿Pausar ${p.codigo}?`,
+      detalle: "Sigue en armado y con sus flores reservadas. Queda al final de la columna hasta que lo reanudes.",
+      aceptar: "Pausar",
+      campo: {
+        etiqueta: "¿Por qué se pausa?",
+        opciones: ["Pedido urgente", "Falta un insumo", "Esperando respuesta del cliente", "Otro motivo"],
+        placeholder: "Escribe el motivo",
+      },
+    });
+    if (motivo === null) return;
+    this.pausando.set(p.id);
+    try {
+      await this.pausasService.pausar(p.id, motivo);
+      this.avisosFlotantes.exito(`${p.codigo} en pausa`, motivo);
+      await this.cargarTablero();
+    } catch (err) {
+      this.avisosFlotantes.error(mensajeError(err, `No se pudo pausar ${p.codigo}`));
+    } finally {
+      this.pausando.set(null);
+    }
+  }
+
+  async reanudar(p: PedidoDetalle): Promise<void> {
+    this.pausando.set(p.id);
+    try {
+      await this.pausasService.reanudar(p.id);
+      this.avisosFlotantes.exito(`${p.codigo} reanudado`);
+      await this.cargarTablero();
+    } catch (err) {
+      this.avisosFlotantes.error(mensajeError(err, `No se pudo reanudar ${p.codigo}`));
+    } finally {
+      this.pausando.set(null);
+    }
   }
 
   @HostListener("document:keydown.escape")

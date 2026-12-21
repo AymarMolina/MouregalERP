@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CANAL, ESTADO_PEDIDO, METODOS_COBRO_DIRECTO, MOTIVO_MERMA, TALLA, TIPO_ENTREGA } from "../enums";
+import { trabajadoraCompraSchema } from "../tienda";
 
 /**
  * Algo que el cliente pide y no está en el catálogo de extras (una planta, unos
@@ -65,6 +66,8 @@ export const pedidoInputSchema = z
     /** delivery (por defecto) o recojo en tienda / se lo lleva al momento. */
     tipoEntrega: z.enum(TIPO_ENTREGA).default("delivery"),
     cliente: z.object({
+      /** Cliente ya elegido de la lista (p. ej. para fiar): gana sobre el teléfono. */
+      id: z.string().uuid().optional(),
       /** En recojo puede ir vacío: queda como "Cliente de mostrador". */
       nombre: textoOpcional,
       telefono: textoOpcional,
@@ -96,6 +99,13 @@ export const pedidoInputSchema = z
     /** Descuento en soles sobre los productos (no sobre el envío). */
     descuento: z.coerce.number().min(0).default(0),
     motivoDescuento: textoOpcional,
+    /**
+     * Fiado: lo que no se paga ahora queda como deuda, sin link de adelanto.
+     * Solo clientes con crédito activo (y dentro de su límite).
+     */
+    aCredito: z.boolean().default(false),
+    /** Compra de una trabajadora: 10 % de descuento; paga ahora o queda como deuda suya. */
+    trabajadora: trabajadoraCompraSchema.optional(),
   })
   .superRefine((p, ctx) => {
     if (p.tipoEntrega === "delivery") {
@@ -112,7 +122,7 @@ export const pedidoInputSchema = z
         ctx.addIssue({ code: "custom", path: ["cliente", "nombre"], message: "Falta el nombre del cliente" });
       }
     }
-    if (p.descuento > 0 && !p.motivoDescuento) {
+    if (p.descuento > 0 && !p.motivoDescuento && !p.trabajadora) {
       ctx.addIssue({ code: "custom", path: ["motivoDescuento"], message: "Indica el motivo del descuento" });
     }
   });

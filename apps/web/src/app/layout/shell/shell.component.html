@@ -44,6 +44,9 @@
               @if (item.contador === "club" && pendientesClub() > 0) {
                 <span class="ml-auto rounded-full bg-rosa px-1.5 text-[11px] font-semibold leading-[18px] text-white tabular-nums" [title]="tituloClub()">{{ pendientesClub() }}</span>
               }
+              @if (item.contador === "reclamos" && reclamosAbiertos() > 0) {
+                <span class="ml-auto rounded-full bg-rosa px-1.5 text-[11px] font-semibold leading-[18px] text-white tabular-nums" [title]="reclamosAbiertos() === 1 ? '1 reclamo abierto' : reclamosAbiertos() + ' reclamos abiertos'">{{ reclamosAbiertos() }}</span>
+              }
               @if (item.contador === "ramos" && ramosNuevos() > 0) {
                 <span class="ml-auto rounded-full bg-rosa px-1.5 text-[11px] font-semibold leading-[18px] text-white tabular-nums" [title]="ramosNuevos() + ' pedidos nuevos por confirmar'">{{ ramosNuevos() }}</span>
               }

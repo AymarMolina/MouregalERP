@@ -52,7 +52,11 @@ export class PedidosService {
   ventaRapida(input: {
     items: { productoId: string; talla: string; cantidad: number; florId: string; papelId?: string | null; extraIds: string[] }[];
     pagos: { metodo: string; monto: number; referencia?: string }[];
-    cliente?: { nombre?: string; telefono?: string };
+    cliente?: { id?: string; nombre?: string; telefono?: string };
+    /** Fiado: exige `cliente.id` de un cliente con crédito activo. */
+    aCredito?: boolean;
+    /** Compra de una trabajadora: el API aplica el 10 % de descuento. */
+    trabajadora?: { usuarioId: string; modalidad: "pagado" | "deuda" };
   }): Promise<PedidoDetalle> {
     return firstValueFrom(this.http.post<PedidoDetalle>(`${this.base}/venta-rapida`, input));
   }

@@ -20,6 +20,7 @@ import type { ResultadoCotizacion, ResultadoCotizacionPedido } from "../../core/
 import { cantidad, diasDesdeHoy, hoyLima, soles } from "../../core/util/formato";
 import type { NombreIcono } from "../../shared/icon/icon.component";
 import { CobroComponent, type EstadoCobro } from "../../shared/cobro/cobro.component";
+import { FotosCobroService, partesParaApi } from "../../shared/cobro/fotos-cobro";
 import { BuscadorComponent } from "../../shared/buscador/buscador.component";
 import { coincideBusqueda } from "../../shared/tabla/tabla";
 
@@ -74,6 +75,7 @@ export class PedidoNuevoComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  private readonly fotosCobro = inject(FotosCobroService);
 
   readonly soles = soles;
   readonly cantidad = cantidad;
@@ -525,10 +527,12 @@ export class PedidoNuevoComponent implements OnInit {
         dedicatoria: v.dedicatoria || undefined,
         anonimo: !recojo && v.anonimo,
         montoAdelanto: this.adelanto(),
-        pagos: pagaAhora ? this.estadoCobro().partes : [],
+        pagos: pagaAhora ? partesParaApi(this.estadoCobro().partes) : [],
         descuento: this.descuento(),
         motivoDescuento: this.descuento() ? v.motivoDescuento : undefined,
       });
+      // Las fotos de los pagos van después: si fallan, el pedido ya quedó creado.
+      if (pagaAhora) await this.fotosCobro.subirFotosDeCobro(pedido.id, this.estadoCobro().partes);
       await this.router.navigate(["/pedidos", pedido.id]);
     } catch (err) {
       this.error.set(mensajeError(err, "No se pudo crear el pedido. Revisa los datos e intenta de nuevo."));

@@ -1,0 +1,113 @@
+<div class="px-4 pb-14 pt-6 sm:px-10">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Reclamos</h1>
+      <p class="page-subtitle">
+        @if (conteo("abierto") > 0) {
+          {{ conteo("abierto") }} {{ conteo("abierto") === 1 ? "reclamo abierto" : "reclamos abiertos" }} por resolver.
+        } @else {
+          Sin reclamos abiertos.
+        }
+      </p>
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="mb-4 rounded-[10px] bg-[#FBE4E2] px-3.5 py-2.5 text-[14px] text-[#9B1C15]" role="alert">{{ error() }}</p>
+  }
+
+  <section class="table-wrap" data-tour="reclamos-tabla">
+    <div class="px-4 pt-3" data-tour="reclamos-pestanas">
+      <nav class="tabs" aria-label="Filtrar por estado">
+        @for (t of pestanas; track t.id) {
+          <button type="button" class="tab" [class.tab-active]="pestana() === t.id" (click)="cambiarPestana(t.id)">{{ t.etiqueta }} <span class="tab-count">{{ conteo(t.id) }}</span></button>
+        }
+      </nav>
+    </div>
+    <div class="table-head">
+      <span class="table-title">Reclamos</span>
+      <app-paginacion [tabla]="tabla" />
+    </div>
+    <app-seleccion-bar [tabla]="tabla" />
+    <div class="overflow-x-auto">
+      <table class="table min-w-[1000px]">
+        <thead>
+          <tr>
+            <th class="col-check"><app-check-todos [tabla]="tabla" /></th>
+            <th>Fecha</th>
+            <th>Pedido</th>
+            <th>Cliente</th>
+            <th>Motivo</th>
+            <th>Descripción</th>
+            <th>Estado</th>
+            <th>Reposición</th>
+            <th>Registrado por</th>
+            <th class="w-10"><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (cargando() && !reclamos().length) {
+            @for (i of [1, 2, 3]; track i) {
+              <tr><td colspan="10"><div class="skeleton h-6"></div></td></tr>
+            }
+          }
+          @for (r of tabla.filas(); track r.id) {
+            <tr [class.fila-sel]="tabla.marcado(r)">
+              <td class="col-check"><app-check-fila [tabla]="tabla" [fila]="r" [etiqueta]="'Seleccionar reclamo de ' + r.codigo" /></td>
+              <td class="whitespace-nowrap">{{ r.createdAt | date: "dd/MM/yyyy HH:mm" }}</td>
+              <td><a [routerLink]="['/pedidos', r.pedidoId]" class="whitespace-nowrap font-bold text-text hover:underline">{{ r.codigo }}</a></td>
+              <td>
+                <div>{{ r.cliente || "Cliente de mostrador" }}</div>
+                @if (r.telefono) {
+                  <div class="text-[13px] text-muted">{{ r.telefono }}</div>
+                }
+              </td>
+              <td>{{ r.motivoEtiqueta }}</td>
+              <td class="max-w-[260px]">
+                {{ r.descripcion }}
+                @if (r.estado === "cerrado" && r.resolucion) {
+                  <div class="text-[13px] text-muted">Resolución: {{ r.resolucion }}</div>
+                }
+              </td>
+              <td><span [class]="'badge ' + claseReclamo[r.estado]">{{ etiquetaReclamo[r.estado] }}</span></td>
+              <td class="whitespace-nowrap">
+                @if (r.codigoReposicion && r.pedidoReposicionId) {
+                  <a [routerLink]="['/pedidos', r.pedidoReposicionId]" class="font-bold hover:underline">{{ r.codigoReposicion }}</a>
+                  @if (r.estadoReposicion) {
+                    <div><span [class]="'badge ' + claseEstado[r.estadoReposicion]">{{ etiquetaEstado[r.estadoReposicion] }}</span></div>
+                  }
+                } @else {
+                  <span class="text-muted">—</span>
+                }
+              </td>
+              <td class="text-muted">{{ r.registradoPor || "—" }}</td>
+              <td>
+                <app-row-menu [etiqueta]="'Acciones del reclamo de ' + r.codigo">
+                  <a [routerLink]="['/pedidos', r.pedidoId]" class="btn-action" aria-label="Ver pedido"><app-icon name="pedido" [size]="15" /></a>
+                  @if (puedeGestionar() && r.estado === "abierto") {
+                    <button type="button" class="btn-action" aria-label="Rehacer y reenviar" (click)="rehaciendo.set(r)"><app-icon name="restaurar" [size]="15" /></button>
+                    <button type="button" class="btn-action" aria-label="Cerrar sin rehacer" (click)="cerrar(r)"><app-icon name="check" [size]="15" /></button>
+                  }
+                </app-row-menu>
+              </td>
+            </tr>
+          } @empty {
+            @if (!cargando()) {
+              <tr>
+                <td colspan="10">
+                  <p class="py-10 text-center text-[15px] text-muted">
+                    {{ pestana() === "abierto" ? "No hay reclamos abiertos." : "No hay reclamos en esta pestaña." }}
+                  </p>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+@if (rehaciendo(); as r) {
+  <app-rehacer-reclamo [reclamo]="r" (cerrar)="rehaciendo.set(null)" (rehecho)="cargar()" />
+}

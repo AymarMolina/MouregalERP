@@ -14,6 +14,11 @@
         }
       </p>
     </div>
+    @if (!cargando() && cajaParaReporte(); as id) {
+      <button type="button" class="btn-secondary" (click)="reporteDe.set(id)">
+        <app-icon name="reportes" [size]="16" /> {{ abierta() ? "Ver reporte" : "Ver reporte de la última caja" }}
+      </button>
+    }
   </div>
 
   @if (cargando()) {
@@ -115,5 +120,130 @@
       <label class="flex flex-col gap-1.5 text-[14px] font-semibold">Fondo inicial (S/)<input class="input" type="number" min="0" step="0.1" [ngModel]="fondo()" (ngModelChange)="fondo.set($event)" /></label>
       <button type="button" class="btn-primary !min-h-[48px]" (click)="abrir()" [disabled]="trabajando()">Abrir caja</button>
     </section>
+  }
+
+  <!-- Cajas anteriores -->
+  <section class="mt-10" aria-labelledby="hist-titulo">
+    <h2 id="hist-titulo" class="panel-title mb-3">Cajas anteriores</h2>
+    <div class="mb-4 flex flex-wrap items-end gap-3">
+      <label class="block">
+        <span class="field-label">Desde</span>
+        <input type="date" class="input w-auto" [value]="desde()" (change)="desde.set($any($event.target).value); cargarHistorial()" />
+      </label>
+      <label class="block">
+        <span class="field-label">Hasta</span>
+        <input type="date" class="input w-auto" [value]="hasta()" (change)="hasta.set($any($event.target).value); cargarHistorial()" />
+      </label>
+      @if (esAdmin() && personas().length) {
+        <label class="block">
+          <span class="field-label">Persona</span>
+          <select class="input w-auto" [value]="persona()" (change)="persona.set($any($event.target).value); cargarHistorial()">
+            <option value="">Todas</option>
+            @for (u of personas(); track u.id) {
+              <option [value]="u.id">{{ u.nombre }}</option>
+            }
+          </select>
+        </label>
+      }
+    </div>
+
+    @if (errorHistorial()) {
+      <p class="mb-4 rounded-[10px] bg-[#FBE4E2] px-3.5 py-2.5 text-[14px] text-[#9B1C15]" role="alert">{{ errorHistorial() }}</p>
+    }
+
+    <div class="table-wrap">
+      <div class="table-head">
+        @if (cargandoHistorial()) {
+          <div class="skeleton h-6 w-40" aria-label="Cargando cajas"></div>
+        } @else {
+          <h3 class="table-title">{{ historial().length }} {{ historial().length === 1 ? "caja" : "cajas" }}</h3>
+        }
+        <app-paginacion [tabla]="tabla" />
+      </div>
+      <app-seleccion-bar [tabla]="tabla" />
+      <div class="overflow-x-auto">
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="col-check"><app-check-todos [tabla]="tabla" /></th>
+              <th>Apertura</th>
+              <th>Cierre</th>
+              @if (esAdmin()) {
+                <th>Persona</th>
+              }
+              <th class="text-right">Fondo</th>
+              <th class="text-right">Efectivo cobrado</th>
+              <th class="text-right">Ingresos / egresos</th>
+              <th class="text-right">Esperado</th>
+              <th class="text-right">Contado</th>
+              <th class="text-right">Diferencia</th>
+              <th class="w-10"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (cargandoHistorial()) {
+              @for (f of filasEsqueleto; track f) {
+                <tr aria-hidden="true">
+                  <td class="col-check"><div class="skeleton h-4 w-4"></div></td>
+                  <td><div class="skeleton h-4 w-28"></div></td>
+                  <td><div class="skeleton h-4 w-28"></div></td>
+                  @if (esAdmin()) {
+                    <td><div class="skeleton h-4 w-24"></div></td>
+                  }
+                  <td><div class="skeleton ml-auto h-4 w-14"></div></td>
+                  <td><div class="skeleton ml-auto h-4 w-14"></div></td>
+                  <td><div class="skeleton ml-auto h-4 w-20"></div></td>
+                  <td><div class="skeleton ml-auto h-4 w-14"></div></td>
+                  <td><div class="skeleton ml-auto h-4 w-14"></div></td>
+                  <td><div class="skeleton ml-auto h-4 w-14"></div></td>
+                  <td><div class="skeleton h-6 w-6"></div></td>
+                </tr>
+              }
+            } @else {
+              @for (c of tabla.filas(); track c.id) {
+                <tr [class.fila-sel]="tabla.marcado(c)">
+                  <td class="col-check"><app-check-fila [tabla]="tabla" [fila]="c" [etiqueta]="'Seleccionar caja del ' + fechaHora(c.abiertaAt)" /></td>
+                  <td class="whitespace-nowrap tabular-nums">{{ fechaHora(c.abiertaAt) }}</td>
+                  <td class="whitespace-nowrap tabular-nums">
+                    @if (c.cerradaAt) {
+                      {{ fechaHora(c.cerradaAt) }}
+                    } @else {
+                      <span class="badge badge-warn">Abierta</span>
+                    }
+                  </td>
+                  @if (esAdmin()) {
+                    <td>{{ c.usuarioNombre }}</td>
+                  }
+                  <td class="text-right tabular-nums">{{ soles(c.fondo) }}</td>
+                  <td class="text-right tabular-nums">{{ soles(c.efectivoCobrado) }}</td>
+                  <td class="whitespace-nowrap text-right tabular-nums">+{{ soles(c.ingresos) }} / <span [class.text-error]="c.egresos > 0">−{{ soles(c.egresos) }}</span></td>
+                  <td class="text-right font-semibold tabular-nums">{{ soles(c.esperado) }}</td>
+                  <td class="text-right tabular-nums">{{ c.contado === null ? "—" : soles(c.contado) }}</td>
+                  <td class="whitespace-nowrap text-right font-semibold tabular-nums" [class]="claseDiferencia(c.diferencia)" [title]="c.nota || ''">
+                    {{ c.diferencia === null ? "—" : c.diferencia === 0 ? "Cuadra" : soles(c.diferencia) }}
+                  </td>
+                  <td>
+                    <app-row-menu [etiqueta]="'Acciones de la caja del ' + fechaHora(c.abiertaAt)">
+                      <button type="button" class="btn-action" (click)="reporteDe.set(c.id)" title="Ver reporte" aria-label="Ver reporte"><app-icon name="reportes" [size]="16" /></button>
+                    </app-row-menu>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td [attr.colspan]="esAdmin() ? 11 : 10" class="py-12 text-center">
+                    <p class="font-semibold">Sin cajas en estas fechas</p>
+                    <p class="text-[13px] text-muted">Cambia el rango para ver otras cajas.</p>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  @if (reporteDe(); as id) {
+    <app-reporte-caja [cajaId]="id" (cerrar)="reporteDe.set(null)" />
   }
 </div>

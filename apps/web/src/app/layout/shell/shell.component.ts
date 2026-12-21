@@ -6,6 +6,7 @@ import { AvisosService } from "../../core/avisos/avisos.service";
 import { ClubService } from "../../core/club/club.service";
 import { ConexionService } from "../../core/offline/conexion.service";
 import { RamosService } from "../../core/ramos/ramos.service";
+import { ReclamosService } from "../../core/reclamos/reclamos.service";
 import { usarPolling } from "../../core/util/polling";
 import { TourService } from "../../core/tour/tour.service";
 import { AvisosComponent } from "../../shared/avisos/avisos.component";
@@ -27,6 +28,10 @@ export class ShellComponent {
   private readonly club = inject(ClubService);
   private readonly ramos = inject(RamosService);
   private readonly avisos = inject(AvisosService);
+  private readonly reclamos = inject(ReclamosService);
+
+  /** Reclamos de clientes sin resolver (aviso en el menú). */
+  readonly reclamosAbiertos = this.reclamos.abiertosActual;
 
   /** Ramos personalizados que llegaron de la tienda y nadie confirmó aún. */
   readonly ramosNuevos = computed(() => this.ramos.resumenActual()?.nuevos ?? 0);
@@ -122,6 +127,14 @@ export class ShellComponent {
     };
     void refrescarRamos().catch(() => undefined);
     usarPolling(() => refrescarRamos().catch(() => undefined), 30_000);
+
+    // Reclamos abiertos en el menú (las pantallas también lo refrescan al registrar o resolver uno).
+    const refrescarReclamos = async () => {
+      const rol = this.user()?.rol;
+      if (rol === "admin" || rol === "vendedora" || rol === "recepcion" || rol === "produccion") await this.reclamos.abiertos();
+    };
+    void refrescarReclamos().catch(() => undefined);
+    usarPolling(() => refrescarReclamos().catch(() => undefined), 60_000);
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
       this.currentUrl.set(this.router.url);
       this.menuAbierto.set(false);

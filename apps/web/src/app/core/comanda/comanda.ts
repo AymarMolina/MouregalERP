@@ -1,3 +1,4 @@
+import type { ObservacionPedido } from "../pedidos/pausas.service";
 import type { PedidoDetalle } from "../pedidos/pedidos.types";
 import { hoyLima, diasDesdeHoy, hora, soles } from "../util/formato";
 
@@ -7,7 +8,10 @@ import { hoyLima, diasDesdeHoy, hora, soles } from "../util/formato";
  * tira angosta arriba de la hoja.
  *
  * Muestra el código del pedido, los arreglos, cuándo debe salir y a qué hora
- * debe llegar, a quién va y si ya está pagado o cuánto falta cobrar.
+ * debe llegar, a quién va y si ya está pagado o cuánto falta cobrar. Cada
+ * arreglo lleva su flor y papel, y cada extra o adicional en su propia línea
+ * con «+», para que en la mesa no se pase nada. Al final, «Observaciones»: las
+ * consultas a Producción del pedido con su respuesta.
  */
 
 /** Minutos antes de la hora de entrega en que el pedido debe salir de la tienda. */
@@ -58,16 +62,34 @@ export function datosComanda(p: PedidoDetalle) {
   };
 }
 
+/**
+ * Un cambio del ítem como línea de la comanda. Los adicionales («Adicional:
+ * Peluche», «Adicional: Girasol ×3») van como «+ Peluche»; el cambio de flor o
+ * papel, como «Flor: Girasol» (la flor original no se guarda en el pedido).
+ */
+function lineaCambio(descripcion: string): { texto: string; adicional: boolean } {
+  const adicional = /^Adicional:\s*(.+)$/i.exec(descripcion);
+  if (adicional) return { texto: `+ ${adicional[1]}`, adicional: true };
+  const cambio = /^Cambio de (flor|papel):\s*(.+)$/i.exec(descripcion);
+  if (cambio) return { texto: `${cambio[1] === "papel" ? "Papel" : "Flor"} cambiada: ${cambio[2]}`, adicional: false };
+  return { texto: descripcion, adicional: false };
+}
+
 /** HTML completo de la comanda (documento independiente, listo para imprimir). */
-export function htmlComanda(p: PedidoDetalle): string {
+export function htmlComanda(p: PedidoDetalle, observaciones: readonly ObservacionPedido[] = []): string {
   const d = datosComanda(p);
   // Etiqueta en cuadritos: cada dato en su casilla con un título pequeño arriba.
   const items =
     (p.items ?? [])
       .map((i) => {
-        const detalle = [i.flor, i.papel, ...i.extras.map((e) => `+ ${e}`)].filter(Boolean).map(esc).join(" · ");
-        const cambios = i.cambios.map((c) => `<div class="cambio">${esc(c.descripcion)}</div>`).join("");
-        return `<div class="item"><div class="prod"><span class="cant">${i.cantidad}×</span> ${esc(i.producto)} <span class="talla">${esc(i.talla)}</span></div>${detalle ? `<div class="det">${detalle}</div>` : ""}${cambios}</div>`;
+        const base = [i.flor, i.papel].filter(Boolean).map(esc).join(" · ");
+        const cambios = i.cambios.map((c) => lineaCambio(c.descripcion));
+        const lineas = [
+          ...cambios.filter((c) => !c.adicional).map((c) => `<div class="cambio">${esc(c.texto)}</div>`),
+          ...i.extras.map((e) => `<div class="mas">+ ${esc(e)}</div>`),
+          ...cambios.filter((c) => c.adicional).map((c) => `<div class="mas">${esc(c.texto)}</div>`),
+        ].join("");
+        return `<div class="item"><div class="prod"><span class="cant">${i.cantidad}×</span> ${esc(i.producto)} <span class="talla">${esc(i.talla)}</span></div>${base ? `<div class="det">${base}</div>` : ""}${lineas}</div>`;
       })
       .join("") || (p.resumen ? `<div class="item"><div class="prod">${esc(p.resumen)}</div></div>` : "");
 
@@ -108,6 +130,25 @@ export function htmlComanda(p: PedidoDetalle): string {
     ? `<div class="r r2">${casilla("Pago", `<div class="estado-pago">PAGADO</div>`)}${casilla("Total", `<div class="monto">${soles(d.total)}</div>`)}</div>`
     : `<div class="r r2">${casilla("Cobrar al entregar", `<div class="monto">${soles(d.saldo)}</div>`, "negro")}${casilla("Pagó", `<div class="monto-chico">${soles(d.totalPagado)} de ${soles(d.total)}</div>`)}</div>`;
 
+  // Lo que se pidió por «¿Algo especial?» y lo que respondió Producción.
+  const obs = observaciones.length
+    ? `<div class="r">${casilla(
+        "Observaciones",
+        observaciones
+          .map(
+            (o) =>
+              `<div class="obs"><div class="obs-txt">${esc(o.descripcion)}</div>${
+                o.respuesta
+                  ? `<div class="obs-resp">${o.estado === "rechazada" ? "No va" : "Producción"}: ${esc(o.respuesta)}</div>`
+                  : o.estado === "abierta"
+                    ? `<div class="obs-resp">Sin respuesta de Producción</div>`
+                    : ""
+              }</div>`,
+          )
+          .join(""),
+      )}</div>`
+    : "";
+
   const dedicatoria = p.dedicatoria ? `<div class="r">${casilla("Dedicatoria", `<div class="dedi">“${esc(p.dedicatoria)}”</div>`)}</div>` : "";
   const impreso = new Date().toLocaleString("es-PE", { timeZone: "America/Lima", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
 
@@ -136,7 +177,11 @@ body{width:80mm;padding:3mm 3mm 5mm;font:12.5px/1.3 Arial,Helvetica,sans-serif;c
 .cant{font-weight:800}
 .talla{display:inline-block;border:1.5px solid #000;border-radius:1mm;padding:0 1.4mm;font-size:12px;line-height:1.3}
 .det{font-size:11.5px;margin-top:.4mm}
-.cambio{font-size:11.5px;font-style:italic}
+.cambio{font-size:12px;font-weight:700;margin-top:.4mm}
+.mas{font-size:12.5px;font-weight:800;margin-top:.4mm}
+.obs+.obs{margin-top:1.2mm;padding-top:1.2mm;border-top:1px dotted #000}
+.obs-txt{font-size:12.5px;font-weight:700}
+.obs-resp{font-size:11.5px;font-style:italic;margin-top:.3mm}
 .nombre{font-size:15px;font-weight:700}
 .tel{font-size:12.5px}
 .distrito{font-weight:800;text-transform:uppercase;font-size:12px}
@@ -152,6 +197,7 @@ body{width:80mm;padding:3mm 3mm 5mm;font:12.5px/1.3 Arial,Helvetica,sans-serif;c
 ${filaEntrega}
 ${anonimo}
 <div class="r">${casilla(`Arreglo${(p.items?.length ?? 0) > 1 ? "s" : ""}`, items)}</div>
+${obs}
 ${destino}
 ${pago}
 ${dedicatoria}
@@ -169,12 +215,12 @@ let cola: Promise<void> = Promise.resolve();
  * Para que salga sin el cuadro de diálogo, Chrome debe abrirse con
  * `--kiosk-printing` (imprime directo en la impresora predeterminada).
  */
-export function imprimirComanda(p: PedidoDetalle): Promise<void> {
-  cola = cola.then(() => imprimirUna(p)).catch(() => undefined);
+export function imprimirComanda(p: PedidoDetalle, observaciones: readonly ObservacionPedido[] = [], copias = 1): Promise<void> {
+  for (let n = 0; n < Math.max(1, copias); n++) cola = cola.then(() => imprimirUna(p, observaciones)).catch(() => undefined);
   return cola;
 }
 
-function imprimirUna(p: PedidoDetalle): Promise<void> {
+function imprimirUna(p: PedidoDetalle, observaciones: readonly ObservacionPedido[]): Promise<void> {
   return new Promise((listo) => {
     const iframe = document.createElement("iframe");
     iframe.setAttribute("aria-hidden", "true");
@@ -182,7 +228,7 @@ function imprimirUna(p: PedidoDetalle): Promise<void> {
     document.body.appendChild(iframe);
     const doc = iframe.contentDocument!;
     doc.open();
-    doc.write(htmlComanda(p));
+    doc.write(htmlComanda(p, observaciones));
     doc.close();
     const win = iframe.contentWindow!;
     let terminado = false;

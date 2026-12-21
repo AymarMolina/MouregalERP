@@ -73,40 +73,116 @@
           <p class="rounded-[10px] bg-[#FBE4E2] px-3 py-2 text-[13px] text-[#9B1C15]">Sin stock de {{ faltan() }}.</p>
         }
       }
+      <!-- ¿Quién compra? -->
+      <div class="flex flex-col gap-2 border-t border-dashed border-brand-input pt-2.5">
+        <span class="text-[14px] font-semibold">¿Quién compra?</span>
+        <div class="flex gap-1.5" role="group" aria-label="Quién compra">
+          @for (o of opcionesQuien; track o.valor) {
+            <button type="button" class="min-h-[44px] flex-1 rounded-[10px] text-[14px]" [class]="quien() === o.valor ? 'border-2 border-brand-darker bg-brand-darker font-semibold text-white' : 'border border-brand-input bg-white'" [attr.aria-pressed]="quien() === o.valor" (click)="elegirQuien(o.valor)">{{ o.etiqueta }}</button>
+          }
+        </div>
+
+        @switch (quien()) {
+          @case ("cliente") {
+            <details class="text-[14px]">
+              <summary class="cursor-pointer font-semibold text-brand-darker">Agregar cliente (opcional)</summary>
+              <div class="mt-2 flex flex-col gap-2">
+                <input class="input" [ngModel]="clienteNombre()" (ngModelChange)="clienteNombre.set($event)" placeholder="Nombre" aria-label="Nombre del cliente" />
+                <input class="input" [ngModel]="clienteTelefono()" (ngModelChange)="clienteTelefono.set($event)" placeholder="Teléfono" aria-label="Teléfono del cliente" />
+              </div>
+            </details>
+          }
+          @case ("trabajadora") {
+            <select class="input" [ngModel]="trabajadoraId()" (ngModelChange)="trabajadoraId.set($event)" aria-label="Trabajadora que compra">
+              <option value="">{{ usuarios().length ? "Elige a la trabajadora" : "Cargando..." }}</option>
+              @for (u of usuarios(); track u.id) {
+                <option [value]="u.id">{{ u.nombre }}</option>
+              }
+            </select>
+            <div class="flex gap-1.5" role="group" aria-label="Cómo paga la trabajadora">
+              <button type="button" class="chip flex-1 justify-center" [class.chip-sel]="modalidad() === 'pagado'" [attr.aria-pressed]="modalidad() === 'pagado'" (click)="modalidad.set('pagado')">Paga ahora</button>
+              <button type="button" class="chip flex-1 justify-center" [class.chip-sel]="modalidad() === 'deuda'" [attr.aria-pressed]="modalidad() === 'deuda'" (click)="modalidad.set('deuda')">Queda como deuda suya</button>
+            </div>
+          }
+          @case ("credito") {
+            @if (clienteCredito(); as c) {
+              <div class="rounded-[10px] border border-brand-line px-3 py-2.5 text-[14px]">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-semibold">{{ c.nombre }}</div>
+                    @if (c.telefono) {
+                      <div class="text-[13px] text-muted">{{ c.telefono }}</div>
+                    }
+                  </div>
+                  <button type="button" class="btn-text -mr-2 text-[13px]" (click)="cambiarCliente()">Cambiar</button>
+                </div>
+                @if (c.credito.activo) {
+                  <div class="mt-1.5 text-[13px] text-muted">
+                    Crédito activo · límite {{ c.credito.limite === null ? "sin tope" : soles(c.credito.limite) }} · debe <span class="saldo font-semibold">{{ soles(c.credito.deuda) }}</span>
+                  </div>
+                } @else {
+                  <p class="mt-1.5 text-[13px] font-semibold text-error">Este cliente no tiene crédito; Administración lo activa en Clientes.</p>
+                }
+              </div>
+              @if (c.credito.activo) {
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <label class="text-[14px] text-muted" for="pagaAhora">Paga ahora (opcional)</label>
+                  <div class="relative">
+                    <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">S/</span>
+                    <input id="pagaAhora" type="number" min="0" step="0.5" class="input w-28 py-2 pl-8 text-right tabular-nums" [value]="pagaAhora() ?? ''" (input)="pagaAhora.set(numero($any($event.target).value))" placeholder="0.00" />
+                  </div>
+                </div>
+                @if (errorCredito(); as e) {
+                  <p class="text-[13px] text-error">{{ e }}</p>
+                }
+              }
+            } @else {
+              <input class="input" [ngModel]="busquedaCliente()" (ngModelChange)="buscarCliente($event)" placeholder="Buscar cliente por nombre o teléfono" aria-label="Buscar cliente con crédito" />
+              @if (clientesEncontrados().length) {
+                <ul class="divide-y divide-brand-divisor rounded-[10px] border border-brand-line">
+                  @for (k of clientesEncontrados(); track k.id) {
+                    <li>
+                      <button type="button" class="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-[14px] hover:bg-brand-soft" (click)="elegirCliente(k)">
+                        <span class="min-w-0 truncate">{{ k.nombre }} <span class="text-muted">{{ k.telefono ?? "" }}</span></span>
+                        @if (k.debe > 0) {
+                          <span class="saldo whitespace-nowrap text-[13px]">debe {{ soles(k.debe) }}</span>
+                        }
+                      </button>
+                    </li>
+                  }
+                </ul>
+              } @else if (busquedaCliente().trim().length >= 2 && !buscandoCliente()) {
+                <p class="text-[13px] text-muted">Ningún cliente coincide.</p>
+              }
+            }
+          }
+        }
+      </div>
+
+      @if (descuento() > 0) {
+        <div class="flex flex-col gap-1 border-t border-dashed border-brand-input pt-2.5 text-[14px]">
+          <div class="flex justify-between"><span class="text-muted">Subtotal</span><span class="tabular-nums">{{ soles(subtotal()) }}</span></div>
+          <div class="flex justify-between"><span class="text-muted">Descuento de trabajadora {{ pctTrabajadora }} %</span><span class="tabular-nums">− {{ soles(descuento()) }}</span></div>
+        </div>
+      }
       <div class="flex items-baseline justify-between border-t border-dashed border-brand-input pt-2.5">
         <span class="text-[15px] font-semibold">Total</span>
         <span class="text-[22px] font-bold tabular-nums">{{ soles(total()) }}</span>
       </div>
-      <div class="flex gap-1.5" role="group" aria-label="Forma de pago">
-        @for (m of metodos; track m.valor) {
-          <button type="button" class="min-h-[44px] flex-1 rounded-[10px] text-[14px]" [class]="metodo() === m.valor ? 'border-2 border-brand-darker bg-brand-darker font-semibold text-white' : 'border border-brand-input bg-white'" [attr.aria-pressed]="metodo() === m.valor" (click)="metodo.set(m.valor)">{{ m.etiqueta }}</button>
-        }
-      </div>
-      @if (metodo() === "efectivo") {
-        <div class="flex items-center gap-2.5">
-          <input class="input" type="number" min="0" step="0.1" [ngModel]="pagaCon()" (ngModelChange)="pagaCon.set($event)" placeholder="Paga con" aria-label="Paga con" />
-          <strong class="whitespace-nowrap text-[15px]" [class.text-error]="(vuelto() ?? 0) < 0">
-            {{ vuelto() === null ? "Vuelto —" : vuelto()! < 0 ? "Falta " + soles(-vuelto()!) : "Vuelto " + soles(vuelto()!) }}
-          </strong>
+      @if (quien() === "credito" && clienteCredito()?.credito?.activo && total() > 0) {
+        <div class="flex items-baseline justify-between text-[14px]">
+          <span class="text-muted">Queda debiendo</span>
+          <span class="saldo font-semibold tabular-nums">{{ soles(deudaNueva()) }}</span>
         </div>
       }
-      @if (necesitaOperacion()) {
-        <input class="input" [ngModel]="operacion()" (ngModelChange)="operacion.set($event)" placeholder="N° de operación" aria-label="Número de operación" />
-      }
-      <details class="text-[14px]">
-        <summary class="cursor-pointer font-semibold text-brand-darker">Agregar cliente (opcional)</summary>
-        <div class="mt-2 flex flex-col gap-2">
-          <input class="input" [ngModel]="clienteNombre()" (ngModelChange)="clienteNombre.set($event)" placeholder="Nombre" aria-label="Nombre del cliente" />
-          <input class="input" [ngModel]="clienteTelefono()" (ngModelChange)="clienteTelefono.set($event)" placeholder="Teléfono" aria-label="Teléfono del cliente" />
-        </div>
-      </details>
-      @if (carrito().length) {
-        <app-aviso-caja />
+
+      @if (montoCobro() > 0) {
+        <app-cobro [monto]="montoCobro()" (cambio)="cobro.set($event)" />
       }
       @if (error()) {
         <p class="text-[14px] font-semibold text-error" role="alert">{{ error() }}</p>
       }
-      <button type="button" class="btn-primary !min-h-[52px] !text-[16px]" (click)="vender()" [disabled]="vendiendo()">{{ vendiendo() ? "Registrando..." : "Cobrar y entregar" }}</button>
+      <button type="button" class="btn-primary !min-h-[52px] !text-[16px]" (click)="vender()" [disabled]="vendiendo() || (quien() === 'credito' && !!clienteCredito() && !clienteCredito()!.credito.activo)">{{ textoBoton() }}</button>
       <span class="text-[13px] text-muted">Se descuenta del stock y queda registrado como entregado. ¿Lleva cambios o delivery? Usa <a routerLink="/pedidos/nuevo" class="font-semibold underline">Nuevo pedido</a>.</span>
     </aside>
   </div>

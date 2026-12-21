@@ -16,6 +16,14 @@
       <app-icon name="imprimir" [size]="16" />
       Imprimir comandas nuevas
     </label>
+    <label class="flex items-center gap-2 text-[14px] font-medium" title="Cuántas comandas imprime esta computadora por cada pedido nuevo">
+      <span class="sr-only">Copias de cada comanda nueva</span>
+      <select class="input !w-auto !py-2" [value]="comanda.copias()" (change)="comanda.cambiarCopias(+$any($event.target).value)" aria-label="Copias de cada comanda nueva">
+        @for (n of opcionesCopias; track n) {
+          <option [value]="n">{{ n === 1 ? "1 copia" : n + " copias" }}</option>
+        }
+      </select>
+    </label>
     <app-buscador [(valor)]="busqueda" placeholder="Buscar pedido, receptor o arreglo" />
     <button type="button" class="btn-secondary" (click)="abrirMerma()" title="Flores que se marchitaron o dañaron fuera de un pedido">Registrar merma</button>
     <button type="button" class="btn-secondary" data-tour="prod-excel" (click)="exportarExcel()" [disabled]="loading()" title="Hoja de producción: un renglón por producto">
@@ -59,6 +67,8 @@
             @for (p of col.pedidos; track p.id) {
               @let tiempo = estadoTiempo(p);
               @let activo = seleccionado()?.id === p.id;
+              @let pausa = pausaDe(p);
+              <div class="relative" [class.opacity-80]="!!pausa">
               <button
                 type="button"
                 (click)="seleccionar(p)"
@@ -99,9 +109,14 @@
                 @if (p.dedicatoria) {
                   <div class="dedicatoria mt-2 line-clamp-2 !text-[18px]">“{{ p.dedicatoria }}”</div>
                 }
+                @if (pausa) {
+                  <div class="mt-2 rounded-md bg-saldo-bg px-2 py-1 text-[12px] font-semibold leading-snug text-saldo-fg">
+                    En pausa · {{ pausa.motivo }} · {{ haceCuanto(pausa.pausadoAt) }}
+                  </div>
+                }
 
                 <!-- Footer sutil -->
-                <div class="mt-3 flex flex-wrap items-center gap-1.5 border-t border-dashed border-brand-input pt-2.5 text-[12px]">
+                <div class="mt-3 flex flex-wrap items-center gap-1.5 border-t border-dashed border-brand-input pt-2.5 text-[12px]" [class.pr-28]="p.estado === 'en_armado' && puedePausar()">
                   @if (tiempo.texto) {
                     <span
                       class="font-semibold"
@@ -120,6 +135,21 @@
                   }
                 </div>
               </button>
+              @if (p.estado === "en_armado" && puedePausar()) {
+                <!-- Fuera del botón de la tarjeta: no se anidan botones. -->
+                <button
+                  type="button"
+                  class="absolute bottom-2 right-2.5 inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-brand-input bg-white px-2.5 text-[13px] font-semibold text-text hover:border-brand"
+                  [disabled]="pausando() === p.id"
+                  (click)="pausa ? reanudar(p) : pausar(p)"
+                  [attr.aria-label]="(pausa ? 'Reanudar ' : 'Pausar ') + p.codigo"
+                  [title]="pausa ? 'Volver a armarlo' : 'Dejarlo a un lado para tomar otro más urgente'"
+                >
+                  <app-icon [name]="pausa ? 'restaurar' : 'reloj'" [size]="14" />
+                  {{ pausa ? "Reanudar" : "Pausar" }}
+                </button>
+              }
+              </div>
             } @empty {
               <!-- Estado vacío -->
               <div class="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-brand-input px-4 py-8 text-center">
@@ -343,7 +373,12 @@
           <p class="text-center text-[13px] text-muted">Responde la consulta antes de empezar.</p>
         }
       }
-      @if (pedido.estado === "en_armado") {
+      @if (pedido.estado === "en_armado" && pausaDe(pedido); as pausa) {
+        <p class="rounded-[10px] bg-saldo-bg px-3.5 py-2.5 text-[14px] text-saldo-fg">
+          <strong class="font-semibold">En pausa</strong> · {{ pausa.motivo }} · {{ haceCuanto(pausa.pausadoAt) }}{{ pausa.pausadoPor ? " · " + pausa.pausadoPor : "" }}
+        </p>
+        <button type="button" (click)="reanudar(pedido)" [disabled]="pausando() === pedido.id" class="btn-primary !min-h-[48px]">Reanudar armado</button>
+      } @else if (pedido.estado === "en_armado") {
         <button type="button" (click)="confirmarConsumo()" [disabled]="guardando() || cargandoDetalle() || cargandoReceta()" class="btn-primary !min-h-[48px]">
           {{ guardando() ? "Guardando..." : "Terminé: confirmar consumo" }}
         </button>

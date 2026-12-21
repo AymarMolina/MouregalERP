@@ -2,14 +2,19 @@ import { ComprobanteVentaComponent } from "../../shared/comprobante/comprobante-
 import { DialogoService } from "../../core/dialogo/dialogo.service";
 import { DatePipe } from "@angular/common";
 import { MapaComponent } from "../../shared/mapa/mapa.component";
-import { Component, Input, OnInit, computed, inject, signal } from "@angular/core";
+import { Component, HostListener, Input, OnDestroy, OnInit, computed, inject, signal, viewChild } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { calcularSaldo, etiquetaTipoPago, sumaAdelantosVigentes, validarTransicion } from "@erp/shared";
 import { CobroComponent, type EstadoCobro } from "../../shared/cobro/cobro.component";
+import { FotosCobroService } from "../../shared/cobro/fotos-cobro";
 import { AuthService } from "../../core/auth/auth.service";
 import { mensajeError } from "../../core/http/errores";
 import { PagosApi } from "../../core/operacion/operacion.service";
 import type { Pago } from "../../core/operacion/operacion.types";
+import { EvidenciasPagoService, comprimirFoto, type EvidenciaPago, type PagoConEvidencias } from "../../core/operacion/evidencias-pago.service";
+import { AvisosService } from "../../core/avisos/avisos.service";
+import { RegistrarReclamoComponent } from "../reclamos/registrar-reclamo.component";
+import { ReclamosPedidoComponent } from "../reclamos/reclamos-pedido.component";
 import { PedidosService } from "../../core/pedidos/pedidos.service";
 import type { HistorialEstado, PedidoDetalle } from "../../core/pedidos/pedidos.types";
 import { ComandaService } from "../../core/comanda/comanda.service";
@@ -20,10 +25,10 @@ import { CLASE_ESTADO_PAGO, CLASE_ESTADO_PEDIDO, ETIQUETA_CANAL, ETIQUETA_ESTADO
 
 @Component({
   selector: "app-pedido-detalle",
-  imports: [DatePipe, RouterLink, MapaComponent, CobroComponent, IconComponent, VistaComandaComponent, CostoEnvioComponent, ComprobanteVentaComponent],
+  imports: [DatePipe, RouterLink, MapaComponent, CobroComponent, IconComponent, VistaComandaComponent, CostoEnvioComponent, ComprobanteVentaComponent, RegistrarReclamoComponent, ReclamosPedidoComponent],
   templateUrl: "./pedido-detalle.component.html",
 })
-export class PedidoDetalleComponent implements OnInit {
+export class PedidoDetalleComponent implements OnInit, OnDestroy {
   private readonly dialogo = inject(DialogoService);
   private readonly pedidosService = inject(PedidosService);
   readonly comanda = inject(ComandaService);
@@ -40,6 +45,7 @@ export class PedidoDetalleComponent implements OnInit {
     );
   }
   private readonly pagosApi = inject(PagosApi);
+  private readonly fotosCobro = inject(FotosCobroService);
   private readonly auth = inject(AuthService);
 
   @Input() id = "";
@@ -59,7 +65,7 @@ export class PedidoDetalleComponent implements OnInit {
 
   readonly pedido = signal<PedidoDetalle | null>(null);
   readonly historial = signal<HistorialEstado[]>([]);
-  readonly pagos = signal<Pago[]>([]);
+  readonly pagos = signal<PagoConEvidencias[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly errorAccion = signal<string | null>(null);
@@ -106,7 +112,7 @@ export class PedidoDetalleComponent implements OnInit {
       const [pedido, historial, pagos] = await Promise.all([
         this.pedidosService.get(this.id),
         this.pedidosService.historial(this.id),
-        this.pagosApi.delPedido(this.id).catch(() => [] as Pago[]),
+        this.pagosApi.delPedido(this.id).catch(() => [] as PagoConEvidencias[]),
       ]);
       this.pedido.set(pedido);
       this.historial.set(historial);
@@ -161,9 +167,12 @@ export class PedidoDetalleComponent implements OnInit {
           this.errorAccion.set(this.cobroSaldo().error ?? "Elige cómo paga.");
           return;
         }
+        const antes = this.pagos().map((x) => x.id);
         await this.pagosApi.registrar(p.id, {
           partes: partes.map((x) => ({ metodo: x.metodo, monto: x.monto, referenciaExterna: x.referencia })),
         });
+        // La captura del Yape u otro comprobante va al pago recién creado.
+        await this.fotosCobro.subirFotosDeCobro(p.id, partes, antes);
       }
       await this.pedidosService.transicion(p.id, "entregado", "Entregado en tienda");
       await this.cargar();
@@ -173,6 +182,82 @@ export class PedidoDetalleComponent implements OnInit {
     } finally {
       this.entregando.set(false);
     }
+  }
+
+  // ── Reclamos ──
+  private readonly evidenciasApi = inject(EvidenciasPagoService);
+  private readonly avisos = inject(AvisosService);
+  private readonly reclamosPedido = viewChild(ReclamosPedidoComponent);
+  /** Admin, vendedora y recepción registran y resuelven reclamos. */
+  readonly puedeReclamar = this.puedeVerPagos;
+  readonly registrandoReclamo = signal(false);
+
+  reclamoRegistrado(): void {
+    this.registrandoReclamo.set(false);
+    void this.reclamosPedido()?.cargar();
+  }
+
+  /** "XX-0000" si este pedido es la reposición sin costo de otro (lo dice el motivo del descuento). */
+  readonly reposicionDe = computed(() => {
+    const m = /^Reposición sin costo por reclamo de\s+([A-Z0-9]+-\d+)/i.exec(this.pedido()?.motivoDescuento ?? "");
+    return m ? m[1] : null;
+  });
+
+  // ── Fotos de los pagos ──
+  readonly fotoAbierta = signal<{ url: string; titulo: string } | null>(null);
+  readonly cargandoFoto = signal<string | null>(null);
+  readonly subiendoFoto = signal<string | null>(null);
+
+  /** Se puede agregar la foto del comprobante a un pago no en efectivo (máx. 3). */
+  puedeAgregarFoto(pg: PagoConEvidencias): boolean {
+    return this.puedeVerPagos() && pg.metodo !== "efectivo" && pg.estado !== "anulado" && (pg.evidencias?.length ?? 0) < 3;
+  }
+
+  async verFoto(pg: PagoConEvidencias, ev: EvidenciaPago, i: number): Promise<void> {
+    this.cargandoFoto.set(ev.id);
+    try {
+      const blob = await this.evidenciasApi.ver(ev.id);
+      this.cerrarFoto();
+      const n = pg.evidencias?.length ?? 1;
+      this.fotoAbierta.set({ url: URL.createObjectURL(blob), titulo: `Pago ${pg.metodo} de ${soles(pg.monto)}${n > 1 ? ` · foto ${i + 1} de ${n}` : ""}` });
+    } catch (err) {
+      this.avisos.error("No se pudo abrir la foto", mensajeError(err, "Intenta de nuevo."));
+    } finally {
+      this.cargandoFoto.set(null);
+    }
+  }
+
+  cerrarFoto(): void {
+    const f = this.fotoAbierta();
+    if (f) URL.revokeObjectURL(f.url);
+    this.fotoAbierta.set(null);
+  }
+
+  async agregarFoto(pg: PagoConEvidencias, evento: Event): Promise<void> {
+    const entrada = evento.target as HTMLInputElement;
+    const archivo = entrada.files?.[0];
+    entrada.value = "";
+    if (!archivo) return;
+    this.subiendoFoto.set(pg.id);
+    try {
+      const foto = await comprimirFoto(archivo);
+      const ev = await this.evidenciasApi.subir(pg.id, foto);
+      this.pagos.update((ps) => ps.map((x) => (x.id === pg.id ? { ...x, evidencias: [...(x.evidencias ?? []), ev] } : x)));
+      this.avisos.exito("Foto del pago guardada", `Pago ${pg.metodo} de ${soles(pg.monto)}.`);
+    } catch (err) {
+      this.avisos.error("No se guardó la foto", mensajeError(err, "Prueba con otra foto."));
+    } finally {
+      this.subiendoFoto.set(null);
+    }
+  }
+
+  @HostListener("document:keydown.escape")
+  escapeFoto(): void {
+    if (this.fotoAbierta()) this.cerrarFoto();
+  }
+
+  ngOnDestroy(): void {
+    this.cerrarFoto();
   }
 
   num(v: string | number): number {

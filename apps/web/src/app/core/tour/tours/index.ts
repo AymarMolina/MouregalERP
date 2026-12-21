@@ -9,6 +9,7 @@ import { TOUR_PEDIDO_DETALLE } from "./pedido-detalle";
 import { TOUR_PEDIDO_NUEVO } from "./pedido-nuevo";
 import { TOUR_PRODUCCION } from "./produccion";
 import { TOUR_RECETAS } from "./recetas";
+import { TOUR_RECLAMOS } from "./reclamos";
 import { TOUR_REGLAS } from "./reglas";
 import { TOUR_REPORTES } from "./reportes";
 import { TOUR_TARIFARIO } from "./tarifario";
@@ -29,6 +30,7 @@ const POR_RUTA: Record<string, Tour> = {
   "/config/reglas": TOUR_REGLAS,
   "/config/tarifario": TOUR_TARIFARIO,
   "/reportes": TOUR_REPORTES,
+  "/reclamos": TOUR_RECLAMOS,
 };
 
 export function tourDeUrl(url: string): Tour | null {

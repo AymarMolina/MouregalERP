@@ -20,6 +20,9 @@
           @if (p.anonimo) {
             <span class="badge text-sm bg-text text-white" title="Quien recibe no debe saber quién lo envía">Envío anónimo</span>
           }
+          @if (reposicionDe()) {
+            <span class="badge text-sm bg-brand-soft text-brand" [title]="p.motivoDescuento ?? ''">Reposición de {{ reposicionDe() }}</span>
+          }
         </div>
         <p class="panel-subtitle">
           {{ p.tipoEntrega === "recojo" ? "Recoge en tienda" : "Entrega" }} {{ fecha(p.fechaEntrega) }} · {{ hora(p.horaEntrega) }} · {{ canales[p.canal] }}
@@ -41,6 +44,12 @@
         }
         @if (puedeVerPagos() && saldo() > 0 && p.estado !== "cancelado") {
           <a routerLink="/pagos" class="btn-secondary">Ir a pagos</a>
+        }
+        @if (puedeReclamar() && p.estado !== "cancelado") {
+          <button type="button" class="btn-secondary" data-tour="detalle-reclamo" (click)="registrandoReclamo.set(true)">Registrar reclamo</button>
+          @if (registrandoReclamo()) {
+            <app-registrar-reclamo [pedidoId]="p.id" [codigo]="p.codigo" (cerrar)="registrandoReclamo.set(false)" (registrado)="reclamoRegistrado()" />
+          }
         }
         @if (puedeCancelar()) {
           <button type="button" class="btn-secondary text-red-700" data-tour="detalle-cancelar" [disabled]="cancelando()" (click)="cancelar()">
@@ -152,6 +161,8 @@
         </section>
         }
 
+        <app-reclamos-pedido [pedidoId]="p.id" [puedeGestionar]="puedeReclamar()" />
+
         <section class="card" data-tour="detalle-historial">
           <h2 class="panel-title mb-3">Historial</h2>
           <ol class="relative space-y-4 border-l border-line pl-5">
@@ -213,6 +224,21 @@
                   <span>{{ etiquetaPago(pg) }}</span>
                   <span class="text-muted capitalize"> · {{ pg.metodo }}</span>
                   <div><span [class]="'badge ' + clasePago[pg.estado]">{{ pg.estado }}</span></div>
+                  @if (puedeVerPagos() && (pg.evidencias?.length || puedeAgregarFoto(pg))) {
+                    <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      @for (ev of pg.evidencias ?? []; track ev.id; let i = $index) {
+                        <button type="button" class="btn-text px-0 text-[13px]" [disabled]="cargandoFoto() === ev.id" (click)="verFoto(pg, ev, i)">
+                          <app-icon name="foto" [size]="14" /> {{ (pg.evidencias?.length ?? 0) > 1 ? "Ver foto " + (i + 1) : "Ver foto" }}
+                        </button>
+                      }
+                      @if (puedeAgregarFoto(pg)) {
+                        <label class="btn-text cursor-pointer px-0 text-[13px]" [class.opacity-60]="subiendoFoto() === pg.id">
+                          <app-icon name="nuevo" [size]="14" /> {{ subiendoFoto() === pg.id ? "Subiendo…" : "Agregar foto" }}
+                          <input type="file" accept="image/*" class="sr-only" [disabled]="subiendoFoto() === pg.id" (change)="agregarFoto(pg, $event)" [attr.aria-label]="'Agregar foto del pago ' + pg.metodo" />
+                        </label>
+                      }
+                    </div>
+                  }
                 </div>
                 <span class="font-medium">{{ soles(pg.monto) }}</span>
               </li>
@@ -235,3 +261,19 @@
     </div>
   }
 </div>
+
+@if (fotoAbierta(); as foto) {
+  <div class="modal-fondo" (click)="$event.target === $event.currentTarget && cerrarFoto()">
+    <div class="modal max-w-[720px]" role="dialog" aria-modal="true" aria-labelledby="foto-pago-titulo">
+      <div class="modal-cabecera items-center">
+        <h2 id="foto-pago-titulo" class="text-[20px] font-bold text-brand-darker">{{ foto.titulo }}</h2>
+        <button type="button" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] hover:bg-brand-soft" (click)="cerrarFoto()" aria-label="Cerrar" title="Cerrar">
+          <app-icon name="cerrar" [size]="20" />
+        </button>
+      </div>
+      <div class="modal-cuerpo items-center">
+        <img [src]="foto.url" alt="Foto del comprobante del pago" class="max-h-[70vh] w-auto rounded-[10px] object-contain" />
+      </div>
+    </div>
+  </div>
+}

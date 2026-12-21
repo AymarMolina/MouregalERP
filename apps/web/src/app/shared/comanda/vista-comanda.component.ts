@@ -1,7 +1,7 @@
 import { Component, HostListener, OnInit, computed, inject, input, output, signal } from "@angular/core";
 import { DomSanitizer, type SafeHtml } from "@angular/platform-browser";
 import { htmlComanda } from "../../core/comanda/comanda";
-import { ComandaService } from "../../core/comanda/comanda.service";
+import { ComandaService, type DatosParaComanda } from "../../core/comanda/comanda.service";
 import { mensajeError } from "../../core/http/errores";
 import type { Pedido, PedidoDetalle } from "../../core/pedidos/pedidos.types";
 import { IconComponent } from "../icon/icon.component";
@@ -57,19 +57,20 @@ export class VistaComandaComponent implements OnInit {
   readonly pedido = input.required<Pedido | PedidoDetalle>();
   readonly cerrar = output<void>();
 
-  readonly detalle = signal<PedidoDetalle | null>(null);
+  readonly datos = signal<DatosParaComanda | null>(null);
+  readonly detalle = computed<PedidoDetalle | null>(() => this.datos()?.detalle ?? null);
   readonly error = signal<string | null>(null);
   readonly imprimiendo = signal(false);
   readonly alto = signal(420);
   // htmlComanda escapa todo dato del pedido, así que el HTML es seguro.
   readonly html = computed<SafeHtml | null>(() => {
-    const d = this.detalle();
-    return d ? this.sanitizer.bypassSecurityTrustHtml(htmlComanda(d)) : null;
+    const d = this.datos();
+    return d ? this.sanitizer.bypassSecurityTrustHtml(htmlComanda(d.detalle, d.observaciones)) : null;
   });
 
   async ngOnInit(): Promise<void> {
     try {
-      this.detalle.set(await this.comanda.conDetalle(this.pedido()));
+      this.datos.set(await this.comanda.paraComanda(this.pedido()));
     } catch (err) {
       this.error.set(mensajeError(err, "No se pudo cargar la comanda"));
     }

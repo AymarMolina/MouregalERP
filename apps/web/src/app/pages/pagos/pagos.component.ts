@@ -1,8 +1,10 @@
 import { DialogoService } from "../../core/dialogo/dialogo.service";
 import { AvisosService } from "../../core/avisos/avisos.service";
-import { Component, OnInit, computed, inject, signal } from "@angular/core";
+import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { CobroComponent, type EstadoCobro } from "../../shared/cobro/cobro.component";
+import { FotosCobroService, comprimirFoto } from "../../shared/cobro/fotos-cobro";
+import { EVIDENCIAS_MAX, EvidenciasPagoService, type EvidenciaPago } from "../../core/pagos/evidencias.service";
 import { IconComponent } from "../../shared/icon/icon.component";
 import { Tabla } from "../../shared/tabla/tabla";
 import { TABLA_CONTROLES } from "../../shared/tabla/tabla-controles.component";
@@ -32,6 +34,8 @@ export class PagosComponent implements OnInit {
   private readonly avisosFlotantes = inject(AvisosService);
   private readonly api = inject(PagosApi);
   private readonly fb = inject(FormBuilder);
+  private readonly evidenciasApi = inject(EvidenciasPagoService);
+  private readonly fotosCobro = inject(FotosCobroService);
 
   readonly soles = soles;
   readonly hora = hora;
@@ -95,6 +99,18 @@ export class PagosComponent implements OnInit {
   readonly montoCobro = toSignal(this.pagoForm.controls.monto.valueChanges, { initialValue: 0 });
   /** Cómo lo paga: uno o varios métodos. */
   readonly cobro = signal<EstadoCobro>({ partes: [], error: null });
+  private readonly bloqueCobro = viewChild(CobroComponent);
+
+  /** Fotos de cada pago del pedido abierto (las trae `GET /pedidos/:id/pagos`). */
+  readonly evidencias = signal<Record<string, EvidenciaPago[]>>({});
+  readonly evidenciasMax = EVIDENCIAS_MAX;
+  /** Fotos del pago que se están viendo (null mientras carga cada una). */
+  readonly fotosVista = signal<{ titulo: string; urls: (string | null)[] } | null>(null);
+  readonly subiendoFoto = signal<string | null>(null);
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.cerrarFotos());
+  }
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
@@ -118,6 +134,72 @@ export class PagosComponent implements OnInit {
     // El tipo (adelanto o saldo) lo deduce el API: aquí solo importa cuánto y cómo.
     // Lo que se espera cobrar: el link pendiente si hay uno, si no todo el saldo.
     this.pagoForm.reset({ monto: Number(this.pagoPendiente(f)?.monto ?? f.saldo) });
+    void this.cargarEvidencias(f.id);
+  }
+
+  private async cargarEvidencias(pedidoId: string): Promise<void> {
+    try {
+      const pagos = await this.evidenciasApi.pagosDelPedido(pedidoId);
+      if (this.seleccionadoId() !== pedidoId) return;
+      this.evidencias.set(Object.fromEntries(pagos.map((p) => [p.id, p.evidencias ?? []])));
+    } catch {
+      this.evidencias.set({});
+    }
+  }
+
+  fotosDe(p: Pago): EvidenciaPago[] {
+    return this.evidencias()[p.id] ?? [];
+  }
+
+  /** Se le puede agregar la captura a un pago ya pagado que no fue en efectivo. */
+  puedeAgregarFoto(p: Pago): boolean {
+    return p.estado === "pagado" && p.metodo !== "efectivo" && this.fotosDe(p).length < EVIDENCIAS_MAX;
+  }
+
+  async verFotos(p: Pago): Promise<void> {
+    const fotos = this.fotosDe(p);
+    if (!fotos.length) return;
+    this.cerrarFotos();
+    const titulo = `${p.metodo} · ${soles(p.monto)}`;
+    this.fotosVista.set({ titulo, urls: fotos.map(() => null) });
+    await Promise.all(
+      fotos.map(async (e, i) => {
+        try {
+          const url = URL.createObjectURL(await this.evidenciasApi.imagen(e.id));
+          const v = this.fotosVista();
+          if (v?.titulo !== titulo) return URL.revokeObjectURL(url);
+          this.fotosVista.set({ ...v, urls: v.urls.map((u, j) => (j === i ? url : u)) });
+        } catch (err) {
+          this.avisosFlotantes.error("No se pudo abrir la foto", mensajeError(err, "Intenta de nuevo."));
+        }
+      }),
+    );
+  }
+
+  cerrarFotos(): void {
+    this.fotosVista()?.urls.forEach((u) => u && URL.revokeObjectURL(u));
+    this.fotosVista.set(null);
+  }
+
+  async agregarFoto(p: Pago, ev: Event): Promise<void> {
+    const input = ev.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    input.value = "";
+    if (!archivo) return;
+    if (!archivo.type.startsWith("image/")) {
+      this.avisosFlotantes.error("No se agregó la foto", "Debe ser una imagen (JPG, PNG o WebP).");
+      return;
+    }
+    this.subiendoFoto.set(p.id);
+    try {
+      await this.evidenciasApi.subir(p.id, await comprimirFoto(archivo));
+      this.avisosFlotantes.exito("Foto del pago agregada");
+      await this.cargarEvidencias(p.pedidoId);
+    } catch (err) {
+      this.avisosFlotantes.error("No se agregó la foto", mensajeError(err, "Intenta de nuevo."));
+    } finally {
+      this.subiendoFoto.set(null);
+    }
   }
 
   pagoPendiente(f: PedidoConSaldo): Pago | undefined {
@@ -135,6 +217,7 @@ export class PagosComponent implements OnInit {
       await this.cargar();
       // Si el pedido dejó de tener saldo y se filtran solo con saldo, se cierra el panel.
       if (id && !this.filas().some((f) => f.id === id)) this.seleccionadoId.set(null);
+      else if (id) await this.cargarEvidencias(id);
     } catch (err) {
       this.error.set(mensajeError(err, fallo));
       this.avisosFlotantes.error(mensajeError(err, fallo));
@@ -156,10 +239,15 @@ export class PagosComponent implements OnInit {
     if (this.pagoForm.invalid || c.error || !c.partes.length) return Promise.resolve();
     const v = this.pagoForm.getRawValue();
     return this.ejecutar(
-      () =>
-        this.api.registrar(f.id, {
+      async () => {
+        const antes = f.pagos.map((p) => p.id);
+        await this.api.registrar(f.id, {
           partes: c.partes.map((p) => ({ metodo: p.metodo, monto: p.monto, referenciaExterna: p.referencia })),
-        }),
+        });
+        // Las fotos van después: si fallan, el pago ya quedó registrado.
+        await this.fotosCobro.subirFotosDeCobro(f.id, c.partes, antes);
+        this.bloqueCobro()?.reiniciar();
+      },
       `Pago de ${soles(v.monto)} registrado en ${f.codigo}.`,
       "No se pudo registrar el pago.",
     );

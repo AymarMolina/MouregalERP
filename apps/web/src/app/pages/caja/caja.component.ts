@@ -2,11 +2,15 @@ import { Component, computed, inject, OnInit, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { AuthService } from "../../core/auth/auth.service";
 import { AvisosService } from "../../core/avisos/avisos.service";
-import { CajaService, type EstadoCaja } from "../../core/caja/caja.service";
+import { CajaService, type CajaHistorial, type EstadoCaja } from "../../core/caja/caja.service";
 import { mensajeError } from "../../core/http/errores";
-import { hoyLima, soles } from "../../core/util/formato";
+import { UsuariosService, type Usuario } from "../../core/pedidos/pedidos.service";
+import { diasDesdeHoy, hoyLima, soles } from "../../core/util/formato";
 import { IconComponent } from "../../shared/icon/icon.component";
-import { normalizarBusqueda, palabrasDeBusqueda } from "../../shared/tabla/tabla";
+import { RowMenuComponent } from "../../shared/tabla/row-menu.component";
+import { normalizarBusqueda, palabrasDeBusqueda, Tabla } from "../../shared/tabla/tabla";
+import { TABLA_CONTROLES } from "../../shared/tabla/tabla-controles.component";
+import { fechaHoraLima, ReporteCajaComponent } from "./reporte-caja.component";
 
 const METODOS: { valor: string; etiqueta: string }[] = [
   { valor: "yape", etiqueta: "Yape" },
@@ -28,7 +32,7 @@ const horaDe = (iso: string) => {
 /** Caja por vendedora (diseño Mouregal): abrir, registrar egresos y cerrar con el cuadre. */
 @Component({
   selector: "app-caja",
-  imports: [FormsModule, IconComponent],
+  imports: [FormsModule, IconComponent, RowMenuComponent, ReporteCajaComponent, ...TABLA_CONTROLES],
   templateUrl: "./caja.component.html",
 })
 export class CajaComponent implements OnInit {
@@ -83,8 +87,78 @@ export class CajaComponent implements OnInit {
     return [...efectivo, ...manuales, { id: "fondo", at: a.caja.abiertaAt, detalle: "Apertura, fondo inicial", monto: Number(a.caja.fondo) }].sort((x, y) => y.at.localeCompare(x.at));
   });
 
+  // ---- Reporte e historial ----
+  private readonly usuariosApi = inject(UsuariosService);
+  readonly fechaHora = fechaHoraLima;
+  readonly esAdmin = computed(() => this.auth.user()?.rol === "admin");
+  /** Caja cuyo reporte está abierto. */
+  readonly reporteDe = signal<string | null>(null);
+  readonly desde = signal(diasDesdeHoy(-30));
+  readonly hasta = signal(hoyLima());
+  readonly persona = signal("");
+  readonly personas = signal<Usuario[]>([]);
+  readonly historial = signal<CajaHistorial[]>([]);
+  readonly cargandoHistorial = signal(true);
+  readonly errorHistorial = signal<string | null>(null);
+  readonly filasEsqueleto = [1, 2, 3, 4];
+
+  readonly tabla = new Tabla(() => this.historial(), {
+    id: (c) => c.id,
+    porPagina: 10,
+    nombreCsv: "cajas",
+    titulo: "Cajas",
+    totales: ["Efectivo cobrado", "Total cobrado", "Diferencia"],
+    formatos: { Fondo: "moneda", Esperado: "moneda", Contado: "moneda", Egresos: "moneda" },
+    placeholderBusqueda: "Buscar persona o nota",
+    csv: (c) => ({
+      Apertura: fechaHoraLima(c.abiertaAt),
+      Cierre: c.cerradaAt ? fechaHoraLima(c.cerradaAt) : "Abierta",
+      Persona: c.usuarioNombre,
+      Fondo: c.fondo,
+      "Efectivo cobrado": c.efectivoCobrado,
+      "Total cobrado": c.totalCobrado,
+      Ingresos: c.ingresos,
+      Egresos: c.egresos,
+      Esperado: c.esperado,
+      Contado: c.contado,
+      Diferencia: c.diferencia,
+      Nota: c.nota ?? "",
+    }),
+  });
+
+  /** Caja de la que se puede ver el reporte sin ir a la tabla: la abierta o la que se acaba de cerrar. */
+  readonly cajaParaReporte = computed(() => this.abierta()?.caja.id ?? this.estado()?.ultima?.id ?? null);
+
   async ngOnInit(): Promise<void> {
-    await this.cargar();
+    await Promise.all([this.cargar(), this.cargarHistorial()]);
+    if (this.esAdmin()) {
+      try {
+        this.personas.set((await this.usuariosApi.list()).filter((u) => ["admin", "vendedora", "recepcion"].includes(u.rol)));
+      } catch {
+        // Sin la lista, el filtro por persona no aparece; el historial sigue funcionando.
+      }
+    }
+  }
+
+  async cargarHistorial(): Promise<void> {
+    if (this.desde() > this.hasta()) {
+      this.errorHistorial.set("La fecha «Desde» va antes que «Hasta».");
+      return;
+    }
+    this.cargandoHistorial.set(true);
+    this.errorHistorial.set(null);
+    try {
+      this.historial.set(await this.api.historial(this.desde(), this.hasta(), this.esAdmin() ? this.persona() || undefined : undefined));
+    } catch (err) {
+      this.errorHistorial.set(mensajeError(err, "No se pudo cargar el historial de cajas."));
+    } finally {
+      this.cargandoHistorial.set(false);
+    }
+  }
+
+  claseDiferencia(d: number | null): string {
+    if (d === null) return "text-muted";
+    return d === 0 ? "text-exito" : d < 0 ? "text-error" : "saldo";
   }
 
   async cargar(): Promise<void> {
@@ -103,6 +177,7 @@ export class CajaComponent implements OnInit {
     await this.hacer(async () => {
       this.estado.set(await this.api.abrir(f));
       this.cierre.set(null);
+      void this.cargarHistorial();
       this.avisos.exito("Caja abierta", `Fondo inicial de ${soles(f)}.`);
     });
   }
@@ -132,6 +207,7 @@ export class CajaComponent implements OnInit {
       this.contado.set("");
       this.nota.set("");
       await this.cargar();
+      void this.cargarHistorial();
     });
   }
 

@@ -11,6 +11,8 @@ import { EnvioCostoService } from './envio-costo.service';
 import { ItemResolverService } from './item-resolver.service';
 import { DeliveryController, PedidosController } from './pedidos.controller';
 import { PagosModule } from '../pagos/pagos.module';
+import { PausasController } from './pausas.controller';
+import { PausasService } from './pausas.service';
 import { PedidosService } from './pedidos.service';
 import { UbicacionService } from './ubicacion.service';
 
@@ -18,6 +20,8 @@ import { UbicacionService } from './ubicacion.service';
   imports: [InventarioModule, PagosModule, FacturacionModule],
   controllers: [
     CotizacionesController,
+    // Antes que PedidosController: «pausas/activas» no debe tomarse como un :id.
+    PausasController,
     PedidosController,
     DeliveryController,
     ConsultasController,
@@ -31,6 +35,7 @@ import { UbicacionService } from './ubicacion.service';
     UbicacionService,
     FotosService,
     EnvioCostoService,
+    PausasService,
   ],
   exports: [DisponibilidadService, PedidosService],
 })

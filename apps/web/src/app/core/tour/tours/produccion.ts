@@ -47,6 +47,15 @@ export const TOUR_PRODUCCION: Tour = {
       lado: "bottom",
     },
     {
+      elemento: "prod-col-en_armado",
+      titulo: "Pausar un pedido",
+      texto:
+        "<p>Si entra un pedido más urgente, presiona <strong>«Pausar»</strong> en la tarjeta y elige el motivo. El pedido sigue en armado con sus flores reservadas, pasa al final de la columna con la marca «En pausa» y no se puede confirmar hasta que lo reanudes.</p>" +
+        "<p>Presiona <strong>«Reanudar»</strong> para seguir armándolo. Las pausas quedan en el historial del pedido.</p>",
+      lado: "bottom",
+      roles: ["admin", "produccion"],
+    },
+    {
       elemento: "prod-col-listo",
       titulo: "Listo",
       texto:

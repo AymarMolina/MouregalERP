@@ -31,6 +31,9 @@ import {
   validarEntrega,
   validarTransicion,
   validarDescuento,
+  validarCredito,
+  descuentoTrabajadora,
+  DESCUENTO_TRABAJADORA_PCT,
   totalPedido,
   FOTOS_PEDIDO,
   type ConsumoInput,
@@ -64,8 +67,11 @@ import {
   pedidos,
   productoTallas,
   productos,
+  pedidoPausas,
+  pedidoTrabajadora,
   usuarios,
 } from '../../db/schema';
+import { creditoDeCliente, deudaDeCliente, pedidoACredito } from './credito';
 import { DisponibilidadService } from './disponibilidad.service';
 import { UbicacionService } from './ubicacion.service';
 import { FotosService } from './fotos.service';
@@ -444,7 +450,11 @@ export class PedidosService {
         Number(pedido.total),
         Number(pedido.totalPagado),
       );
-      if (saldo > 0 && !(await this.pagos.tieneLinkSaldo(tx, id))) {
+      if (
+        saldo > 0 &&
+        !(await pedidoACredito(tx, pedido)) &&
+        !(await this.pagos.tieneLinkSaldo(tx, id))
+      ) {
         await this.pagos.generarLinkSaldoEnTx(tx, pedido);
       }
 
@@ -509,6 +519,11 @@ export class PedidosService {
       Number(pedido.total),
       Number(pedido.totalPagado),
     );
+    // Fiado (cliente con crédito o deuda de trabajadora): sale y se entrega con saldo.
+    const aCredito =
+      saldo > 0 && (destino === 'en_camino' || destino === 'entregado')
+        ? await pedidoACredito(tx, pedido)
+        : false;
     if (destino === 'en_camino') {
       if ((await this.fotos.contar(tx, id)) < FOTOS_PEDIDO.min) {
         throw new BadRequestException(
@@ -517,17 +532,22 @@ export class PedidosService {
       }
       const r = validarDespacho({
         saldo,
-        linkSaldoGenerado: await this.pagos.tieneLinkSaldo(tx, id),
+        linkSaldoGenerado:
+          aCredito || (await this.pagos.tieneLinkSaldo(tx, id)),
       });
       if (!r.ok) throw new BadRequestException(r.motivo);
     }
     if (destino === 'entregado') {
       const r = validarEntrega({
         saldo,
-        permitirConSaldo: this.permitirEntregaConSaldo(),
+        permitirConSaldo: aCredito || this.permitirEntregaConSaldo(),
       });
       if (!r.ok) throw new BadRequestException(r.motivo);
-      if (r.advertencia) notas.push(r.advertencia);
+      if (aCredito)
+        notas.push(
+          `Entregado a crédito: queda una deuda de S/ ${saldo.toFixed(2)}`,
+        );
+      else if (r.advertencia) notas.push(r.advertencia);
     }
     if (
       destino === 'cancelado' &&
@@ -672,6 +692,24 @@ export class PedidosService {
       .from(usuarios)
       .where(and(eq(usuarios.rol, 'delivery'), eq(usuarios.activo, true)));
     const nombreRepartidor = new Map(repartidores.map((r) => [r.id, r.nombre]));
+    // Fiados (cliente con crédito o deuda de trabajadora): se entregan con saldo.
+    const conSaldo = filas.filter(
+      (f) => calcularSaldo(Number(f.total), Number(f.totalPagado)) > 0,
+    );
+    const fiados = new Set(
+      (
+        await Promise.all(
+          conSaldo.map(async (f) => {
+            const [p] = await this.db
+              .select({ id: pedidos.id, clienteId: pedidos.clienteId })
+              .from(pedidos)
+              .where(eq(pedidos.id, f.id))
+              .limit(1);
+            return p && (await pedidoACredito(this.db, p)) ? p.id : null;
+          }),
+        )
+      ).filter((x): x is string => !!x),
+    );
 
     return {
       fecha,
@@ -681,6 +719,7 @@ export class PedidosService {
         const link = links.find((l) => l.pedidoId === f.id);
         return {
           ...f,
+          aCredito: fiados.has(f.id),
           saldo: calcularSaldo(Number(f.total), Number(f.totalPagado)),
           linkSaldo: link ? { url: link.linkUrl, estado: link.estado } : null,
           repartidor: f.repartidorId
@@ -756,6 +795,17 @@ export class PedidosService {
           `Solo se puede confirmar consumo de un pedido en_armado (está en "${pedido.estado}")`,
         );
       }
+      const [pausa] = await tx
+        .select({ id: pedidoPausas.id })
+        .from(pedidoPausas)
+        .where(
+          and(eq(pedidoPausas.pedidoId, id), isNull(pedidoPausas.reanudadoAt)),
+        )
+        .limit(1);
+      if (pausa)
+        throw new ConflictException(
+          'El pedido está en pausa: reanúdalo antes de terminarlo',
+        );
 
       const items = await tx
         .select()
@@ -881,23 +931,38 @@ export class PedidosService {
     input: {
       items: PedidoEntrada['items'];
       pagos: NonNullable<PedidoEntrada['pagos']>;
-      cliente: { nombre?: string; telefono?: string };
+      cliente: { id?: string; nombre?: string; telefono?: string };
+      aCredito?: boolean;
+      trabajadora?: PedidoEntrada['trabajadora'];
     },
     actor: Actor,
   ) {
     // Se cobra todo: se calcula el total antes de crear, para no dejar un pedido
-    // con pagos registrados si el monto no alcanza.
+    // con pagos registrados si el monto no alcanza. Fiado (cliente con crédito)
+    // o deuda de trabajadora: lo que no se paga queda como deuda.
     const ctx = await this.resolver.cargarContexto(this.db);
     const resueltos = await Promise.all(
       input.items.map((i) =>
         this.resolver.resolver(this.db, ctx, pedidoItemInputSchema.parse(i)),
       ),
     );
-    const total = round2(resueltos.reduce((a, i) => a + i.subtotal, 0));
+    const subtotal = round2(resueltos.reduce((a, i) => a + i.subtotal, 0));
+    const total = input.trabajadora
+      ? round2(subtotal - descuentoTrabajadora(subtotal))
+      : subtotal;
     const pagado = round2(input.pagos.reduce((a, p) => a + Number(p.monto), 0));
-    if (pagado + 0.001 < total)
+    const fiado = !!input.aCredito || input.trabajadora?.modalidad === 'deuda';
+    if (input.aCredito && !input.cliente.id && !input.trabajadora)
+      throw new BadRequestException(
+        'Para fiar, elige al cliente con crédito de la lista',
+      );
+    if (!fiado && pagado + 0.001 < total)
       throw new BadRequestException(
         `En venta rápida se cobra todo: faltan S/ ${(total - pagado).toFixed(2)} (total S/ ${total.toFixed(2)})`,
+      );
+    if (pagado > total + 0.001)
+      throw new BadRequestException(
+        `Lo cobrado (S/ ${pagado.toFixed(2)}) supera el total (S/ ${total.toFixed(2)})`,
       );
     if (resueltos.some((i) => i.consultas.length))
       throw new BadRequestException(
@@ -918,6 +983,7 @@ export class PedidosService {
         canal: 'vendedora',
         tipoEntrega: 'recojo',
         cliente: {
+          id: input.cliente.id,
           nombre: input.cliente.nombre || undefined,
           telefono: input.cliente.telefono || undefined,
         },
@@ -925,6 +991,8 @@ export class PedidosService {
         fechaEntrega: fecha,
         horaEntrega: hora,
         pagos: input.pagos,
+        aCredito: !!input.aCredito && !input.trabajadora,
+        trabajadora: input.trabajadora,
       } as PedidoEntrada,
       actor,
     );
@@ -960,7 +1028,56 @@ export class PedidosService {
     return this.findOne(creado.id);
   }
 
-  async crear(entrada: PedidoEntrada, actor: Actor) {
+  /**
+   * La ficha de cliente de una trabajadora: la de su compra anterior, para que
+   * todas sus deudas queden juntas; la primera vez se crea con su nombre.
+   */
+  private async clienteDeTrabajadora(
+    tx: Tx,
+    t: { id: string; nombre: string },
+  ) {
+    const [previo] = await tx
+      .select({ cliente: clientes })
+      .from(pedidoTrabajadora)
+      .innerJoin(pedidos, eq(pedidos.id, pedidoTrabajadora.pedidoId))
+      .innerJoin(clientes, eq(clientes.id, pedidos.clienteId))
+      .where(eq(pedidoTrabajadora.usuarioId, t.id))
+      .orderBy(desc(pedidoTrabajadora.createdAt))
+      .limit(1);
+    if (previo) return previo.cliente;
+    const [creado] = await tx
+      .insert(clientes)
+      .values({ nombre: `${t.nombre} (trabajadora)` })
+      .returning();
+    return creado;
+  }
+
+  /** Trabajadora (usuario activo) que compra con su descuento. */
+  private async trabajadoraActiva(tx: Tx, usuarioId: string) {
+    const [u] = await tx
+      .select({
+        id: usuarios.id,
+        nombre: usuarios.nombre,
+        activo: usuarios.activo,
+      })
+      .from(usuarios)
+      .where(eq(usuarios.id, usuarioId))
+      .limit(1);
+    if (!u || !u.activo)
+      throw new BadRequestException('Trabajadora no encontrada o inactiva');
+    return u;
+  }
+
+  /**
+   * `opciones.reposicionDe`: código del pedido reclamado. Crea una reposición
+   * sin costo (descuento = productos, envío 0, sin cobro), que igual reserva y
+   * descuenta stock y pasa por Producción.
+   */
+  async crear(
+    entrada: PedidoEntrada,
+    actor: Actor,
+    opciones: { reposicionDe?: string } = {},
+  ) {
     // Normaliza (valores por defecto y validaciones de delivery/recojo) aunque
     // llegue sin pasar por el controlador.
     const input = pedidoInputSchema.parse(entrada);
@@ -1027,17 +1144,38 @@ export class PedidosService {
               tarifaCarro: Number(distrito.tarifaCarro),
             })
           : 0;
-      const descuento = round2(input.descuento);
-      const vDescuento = validarDescuento({
-        descuento,
+      // Compra de trabajadora: 10 % fijo (lo pone el sistema, no la vendedora).
+      const trabajadora = input.trabajadora
+        ? await this.trabajadoraActiva(tx, input.trabajadora.usuarioId)
+        : null;
+      const reposicion = opciones.reposicionDe ?? null;
+      const costoEnvioFinal = reposicion ? 0 : costoEnvio;
+      let descuento = round2(input.descuento);
+      let motivoDescuento = input.motivoDescuento;
+      if (reposicion) {
+        descuento = subtotalProductos;
+        motivoDescuento = `Reposición sin costo por reclamo de ${reposicion}`;
+      } else if (trabajadora) {
+        descuento = descuentoTrabajadora(subtotalProductos);
+        motivoDescuento = `Compra de trabajadora: ${trabajadora.nombre} (${DESCUENTO_TRABAJADORA_PCT} %)`;
+      } else {
+        const vDescuento = validarDescuento({
+          descuento,
+          subtotalProductos,
+          rol: actor.rol,
+        });
+        if (!vDescuento.ok) throw new BadRequestException(vDescuento.motivo);
+      }
+      const total = totalPedido({
         subtotalProductos,
-        rol: actor.rol,
+        descuento,
+        costoEnvio: costoEnvioFinal,
       });
-      if (!vDescuento.ok) throw new BadRequestException(vDescuento.motivo);
-      const total = totalPedido({ subtotalProductos, descuento, costoEnvio });
 
       const [cliente, codigo] = await Promise.all([
-        this.resolverCliente(tx, input.cliente),
+        trabajadora && !input.cliente.id && !input.cliente.nombre
+          ? this.clienteDeTrabajadora(tx, trabajadora)
+          : this.resolverCliente(tx, input.cliente),
         this.siguienteCodigo(tx),
       ]);
 
@@ -1063,9 +1201,9 @@ export class PedidosService {
           anonimo: input.anonimo,
           vehiculo,
           subtotalProductos: String(subtotalProductos),
-          costoEnvio: String(costoEnvio),
+          costoEnvio: String(costoEnvioFinal),
           descuento: String(descuento),
-          motivoDescuento: descuento > 0 ? input.motivoDescuento : null,
+          motivoDescuento: descuento > 0 ? motivoDescuento : null,
           total: String(total),
           creadoPor,
         })
@@ -1122,27 +1260,56 @@ export class PedidosService {
         nota: [
           esRecojo ? 'Pedido creado · recoge en tienda' : 'Pedido creado',
           descuento > 0
-            ? `Descuento S/ ${descuento.toFixed(2)}: ${input.motivoDescuento}`
+            ? `Descuento S/ ${descuento.toFixed(2)}: ${motivoDescuento}`
             : null,
+          trabajadora && input.trabajadora?.modalidad === 'deuda'
+            ? `Queda como deuda de ${trabajadora.nombre}`
+            : null,
+          input.aCredito && !trabajadora ? 'Venta a crédito (fiado)' : null,
         ]
           .filter(Boolean)
           .join(' · '),
       });
 
+      // Fiado, deuda de trabajadora o reposición: lo que no se paga ahora no
+      // genera link; queda como saldo (deuda).
+      const sinLink =
+        !!reposicion ||
+        input.aCredito ||
+        input.trabajadora?.modalidad === 'deuda';
       // Lo ya cobrado (uno o varios métodos) manda; si no, el adelanto va por
       // link: en soles si llegó el monto, si no por porcentaje.
       const pagadoAhora = round2(
         input.pagos.reduce((acc, p) => acc + p.monto, 0),
       );
-      const montoAdelanto = input.pagos.length
-        ? pagadoAhora
-        : round2(
-            input.montoAdelanto ?? total * (input.porcentajeAdelanto / 100),
-          );
+      const montoAdelanto =
+        input.pagos.length || sinLink
+          ? pagadoAhora
+          : round2(
+              input.montoAdelanto ?? total * (input.porcentajeAdelanto / 100),
+            );
       if (montoAdelanto > total + 0.001)
         throw new BadRequestException(
           `Lo que paga ahora (S/ ${montoAdelanto.toFixed(2)}) supera el total del pedido (S/ ${total.toFixed(2)})`,
         );
+      const saldoQueda = round2(total - pagadoAhora);
+      if (input.aCredito && !trabajadora && saldoQueda > 0) {
+        const credito = await creditoDeCliente(tx, cliente.id);
+        const v = validarCredito({
+          activo: !!credito?.activo,
+          limite: credito?.limite ?? null,
+          deudaActual: await deudaDeCliente(tx, cliente.id, creado.id),
+          saldoNuevo: saldoQueda,
+        });
+        if (!v.ok) throw new BadRequestException(v.motivo);
+      }
+      if (trabajadora && input.trabajadora) {
+        await tx.insert(pedidoTrabajadora).values({
+          pedidoId: creado.id,
+          usuarioId: trabajadora.id,
+          modalidad: input.trabajadora.modalidad,
+        });
+      }
       if (input.pagos.length) {
         // Ya cobrado (efectivo, Yape, tarjeta…): se registra pagado, sin link.
         const ahora = new Date();
@@ -1159,7 +1326,7 @@ export class PedidosService {
           })),
         );
         await this.pagos.recalcularTotalPagado(tx, creado.id);
-      } else if (montoAdelanto > 0) {
+      } else if (montoAdelanto > 0 && !sinLink) {
         const [adelanto] = await tx
           .insert(pagos)
           .values({
@@ -1367,6 +1534,15 @@ export class PedidosService {
   }
 
   private async resolverCliente(tx: Tx, cliente: PedidoInput['cliente']) {
+    if (cliente.id) {
+      const [elegido] = await tx
+        .select()
+        .from(clientes)
+        .where(eq(clientes.id, cliente.id))
+        .limit(1);
+      if (!elegido) throw new NotFoundException('Cliente no encontrado');
+      return elegido;
+    }
     const nombre = cliente.nombre ?? 'Cliente de mostrador';
     if (cliente.telefono) {
       const [existente] = await tx

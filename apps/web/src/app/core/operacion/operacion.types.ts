@@ -65,6 +65,8 @@ export interface PedidoDelivery {
   repartidorId: string | null;
   repartidor: string | null;
   linkSaldo: { url: string | null; estado: EstadoPago } | null;
+  /** Fiado (cliente con crédito o deuda de trabajadora): se entrega con saldo. */
+  aCredito?: boolean;
   /** Fotos del arreglo subidas por Producción (mínimo 1 para despachar). */
   fotos: number;
 }

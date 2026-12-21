@@ -167,7 +167,7 @@
                       </select>
                     }
                     <button type="button" class="btn-primary flex-1" [disabled]="trabajando() === p.id || p.fotos === 0" (click)="despachar(p)">
-                      {{ trabajando() === p.id ? "Despachando..." : p.saldo > 0 && !p.linkSaldo ? "Enviar link y despachar" : "Despachar" }}
+                      {{ trabajando() === p.id ? "Despachando..." : p.saldo > 0 && !p.linkSaldo && !p.aCredito ? "Enviar link y despachar" : "Despachar" }}
                     </button>
                     @if (p.fotos === 0) {
                       <p class="w-full text-negativo">Falta la foto del arreglo: Producción debe subirla antes de despachar.</p>
@@ -180,9 +180,9 @@
                     <button
                       type="button"
                       class="btn-primary w-full"
-                      [disabled]="trabajando() === p.id || (p.saldo > 0 && !t.permitirEntregaConSaldo)"
+                      [disabled]="trabajando() === p.id || (p.saldo > 0 && !t.permitirEntregaConSaldo && !p.aCredito)"
                       (click)="entregar(p)"
-                      [title]="p.saldo > 0 && !t.permitirEntregaConSaldo ? 'Cobra el saldo antes de entregar' : ''"
+                      [title]="p.saldo > 0 && !t.permitirEntregaConSaldo && !p.aCredito ? 'Cobra el saldo antes de entregar' : ''"
                     >
                       {{ trabajando() === p.id ? "Guardando..." : "Marcar entregado" }}
                     </button>

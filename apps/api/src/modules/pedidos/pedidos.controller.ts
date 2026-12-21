@@ -23,6 +23,7 @@ import {
   asignarInputSchema,
   costoEnvioRealInputSchema,
   parteCobroSchema,
+  trabajadoraCompraSchema,
   pedidoItemInputSchema,
   consumoInputSchema,
   despacharInputSchema,
@@ -201,13 +202,17 @@ export class PedidosController {
     const input = z
       .object({
         items: z.array(pedidoItemInputSchema).min(1),
-        pagos: z.array(parteCobroSchema).min(1).max(5),
+        // Vacío solo si queda fiado o como deuda de una trabajadora.
+        pagos: z.array(parteCobroSchema).max(5).default([]),
         cliente: z
           .object({
+            id: z.string().uuid().optional(),
             nombre: z.string().trim().optional(),
             telefono: z.string().trim().optional(),
           })
           .default({}),
+        aCredito: z.boolean().default(false),
+        trabajadora: trabajadoraCompraSchema.optional(),
       })
       .parse(body);
     return this.pedidos.ventaRapida(input, {

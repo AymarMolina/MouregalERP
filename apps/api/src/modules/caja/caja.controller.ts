@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -17,6 +26,15 @@ const cerrarSchema = z.object({
   contado: z.coerce.number().min(0),
   nota: z.string().trim().optional(),
 });
+const dia = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha en formato AAAA-MM-DD')
+  .optional();
+const historialSchema = z.object({
+  desde: dia,
+  hasta: dia,
+  usuarioId: z.string().uuid().optional().or(z.literal('')),
+});
 
 /** Caja de quien está conectado (cada vendedora maneja la suya). */
 @Controller('caja')
@@ -27,6 +45,25 @@ export class CajaController {
   @Get()
   actual(@Req() req: Req_) {
     return this.caja.actual(req.user.sub);
+  }
+
+  /** Cajas anteriores (y la abierta). El admin ve todas; los demás, solo las suyas. */
+  @Roles('admin', 'vendedora', 'recepcion')
+  @Get('historial')
+  historial(@Req() req: Req_, @Query() query: unknown) {
+    const f = historialSchema.parse(query);
+    return this.caja.historial(req.user, {
+      desde: f.desde,
+      hasta: f.hasta,
+      usuarioId: f.usuarioId || undefined,
+    });
+  }
+
+  /** Reporte de una caja: cobros por método, detalle y movimientos. */
+  @Roles('admin', 'vendedora', 'recepcion')
+  @Get(':id/reporte')
+  reporte(@Req() req: Req_, @Param('id', ParseUUIDPipe) id: string) {
+    return this.caja.reporte(id, req.user);
   }
 
   @Roles('admin', 'vendedora', 'recepcion')
