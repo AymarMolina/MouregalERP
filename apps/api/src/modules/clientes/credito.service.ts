@@ -23,6 +23,9 @@ import {
 } from '../../db/schema';
 import { PagosService } from '../pagos/pagos.service';
 
+/** Día en Lima (AAAA-MM-DD): de noche, en UTC ya es el día siguiente. */
+const diaLima = (d: Date) =>
+  d.toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
 const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 /**
@@ -135,12 +138,12 @@ export class CreditoService {
         limite: number | null;
         trabajadora: string | null;
         deuda: number;
-        desde: Date;
+        desde: string;
         pedidos: {
           id: string;
           codigo: string;
           estado: string;
-          fecha: Date;
+          fecha: string;
           total: number;
           saldo: number;
         }[];
@@ -160,7 +163,7 @@ export class CreditoService {
           limite: f.limite == null ? null : Number(f.limite),
           trabajadora: f.modalidad === 'deuda' ? f.trabajadora : null,
           deuda: 0,
-          desde: f.fecha,
+          desde: diaLima(f.fecha),
           pedidos: [],
         };
         porCliente.set(f.clienteId, c);
@@ -172,7 +175,7 @@ export class CreditoService {
         id: f.pedidoId,
         codigo: f.codigo,
         estado: f.estado,
-        fecha: f.fecha,
+        fecha: diaLima(f.fecha),
         total: Number(f.total),
         saldo,
       });
@@ -190,7 +193,7 @@ export class CreditoService {
     input: PagoDeudaInput,
     usuarioId: string,
   ) {
-    return this.db.transaction(async (tx) => {
+    const { tocados, ...resultado } = await this.db.transaction(async (tx) => {
       const conSaldo = await tx
         .select()
         .from(pedidos)
@@ -219,18 +222,21 @@ export class CreditoService {
           `El pago pasa la deuda: debe S/ ${deudaTotal.toFixed(2)} y se cobran S/ ${r2(deudaTotal + sobrante).toFixed(2)}`,
         );
       const ahora = new Date();
-      await tx.insert(pagos).values(
-        asignaciones.map((a) => ({
-          pedidoId: a.pedidoId,
-          tipo: 'saldo' as const,
-          metodo: a.metodo,
-          monto: String(a.monto),
-          estado: 'pagado' as const,
-          referenciaExterna: a.referencia,
-          registradoPor: usuarioId,
-          pagadoAt: ahora,
-        })),
-      );
+      const creados = await tx
+        .insert(pagos)
+        .values(
+          asignaciones.map((a) => ({
+            pedidoId: a.pedidoId,
+            tipo: 'saldo' as const,
+            metodo: a.metodo,
+            monto: String(a.monto),
+            estado: 'pagado' as const,
+            referenciaExterna: a.referencia,
+            registradoPor: usuarioId,
+            pagadoAt: ahora,
+          })),
+        )
+        .returning({ id: pagos.id });
       const tocados = [...new Set(asignaciones.map((a) => a.pedidoId))];
       const codigos = new Map(conSaldo.map((p) => [p.id, p]));
       for (const id of tocados) {
@@ -262,7 +268,16 @@ export class CreditoService {
         deudaAntes: deudaTotal,
         deudaQueda: r2(deudaTotal - cobrado),
         pedidos: tocados.map((id) => codigos.get(id)!.codigo),
+        // Qué pagos salieron de cada parte del cobro: la web les sube la foto.
+        pagos: creados.map((p, i) => ({
+          id: p.id,
+          parte: asignaciones[i].parte,
+        })),
+        tocados,
       };
     });
+    // Como al cobrar desde Pagos: un pedido de Shopify pagado emite su boleta.
+    for (const id of tocados) await this.pagosService.trasPagoShopify(id);
+    return resultado;
   }
 }

@@ -1,4 +1,5 @@
 import {
+  index,
   integer,
   numeric,
   pgEnum,
@@ -36,18 +37,22 @@ export const tipoMovimientoCajaEnum = pgEnum('tipo_movimiento_caja', [
   'ingreso',
 ]);
 
-export const cajaMovimientos = pgTable('caja_movimientos', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  cajaId: uuid('caja_id')
-    .notNull()
-    .references(() => cajas.id),
-  tipo: tipoMovimientoCajaEnum('tipo').notNull(),
-  monto: numeric('monto', { precision: 12, scale: 2 }).notNull(),
-  motivo: text('motivo').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const cajaMovimientos = pgTable(
+  'caja_movimientos',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    cajaId: uuid('caja_id')
+      .notNull()
+      .references(() => cajas.id),
+    tipo: tipoMovimientoCajaEnum('tipo').notNull(),
+    monto: numeric('monto', { precision: 12, scale: 2 }).notNull(),
+    motivo: text('motivo').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('caja_movimientos_caja_idx').on(t.cajaId)],
+);
 
 /** Fechas especiales del cliente (cumpleaños, aniversario) para recordarle comprar. */
 export const clienteFechas = pgTable('cliente_fechas', {

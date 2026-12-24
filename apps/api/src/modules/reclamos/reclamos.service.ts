@@ -154,35 +154,41 @@ export class ReclamosService {
     };
     const nuevo = await this.pedidosService.crear(entrada, actor, {
       reposicionDe: original.codigo,
-    });
-    await this.db.transaction(async (tx) => {
-      // Si otro lo resolvió mientras se creaba, igual queda la reposición ligada.
-      await tx
-        .update(reclamos)
-        .set({
-          estado: 'rehecho',
-          pedidoReposicionId: nuevo.id,
-          resolucion: nota,
-          resueltoPor: actor.sub,
-          resueltoAt: new Date(),
-        })
-        .where(eq(reclamos.id, reclamoId));
-      await tx.insert(pedidoHistorialEstado).values([
-        {
-          pedidoId: nuevo.id,
-          estadoAnterior: 'pendiente',
-          estadoNuevo: 'pendiente',
-          usuarioId: actor.sub,
-          nota,
-        },
-        {
-          pedidoId: original.id,
-          estadoAnterior: original.estado,
-          estadoNuevo: original.estado,
-          usuarioId: actor.sub,
-          nota: `Se rehízo sin costo: ${nuevo.codigo}`,
-        },
-      ]);
+      // En la misma transacción: si otra persona ya lo resolvió, el pedido
+      // de reposición no llega a crearse (ni reserva flores).
+      enTx: async (tx, nuevo) => {
+        const [tomado] = await tx
+          .update(reclamos)
+          .set({
+            estado: 'rehecho',
+            pedidoReposicionId: nuevo.id,
+            resolucion: nota,
+            resueltoPor: actor.sub,
+            resueltoAt: new Date(),
+          })
+          .where(
+            and(eq(reclamos.id, reclamoId), eq(reclamos.estado, 'abierto')),
+          )
+          .returning({ id: reclamos.id });
+        if (!tomado)
+          throw new BadRequestException('El reclamo ya fue resuelto');
+        await tx.insert(pedidoHistorialEstado).values([
+          {
+            pedidoId: nuevo.id,
+            estadoAnterior: 'pendiente',
+            estadoNuevo: 'pendiente',
+            usuarioId: actor.sub,
+            nota,
+          },
+          {
+            pedidoId: original.id,
+            estadoAnterior: original.estado,
+            estadoNuevo: original.estado,
+            usuarioId: actor.sub,
+            nota: `Se rehízo sin costo: ${nuevo.codigo}`,
+          },
+        ]);
+      },
     });
     return { reclamoId, pedido: { id: nuevo.id, codigo: nuevo.codigo } };
   }

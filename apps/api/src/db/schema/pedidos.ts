@@ -99,112 +99,138 @@ export const pedidos = pgTable(
   (t) => [
     index('pedidos_fecha_hora_idx').on(t.fechaEntrega, t.horaEntrega),
     index('pedidos_estado_idx').on(t.estado),
+    index('pedidos_cliente_idx').on(t.clienteId),
+    index('pedidos_created_idx').on(t.createdAt),
   ],
 );
 
-export const pedidoItems = pgTable('pedido_items', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  pedidoId: uuid('pedido_id')
-    .notNull()
-    .references(() => pedidos.id),
-  productoTallaId: uuid('producto_talla_id')
-    .notNull()
-    .references(() => productoTallas.id),
-  cantidad: integer('cantidad').notNull().default(1),
-  florId: uuid('flor_id')
-    .notNull()
-    .references(() => insumos.id),
-  papelId: uuid('papel_id').references(() => insumos.id),
-  precioUnitario: numeric('precio_unitario', {
-    precision: 12,
-    scale: 2,
-  }).notNull(),
-  subtotal: numeric('subtotal', { precision: 12, scale: 2 }).notNull(),
-});
+export const pedidoItems = pgTable(
+  'pedido_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    pedidoId: uuid('pedido_id')
+      .notNull()
+      .references(() => pedidos.id),
+    productoTallaId: uuid('producto_talla_id')
+      .notNull()
+      .references(() => productoTallas.id),
+    cantidad: integer('cantidad').notNull().default(1),
+    florId: uuid('flor_id')
+      .notNull()
+      .references(() => insumos.id),
+    papelId: uuid('papel_id').references(() => insumos.id),
+    precioUnitario: numeric('precio_unitario', {
+      precision: 12,
+      scale: 2,
+    }).notNull(),
+    subtotal: numeric('subtotal', { precision: 12, scale: 2 }).notNull(),
+  },
+  (t) => [index('pedido_items_pedido_idx').on(t.pedidoId)],
+);
 
-export const pedidoItemExtras = pgTable('pedido_item_extras', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  pedidoItemId: uuid('pedido_item_id')
-    .notNull()
-    .references(() => pedidoItems.id),
-  extraId: uuid('extra_id')
-    .notNull()
-    .references(() => extras.id),
-  precio: numeric('precio', { precision: 12, scale: 2 }).notNull(),
-});
+export const pedidoItemExtras = pgTable(
+  'pedido_item_extras',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    pedidoItemId: uuid('pedido_item_id')
+      .notNull()
+      .references(() => pedidoItems.id),
+    extraId: uuid('extra_id')
+      .notNull()
+      .references(() => extras.id),
+    precio: numeric('precio', { precision: 12, scale: 2 }).notNull(),
+  },
+  (t) => [index('pedido_item_extras_item_idx').on(t.pedidoItemId)],
+);
 
 // Foto de los ajustes al momento de vender: un cambio de precio futuro en
 // reglas_cambio no debe alterar pedidos ya vendidos.
-export const pedidoItemCambios = pgTable('pedido_item_cambios', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  pedidoItemId: uuid('pedido_item_id')
-    .notNull()
-    .references(() => pedidoItems.id),
-  reglaId: uuid('regla_id').references(() => reglasCambio.id),
-  descripcion: text('descripcion').notNull(),
-  ajuste: numeric('ajuste', { precision: 12, scale: 2 }).notNull(),
-  /** Adicional que sale del inventario: se reserva y se consume como la receta. */
-  insumoId: uuid('insumo_id').references(() => insumos.id),
-  /** Cantidad del insumo por unidad del ítem. */
-  cantidad: numeric('cantidad', { precision: 12, scale: 3 }),
-});
+export const pedidoItemCambios = pgTable(
+  'pedido_item_cambios',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    pedidoItemId: uuid('pedido_item_id')
+      .notNull()
+      .references(() => pedidoItems.id),
+    reglaId: uuid('regla_id').references(() => reglasCambio.id),
+    descripcion: text('descripcion').notNull(),
+    ajuste: numeric('ajuste', { precision: 12, scale: 2 }).notNull(),
+    /** Adicional que sale del inventario: se reserva y se consume como la receta. */
+    insumoId: uuid('insumo_id').references(() => insumos.id),
+    /** Cantidad del insumo por unidad del ítem. */
+    cantidad: numeric('cantidad', { precision: 12, scale: 3 }),
+  },
+  (t) => [index('pedido_item_cambios_item_idx').on(t.pedidoItemId)],
+);
 
-export const pedidoConsumos = pgTable('pedido_consumos', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  pedidoItemId: uuid('pedido_item_id')
-    .notNull()
-    .references(() => pedidoItems.id),
-  insumoId: uuid('insumo_id')
-    .notNull()
-    .references(() => insumos.id),
-  cantidadReceta: numeric('cantidad_receta', {
-    precision: 12,
-    scale: 3,
-  }).notNull(),
-  cantidadUsada: numeric('cantidad_usada', {
-    precision: 12,
-    scale: 3,
-  }).notNull(),
-  confirmadoPor: uuid('confirmado_por')
-    .notNull()
-    .references(() => usuarios.id),
-  confirmadoAt: timestamp('confirmado_at', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const pedidoConsumos = pgTable(
+  'pedido_consumos',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    pedidoItemId: uuid('pedido_item_id')
+      .notNull()
+      .references(() => pedidoItems.id),
+    insumoId: uuid('insumo_id')
+      .notNull()
+      .references(() => insumos.id),
+    cantidadReceta: numeric('cantidad_receta', {
+      precision: 12,
+      scale: 3,
+    }).notNull(),
+    cantidadUsada: numeric('cantidad_usada', {
+      precision: 12,
+      scale: 3,
+    }).notNull(),
+    confirmadoPor: uuid('confirmado_por')
+      .notNull()
+      .references(() => usuarios.id),
+    confirmadoAt: timestamp('confirmado_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('pedido_consumos_item_idx').on(t.pedidoItemId)],
+);
 
-export const consultasProduccion = pgTable('consultas_produccion', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  pedidoId: uuid('pedido_id')
-    .notNull()
-    .references(() => pedidos.id),
-  descripcion: text('descripcion').notNull(),
-  estado: estadoConsultaEnum('estado').notNull().default('abierta'),
-  respuesta: text('respuesta'),
-  ajustePrecio: numeric('ajuste_precio', { precision: 12, scale: 2 }),
-  creadaPor: uuid('creada_por')
-    .notNull()
-    .references(() => usuarios.id),
-  resueltaPor: uuid('resuelta_por').references(() => usuarios.id),
-  resueltaAt: timestamp('resuelta_at', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const consultasProduccion = pgTable(
+  'consultas_produccion',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    pedidoId: uuid('pedido_id')
+      .notNull()
+      .references(() => pedidos.id),
+    descripcion: text('descripcion').notNull(),
+    estado: estadoConsultaEnum('estado').notNull().default('abierta'),
+    respuesta: text('respuesta'),
+    ajustePrecio: numeric('ajuste_precio', { precision: 12, scale: 2 }),
+    creadaPor: uuid('creada_por')
+      .notNull()
+      .references(() => usuarios.id),
+    resueltaPor: uuid('resuelta_por').references(() => usuarios.id),
+    resueltaAt: timestamp('resuelta_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('consultas_produccion_pedido_idx').on(t.pedidoId)],
+);
 
-export const pedidoHistorialEstado = pgTable('pedido_historial_estado', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  pedidoId: uuid('pedido_id')
-    .notNull()
-    .references(() => pedidos.id),
-  estadoAnterior: estadoPedidoEnum('estado_anterior'),
-  estadoNuevo: estadoPedidoEnum('estado_nuevo').notNull(),
-  usuarioId: uuid('usuario_id').references(() => usuarios.id),
-  nota: text('nota'),
-  createdAt: timestamp('created_at', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const pedidoHistorialEstado = pgTable(
+  'pedido_historial_estado',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    pedidoId: uuid('pedido_id')
+      .notNull()
+      .references(() => pedidos.id),
+    estadoAnterior: estadoPedidoEnum('estado_anterior'),
+    estadoNuevo: estadoPedidoEnum('estado_nuevo').notNull(),
+    usuarioId: uuid('usuario_id').references(() => usuarios.id),
+    nota: text('nota'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('pedido_historial_pedido_idx').on(t.pedidoId)],
+);
 
 /** Fotos del arreglo terminado (1 a 3, obligatorias para pasar a en_camino). El archivo vive en FOTOS_DIR. */
 export const pedidoFotos = pgTable(

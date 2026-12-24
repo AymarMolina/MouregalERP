@@ -112,7 +112,7 @@ export class PagosService {
    * Un pedido de Shopify marcado pagado en el ERP emite su comprobante
    * (boleta, o factura si trae RUC). Los demás se emiten con el botón.
    */
-  private async trasPagoShopify(pedidoId: string) {
+  async trasPagoShopify(pedidoId: string) {
     if (await this.facturacion.pedidoEsDeShopify(pedidoId))
       await this.facturacion.emitirShopify(pedidoId);
   }

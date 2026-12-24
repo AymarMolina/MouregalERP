@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { Roles } from '../../common/decorators/roles.decorator';
 import type { JwtPayload } from '../auth/strategies/jwt-access.strategy';
 import { PausasService } from './pausas.service';
+import { PedidosService } from './pedidos.service';
 
 const pausaInputSchema = z.object({
   motivo: z
@@ -27,7 +28,25 @@ const pausaInputSchema = z.object({
  */
 @Controller('pedidos')
 export class PausasController {
-  constructor(private readonly pausas: PausasService) {}
+  constructor(
+    private readonly pausas: PausasService,
+    private readonly pedidos: PedidosService,
+  ) {}
+
+  /**
+   * Todo el tablero de Producción en una sola solicitud (la pantalla lo pide
+   * cada 15 s). Las pausas solo las ven admin y producción.
+   */
+  @Roles('admin', 'vendedora', 'produccion', 'delivery', 'recepcion')
+  @Get('tablero/produccion')
+  async tablero(@Req() req: Request & { user: JwtPayload }) {
+    const vePausas = ['admin', 'produccion'].includes(req.user.rol);
+    const [lista, pausas] = await Promise.all([
+      this.pedidos.list({ estados: ['pendiente', 'en_armado', 'listo'] }),
+      vePausas ? this.pausas.activas() : [],
+    ]);
+    return { pedidos: lista, pausas };
+  }
 
   @Roles('admin', 'produccion')
   @Get('pausas/activas')

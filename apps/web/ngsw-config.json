@@ -22,7 +22,16 @@
       "resources": {
         "files": [
           "/*.png",
-          "/*.webp",
+          "/*.webp"
+        ]
+      }
+    },
+    {
+      "name": "fotos-productos",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": [
           "/productos/**"
         ]
       }

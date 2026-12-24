@@ -34,6 +34,8 @@ export interface ResultadoPagoDeuda {
   deudaQueda: number;
   /** Códigos de los pedidos a los que fue el pago. */
   pedidos: string[];
+  /** Pagos creados y de qué parte del cobro salió cada uno (para subir su foto). */
+  pagos: { id: string; parte: number }[];
 }
 
 @Injectable({ providedIn: "root" })

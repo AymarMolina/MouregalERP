@@ -148,6 +148,13 @@
       "when": 1797892910259,
       "tag": "0020_tienda_cobros_reclamos",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798077515780,
+      "tag": "0021_indices_velocidad",
+      "breakpoints": true
     }
   ]
 }

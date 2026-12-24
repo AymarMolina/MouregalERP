@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcryptjs';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,6 +10,9 @@ import { AppModule } from '../app.module';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { DB } from '../db/db.module';
 import * as schema from '../db/schema';
+import { BORRAR } from '../db/tablas-ventas';
+import { FacturacionService } from '../modules/facturacion/facturacion.service';
+import { PedidosService } from '../modules/pedidos/pedidos.service';
 import { crearEntornoDePrueba, type EntornoDePrueba } from './db-test';
 
 jest.setTimeout(120_000);
@@ -323,5 +326,179 @@ describe('Tienda: trabajadoras, crédito, deudas, fotos de pago y reclamos (e2e)
         descripcion: 'xx yy',
       })
       .expect(403);
+  });
+
+  /** Cliente con crédito activo, creado con una primera compra pagada. */
+  async function clienteConCredito(limite: number | null) {
+    const v = await como('vendedora')
+      .post('/api/pedidos/venta-rapida', {
+        items: [await itemRamoS()],
+        pagos: [{ metodo: 'efectivo', monto: 89 }],
+        cliente: { nombre: 'Bodega Rosita', telefono: '900000001' },
+      })
+      .expect(201);
+    const id = v.body.clienteId as string;
+    await como('admin')
+      .put(`/api/clientes/${id}/credito`, { activo: true, limite })
+      .expect(200);
+    return id;
+  }
+  const fiar = async (id: string) =>
+    (
+      await como('vendedora')
+        .post('/api/pedidos/venta-rapida', {
+          items: [await itemRamoS()],
+          cliente: { id },
+          aCredito: true,
+        })
+        .expect(201)
+    ).body as { id: string };
+
+  it('el límite de crédito también vale al entregar un pedido que no se vendió como fiado', async () => {
+    const clienteId = await clienteConCredito(100);
+    const pedidoSinPagar = async () => {
+      const r = await como('vendedora')
+        .post('/api/pedidos', {
+          canal: 'vendedora',
+          tipoEntrega: 'recojo',
+          cliente: { nombre: 'Bodega Rosita', telefono: '900000001' },
+          items: [await itemRamoS()],
+          fechaEntrega: '2030-01-10',
+          horaEntrega: '10:00',
+          montoAdelanto: 0,
+        })
+        .expect(201);
+      expect(r.body.clienteId).toBe(clienteId);
+      await e.db
+        .update(schema.pedidos)
+        .set({ estado: 'listo' })
+        .where(eq(schema.pedidos.id, r.body.id));
+      return r.body.id as string;
+    };
+    const a = await pedidoSinPagar();
+    const b = await pedidoSinPagar();
+    const entregar = (id: string) =>
+      como('vendedora').post(`/api/pedidos/${id}/transicion`, {
+        a: 'entregado',
+      });
+    // A la vez: 89 entra en el límite de 100, pero 178 no.
+    const r = await Promise.all([entregar(a), entregar(b)]);
+    expect(r.map((x) => x.status).sort()).toEqual([201, 400]);
+    expect(r.find((x) => x.status === 400)!.body.message).toContain('límite');
+  });
+
+  it('dos «Rehacer» a la vez crean una sola reposición y reservan stock una vez', async () => {
+    const original = await como('vendedora')
+      .post('/api/pedidos/venta-rapida', {
+        items: [await itemRamoS()],
+        pagos: [{ metodo: 'efectivo', monto: 89 }],
+      })
+      .expect(201);
+    const reclamo = await como('vendedora')
+      .post(`/api/pedidos/${original.body.id}/reclamos`, {
+        motivo: 'demora',
+        descripcion: 'Llegó tarde y marchito',
+      })
+      .expect(201);
+    const antes = (await e.db.select().from(schema.pedidos)).length;
+    const rehacer = () =>
+      como('vendedora').post(`/api/reclamos/${reclamo.body.id}/rehacer`, {
+        fechaEntrega: '2030-01-10',
+        horaEntrega: '15:00',
+      });
+    // La otra persona lo resuelve justo después de que esta petición lo vio abierto.
+    const servicio = app.get(PedidosService);
+    const crear = servicio.crear.bind(servicio);
+    const espia = jest
+      .spyOn(servicio, 'crear')
+      .mockImplementationOnce(async (...args) => {
+        await rehacer().expect(201);
+        return crear(...args);
+      });
+    const r = await rehacer();
+    expect(espia).toHaveBeenCalledTimes(2);
+    expect(r.status).toBe(400);
+    expect(r.body.message).toContain('ya fue resuelto');
+    expect((await e.db.select().from(schema.pedidos)).length).toBe(antes + 1);
+  });
+
+  it('pago de deuda: dice qué pagos salieron de cada método y emite la boleta de Shopify', async () => {
+    const clienteId = await clienteConCredito(null);
+    const a = await fiar(clienteId);
+    const b = await fiar(clienteId);
+    // 23/12 a las 20:30 en Lima ya es 24/12 en UTC: la deuda es del 23.
+    await e.db
+      .update(schema.pedidos)
+      .set({ canal: 'shopify', createdAt: new Date('2026-12-24T01:30:00Z') })
+      .where(eq(schema.pedidos.id, a.id));
+    const deudas = await como('vendedora')
+      .get('/api/clientes/deudas')
+      .expect(200);
+    expect(
+      deudas.body[0].pedidos.find((p: { id: string }) => p.id === a.id).fecha,
+    ).toBe('2026-12-23');
+    const emitir = jest
+      .spyOn(app.get(FacturacionService), 'emitirShopify')
+      .mockResolvedValue(null);
+    const r = await como('vendedora')
+      .post(`/api/clientes/${clienteId}/pago-deuda`, {
+        partes: [
+          { metodo: 'efectivo', monto: 50 },
+          { metodo: 'yape', monto: 128, referencia: '777' },
+        ],
+      })
+      .expect(201);
+    expect(r.body.tocados).toBeUndefined();
+    expect(r.body.pagos).toHaveLength(3);
+    // El Yape cubrió parte de los dos pedidos: su foto va a ambos pagos.
+    const deYape = r.body.pagos.filter((p: { parte: number }) => p.parte === 1);
+    expect(deYape).toHaveLength(2);
+    for (const p of deYape) {
+      const [fila] = await e.db
+        .select()
+        .from(schema.pagos)
+        .where(eq(schema.pagos.id, p.id));
+      expect(fila.metodo).toBe('yape');
+      await como('vendedora')
+        .subir(`/api/pagos/${p.id}/evidencias`, 'foto', PNG)
+        .expect(201);
+    }
+    expect(emitir.mock.calls.map((c) => c[0])).toEqual([a.id]);
+    expect(emitir.mock.calls.map((c) => c[0])).not.toContain(b.id);
+  });
+
+  it('ventas:limpiar borra también créditos, fotos de pagos, pausas, reclamos y compras de trabajadoras', async () => {
+    // Toda tabla que apunta a una que se borra debe estar en la lista, y antes.
+    const { rows } = (await e.db.execute(sql`
+      select distinct h.relname as hija, p.relname as padre
+      from pg_constraint c
+      join pg_class h on h.oid = c.conrelid
+      join pg_class p on p.oid = c.confrelid
+      where c.contype = 'f' and c.confdeltype not in ('c', 'n')`)) as unknown as {
+      rows: { hija: string; padre: string }[];
+    };
+    const mal = rows.filter(
+      (f) =>
+        f.hija !== f.padre &&
+        BORRAR.includes(f.padre) &&
+        (!BORRAR.includes(f.hija) ||
+          BORRAR.indexOf(f.hija) > BORRAR.indexOf(f.padre)),
+    );
+    expect(mal).toEqual([]);
+
+    const clienteId = await clienteConCredito(null);
+    const p = await fiar(clienteId);
+    await como('vendedora')
+      .post(`/api/pedidos/${p.id}/reclamos`, {
+        motivo: 'demora',
+        descripcion: 'Llegó una hora tarde',
+      })
+      .expect(201);
+    await e.db.transaction(async (tx) => {
+      for (const tabla of BORRAR)
+        await tx.execute(sql.raw(`delete from "${tabla}"`));
+    });
+    expect(await e.db.select().from(schema.pedidos)).toHaveLength(0);
+    expect(await e.db.select().from(schema.clientes)).toHaveLength(0);
   });
 });

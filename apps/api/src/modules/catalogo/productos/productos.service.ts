@@ -26,11 +26,13 @@ export class ProductosService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   async list() {
-    const rows = await this.db
-      .select()
-      .from(productos)
-      .orderBy(asc(productos.nombre));
-    return this.withTallasYCosto(rows);
+    // El catálogo completo: sin esperar los ids, las tres consultas van a la vez.
+    const [rows, tallas, costos] = await Promise.all([
+      this.db.select().from(productos).orderBy(asc(productos.nombre)),
+      this.db.select().from(productoTallas),
+      this.costoPorTalla(),
+    ]);
+    return this.armarConTallas(rows, tallas, costos);
   }
 
   async findOne(id: string) {
@@ -300,7 +302,14 @@ export class ProductosService {
         ),
       );
     const costos = await this.costoPorTalla(tallas.map((t) => t.id));
+    return this.armarConTallas(rows, tallas, costos);
+  }
 
+  private armarConTallas(
+    rows: (typeof productos.$inferSelect)[],
+    tallas: (typeof productoTallas.$inferSelect)[],
+    costos: Map<string, number>,
+  ) {
     const tallasPorProducto = new Map<
       string,
       (typeof productoTallas.$inferSelect)[]
@@ -325,10 +334,11 @@ export class ProductosService {
     }));
   }
 
+  /** Sin `tallaIds`: el de todas las tallas. */
   private async costoPorTalla(
-    tallaIds: string[],
+    tallaIds?: string[],
   ): Promise<Map<string, number>> {
-    if (!tallaIds.length) return new Map();
+    if (tallaIds && !tallaIds.length) return new Map();
 
     const rows = await this.db
       .select({
@@ -338,7 +348,9 @@ export class ProductosService {
       })
       .from(recetaLineas)
       .innerJoin(insumos, eq(recetaLineas.insumoId, insumos.id))
-      .where(inArray(recetaLineas.productoTallaId, tallaIds));
+      .where(
+        tallaIds ? inArray(recetaLineas.productoTallaId, tallaIds) : undefined,
+      );
 
     const costos = new Map<string, number>();
     for (const row of rows) {

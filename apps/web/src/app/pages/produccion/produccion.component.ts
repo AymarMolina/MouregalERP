@@ -199,20 +199,18 @@ export class ProduccionComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
-    this.encargadas.set(await this.usuariosService.list("produccion"));
-    await this.cargarTablero();
+    await Promise.all([
+      this.usuariosService.list("produccion").then((u) => this.encargadas.set(u)),
+      this.cargarTablero(),
+    ]);
     this.loading.set(false);
   }
 
   private async cargarTablero(): Promise<void> {
-    const [pendientes, enArmado, listos, pausas] = await Promise.all([
-      this.pedidosService.list({ estado: "pendiente" }),
-      this.pedidosService.list({ estado: "en_armado" }),
-      this.pedidosService.list({ estado: "listo" }),
-      this.puedePausar() ? this.pausasService.activas().catch(() => null) : Promise.resolve([] as PausaActiva[]),
-    ]);
-    // Si las pausas no llegan, se conservan las que ya se veían.
-    if (pausas) this.pausas.set(new Map(pausas.map((x) => [x.pedidoId, x])));
+    const { pedidos, pausas } = await this.pedidosService.tableroProduccion();
+    const en = (estado: string) => pedidos.filter((x) => x.estado === estado);
+    const [pendientes, enArmado, listos] = [en("pendiente"), en("en_armado"), en("listo")];
+    this.pausas.set(new Map(pausas.map((x) => [x.pedidoId, x])));
     // Por fecha y luego hora: un pedido de mañana a las 09:00 va después de uno de hoy a las 15:00.
     const porEntrega = (a: PedidoDetalle, b: PedidoDetalle) =>
       `${a.fechaEntrega} ${a.horaEntrega}`.localeCompare(`${b.fechaEntrega} ${b.horaEntrega}`);

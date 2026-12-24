@@ -78,6 +78,8 @@ export interface AsignacionDeuda {
   metodo: MetodoCobroDirecto;
   monto: number;
   referencia?: string;
+  /** Posición de la parte del cobro de donde salió (para ligar su foto). */
+  parte: number;
 }
 
 /**
@@ -94,12 +96,12 @@ export function repartirPagoDeuda(
   const asignaciones: AsignacionDeuda[] = [];
   let i = 0;
   let sobrante = 0;
-  for (const parte of partes) {
+  for (const [indice, parte] of partes.entries()) {
     let resto = r2(parte.monto);
     while (resto > 0 && i < pendientes.length) {
       const d = pendientes[i];
       const monto = r2(Math.min(resto, d.saldo));
-      asignaciones.push({ pedidoId: d.pedidoId, metodo: parte.metodo, monto, referencia: parte.referencia });
+      asignaciones.push({ pedidoId: d.pedidoId, metodo: parte.metodo, monto, referencia: parte.referencia, parte: indice });
       d.saldo = r2(d.saldo - monto);
       resto = r2(resto - monto);
       if (d.saldo <= 0) i++;

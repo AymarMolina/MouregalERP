@@ -4,6 +4,7 @@ import { CreditoService, type ResultadoPagoDeuda } from "../../core/clientes/cre
 import { mensajeError } from "../../core/http/errores";
 import { soles } from "../../core/util/formato";
 import { CobroComponent, type EstadoCobro } from "../../shared/cobro/cobro.component";
+import { FotosCobroService } from "../../shared/cobro/fotos-cobro";
 import { IconComponent } from "../../shared/icon/icon.component";
 
 const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -80,6 +81,7 @@ const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 export class PagoDeudaComponent implements OnInit {
   private readonly api = inject(CreditoService);
   private readonly avisos = inject(AvisosService);
+  private readonly fotosCobro = inject(FotosCobroService);
 
   readonly clienteId = input.required<string>();
   readonly cliente = input.required<string>();
@@ -117,6 +119,7 @@ export class PagoDeudaComponent implements OnInit {
         this.clienteId(),
         partes.map((p) => ({ metodo: p.metodo, monto: p.monto, referencia: p.referencia })),
       );
+      await this.fotosCobro.subirFotosDePagos(r.pagos, partes);
       this.resultado.set(r);
       this.avisos.exito(this.textoResultado(r), this.cliente());
       this.pagado.emit(r);

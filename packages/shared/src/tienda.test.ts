@@ -32,8 +32,8 @@ describe("repartirPagoDeuda", () => {
   it("paga de la más antigua a la más nueva", () => {
     const r = repartirPagoDeuda(deudas, [{ metodo: "efectivo", monto: 60 }]);
     expect(r.asignaciones).toEqual([
-      { pedidoId: "a", metodo: "efectivo", monto: 50, referencia: undefined },
-      { pedidoId: "b", metodo: "efectivo", monto: 10, referencia: undefined },
+      { pedidoId: "a", metodo: "efectivo", monto: 50, referencia: undefined, parte: 0 },
+      { pedidoId: "b", metodo: "efectivo", monto: 10, referencia: undefined, parte: 0 },
     ]);
     expect(r.sobrante).toBe(0);
   });
@@ -44,9 +44,9 @@ describe("repartirPagoDeuda", () => {
       { metodo: "yape", monto: 40, referencia: "123" },
     ]);
     expect(r.asignaciones).toEqual([
-      { pedidoId: "a", metodo: "efectivo", monto: 30, referencia: undefined },
-      { pedidoId: "a", metodo: "yape", monto: 20, referencia: "123" },
-      { pedidoId: "b", metodo: "yape", monto: 20, referencia: "123" },
+      { pedidoId: "a", metodo: "efectivo", monto: 30, referencia: undefined, parte: 0 },
+      { pedidoId: "a", metodo: "yape", monto: 20, referencia: "123", parte: 1 },
+      { pedidoId: "b", metodo: "yape", monto: 20, referencia: "123", parte: 1 },
     ]);
   });
 
@@ -58,6 +58,6 @@ describe("repartirPagoDeuda", () => {
 
   it("ignora deudas en cero", () => {
     const r = repartirPagoDeuda([{ pedidoId: "x", saldo: 0 }, { pedidoId: "y", saldo: 5 }], [{ metodo: "efectivo", monto: 5 }]);
-    expect(r.asignaciones).toEqual([{ pedidoId: "y", metodo: "efectivo", monto: 5, referencia: undefined }]);
+    expect(r.asignaciones).toEqual([{ pedidoId: "y", metodo: "efectivo", monto: 5, referencia: undefined, parte: 0 }]);
   });
 });

@@ -43,6 +43,27 @@ export class FotosCobroService {
   private readonly avisos = inject(AvisosService);
 
   /**
+   * Pago de deuda: una parte (un Yape) puede cubrir varios pedidos; su foto va
+   * a cada pago que salió de ella.
+   */
+  async subirFotosDePagos(pagos: { id: string; parte: number }[], partes: ParteCobroUi[]): Promise<void> {
+    const envios = await Promise.all(
+      partes.map(async (parte, i) => {
+        if (!parte.foto) return [];
+        const foto = await comprimirFoto(parte.foto);
+        return Promise.allSettled(pagos.filter((p) => p.parte === i).map((p) => this.api.subir(p.id, foto)));
+      }),
+    );
+    const fallo = envios.flat().find((r) => r.status === "rejected");
+    if (fallo?.status === "rejected") {
+      this.avisos.error(
+        "No se subió la foto del pago",
+        `${mensajeError(fallo.reason, "No se pudo subir la foto.")} El pago sí quedó registrado; agrégala desde el pedido.`,
+      );
+    }
+  }
+
+  /**
    * @param excluir ids de pagos que ya existían antes del cobro (para no
    *   confundirlos con los nuevos del mismo método y monto).
    * @returns cuántas fotos se subieron.

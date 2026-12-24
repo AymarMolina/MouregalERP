@@ -43,7 +43,7 @@ cd apps/web && npx ng build      # verifica plantillas y tipos de la web
     - Se dejaron fuera las 4 bromelias sin nombre, las 4 flores "por clasificar", las 6 portadas de colección y 7 repetidos con otro nombre.
     - Box Amor de Mamá tiene precio por cantidad (S/ 34.90 desde 3 unidades, S/ 27.90 desde 6). Va en la descripción, porque el ERP no maneja escalas.
     - Rama de desarrollo de Neon (2026-11-30): 155 insumos y 155 productos.
-  - **Limpiar ventas de prueba:** `pnpm --filter api ventas:limpiar [--produccion] [--confirmar]` (`src/db/limpiar-ventas.ts`). Sin `--confirmar` solo cuenta.
+  - **Limpiar ventas de prueba:** `pnpm --filter api ventas:limpiar [--produccion] [--confirmar]` (`src/db/limpiar-ventas.ts`). Sin `--confirmar` solo cuenta. Las tablas van en `src/db/tablas-ventas.ts`: agrega ahí toda tabla nueva ligada a pedidos, pagos o clientes.
     - Borra pedidos (con todo lo suyo y sus fotos), pagos, cajas, clientes, comprobantes del ERP (no los de Nubefact), ramos personalizados, suscripciones del club, pedidos de Shopify y gastos.
     - Devuelve el stock: borra el Kardex con referencia `pedido`, `ramo` y `club` y recalcula saldos y stock. Compras, ajustes, apertura y merma de almacén se quedan.
     - Reinicia los correlativos de pedidos, ramos y suscripciones. El de comprobantes **no**, para no chocar con números ya usados en Nubefact.
@@ -70,7 +70,7 @@ Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery|recepcion@mour
 
 ## App instalable y modo sin conexión (PWA)
 
-- La web es una **PWA**: `@angular/service-worker` (`ngsw-config.json`, solo en el build de producción) y `public/manifest.webmanifest`. Se instala desde Chrome/Edge en PC, laptop o tablet y abre sin internet.
+- La web es una **PWA**: `@angular/service-worker` (`ngsw-config.json`, solo en el build de producción) y `public/manifest.webmanifest`. Se instala desde Chrome/Edge en PC, laptop o tablet y abre sin internet. Las fotos de `/productos` se guardan al verlas (`installMode: lazy`), no al instalar: sin conexión solo salen las ya vistas.
 - **Actualización tras desplegar** (`core/offline/actualizacion.service.ts`): busca versión nueva al abrir, cada 5 min y al volver a la pestaña, y la aplica en la siguiente navegación (sin perder un formulario a medias). Antes, la app seguía en la versión vieja hasta cerrar todas las pestañas.
 - **Lectura sin conexión** (`core/offline/`):
   - `offline.interceptor.ts` guarda cada GET del API en IndexedDB (`mouregal-erp`, clave `<userId>|<url>`). Si un GET falla por red, responde con la última copia.
@@ -98,6 +98,7 @@ Usuarios dev (seed): `admin|vendedora|produccion|almacen|delivery|recepcion@mour
 - `0017_shopify_envio_checkout` (2026-12-10) — agrega a `shopify_config` `tipos_perecibles`, `envio_gratis_desde` (220), `tarifa_shalom` (5) y `tarifa_fuera_cobertura` (false). Solo esa tabla. Reversa en `drizzle-reversa/0017_shopify_envio_checkout.down.sql`.
 - `0019_facturacion_electronica` (2026-12-14) — crea `facturacion_config` (una fila, id 1, sembrada con BBB1/FFF1), `comprobante_correlativos` (tipo + serie → siguiente) y `comprobantes` (y los enums `tipo_comprobante`, `estado_comprobante`, `origen_comprobante`), con índices únicos parciales: un comprobante vigente por pedido, ramo o pago del club. Solo crea. Reversa en `drizzle-reversa/0019_facturacion_electronica.down.sql`.
 - `0020_tienda_cobros_reclamos` (2026-12-21) — crea `pago_evidencias`, `pedido_pausas`, `reclamos`, `cliente_credito` y `pedido_trabajadora`. Solo crea; no altera tablas existentes. Reversa en `drizzle-reversa/0020_tienda_cobros_reclamos.down.sql`. Aplicada en la rama de desarrollo de Neon (2026-12-21).
+- `0021_indices_velocidad` (2026-12-23) — 14 índices en columnas que se consultan por pedido, ítem, pago, cliente o fecha (`pagos`, `pedido_items`, `pedido_historial_estado`, `pedidos.cliente_id`/`created_at`…). Postgres no indexa solas las llaves foráneas: una tabla nueva que se consulte por su pedido lleva su índice. Solo crea índices. Reversa en `drizzle-reversa/0021_indices_velocidad.down.sql`. Aplicada en la rama de desarrollo de Neon (2026-12-23).
 - `0018_rol_recepcion` (2026-12-14) — agrega `recepcion` al enum `rol_usuario`. Solo eso. Reversa en `drizzle-reversa/0018_rol_recepcion.down.sql` (recrea el enum; falla si queda un usuario con ese rol).
 - **Rama de desarrollo de Neon (estado al 2026-11-08):** tiene `0000` y `0001` aplicadas. Se vació (TRUNCATE de las tablas de la app, sin tocar `drizzle.__drizzle_migrations`) y se volvió a sembrar: 16 insumos que cuadran con su Kardex (solo apertura), 3 productos con receta S/M/L, 5 reglas, 3 extras, 8 distritos, 5 usuarios, **0 pedidos**. Antes tenía restos de una prueba vieja (consumos de un pedido borrado y un producto "Ramo de Prueba E2E"); ya no.
 
@@ -118,6 +119,9 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
 - Fuera de transacciones, lo independiente va con `Promise.all` (cotizador, contexto del catálogo, recetas).
 - Dentro de transacciones se reduce el **número** de consultas: `KardexService.registrarSalidas` bloquea, inserta y actualiza todos los insumos en 3 consultas.
 - `DB_CONEXION_DIRECTA=true` usa `DATABASE_URL_UNPOOLED`: el pooler de Neon no reutiliza consultas preparadas (2 viajes por consulta en vez de 1). Recomendado en un servidor que corre siempre.
+- `GET /dashboard/hoy` y `GET /productos` lanzan sus consultas a la vez.
+- El tablero de Producción llega en una sola solicitud: `GET /pedidos/tablero/produccion` (`{pedidos, pausas}`).
+- `main.ts` comprime las respuestas (`compression`): JSON, JS y CSS viajan en gzip.
 - Lo que más ayuda: **servidor y base en la misma región** (o Postgres en el mismo VPS).
 
 **Concurrencia:**
@@ -195,12 +199,12 @@ Todo cálculo de negocio está en el backend o en `packages/shared` como funcion
   - **Cobro combinado por %:** `app-cobro` reparte en S/ o en % (30 % efectivo, 60 % Yape, 10 % Plin); la última línea absorbe el redondeo. Venta rápida usa `app-cobro`.
   - **Foto del pago** (captura del Yape, voucher): `POST /pagos/:id/evidencias` (multipart `foto`, máx. 3 por pago, `<FOTOS_DIR>/pagos`) y `GET /pagos/evidencias/:id`. `GET /pedidos/:id/pagos` trae `evidencias`. La web sube las fotos después de crear el cobro, emparejando por método y monto.
   - **Compra de trabajadora** (`trabajadora: {usuarioId, modalidad}` en el pedido o la venta rápida): el API fija el 10 % (`DESCUENTO_TRABAJADORA_PCT`) sobre los productos, sin la validación de descuento por rol. `pagado`: paga en el momento. `deuda`: sin cobro ni link, sale y se entrega con saldo. Queda en `pedido_trabajadora`, y todas sus compras usan la misma ficha de cliente («Nombre (trabajadora)»).
-  - **Fiado** (`aCredito: true` + `cliente.id`): solo clientes con `cliente_credito.activo` (lo marca el admin con `PUT /clientes/:id/credito`, con límite opcional). `validarCredito` compara la deuda actual más el saldo nuevo con el límite. Sin link de adelanto. `pedidoACredito()` (`pedidos/credito.ts`) deja despachar y entregar con saldo a crédito, sin depender de `PERMITIR_ENTREGA_CON_SALDO`.
-  - **Pago de deuda:** `POST /clientes/:id/pago-deuda {partes}` reparte de la deuda más antigua a la más nueva (`repartirPagoDeuda`). Cada parte es un pago `saldo` pagado con `registradoPor` (el efectivo entra a la caja de quien cobra) y anula los links pendientes del pedido que queda sin saldo. No puede pasar la deuda. `GET /clientes/deudas[?todos=1]`.
+  - **Fiado** (`aCredito: true` + `cliente.id`): solo clientes con `cliente_credito.activo` (lo marca el admin con `PUT /clientes/:id/credito`, con límite opcional). `validarCredito` compara la deuda actual más el saldo nuevo con el límite. Sin link de adelanto. `evaluarCredito()` (`pedidos/credito.ts`) deja despachar y entregar con saldo a crédito, sin depender de `PERMITIR_ENTREGA_CON_SALDO`, y vuelve a revisar el límite con lo que ya salió sin pagar (también en pedidos que no se vendieron como fiado).
+  - **Pago de deuda:** `POST /clientes/:id/pago-deuda {partes}` reparte de la deuda más antigua a la más nueva (`repartirPagoDeuda`). Cada parte es un pago `saldo` pagado con `registradoPor` (el efectivo entra a la caja de quien cobra) y anula los links pendientes del pedido que queda sin saldo. No puede pasar la deuda. Devuelve `pagos: [{id, parte}]` para subir la foto de cada método, y emite la boleta de los pedidos de Shopify que quedan pagados. `GET /clientes/deudas[?todos=1]`.
   - **Pausa en Producción:** `POST /pedidos/:id/pausa {motivo}` / `reanudar` (admin y producción, solo `en_armado`) y `GET /pedidos/pausas/activas`. Con pausa activa no se puede confirmar el consumo (409). La tarjeta pausada va al final de la columna.
   - **Comanda:** casilla «Observaciones» con las consultas y su respuesta (`GET /pedidos/:id/observaciones`), y extras y adicionales en su propia línea con «+». Copias por computadora (1 o 2, `localStorage` `mouregal.comanda.copias`) en la impresión automática.
   - **Reclamos** (`/reclamos`, módulo `reclamos`): `POST /pedidos/:id/reclamos {motivo, descripcion}` (motivos en `MOTIVO_RECLAMO`). Para resolverlo:
-    - **Rehacer y reenviar:** `POST /reclamos/:id/rehacer {fechaEntrega, horaEntrega}` crea una reposición con `crear(…, {reposicionDe})`: el mismo arreglo, destino y cliente, con descuento = productos, envío 0 y sin cobro. Reserva stock (409 si falta), pasa por Producción y descuenta al confirmar el consumo.
+    - **Rehacer y reenviar:** `POST /reclamos/:id/rehacer {fechaEntrega, horaEntrega}` crea una reposición con `crear(…, {reposicionDe})`: el mismo arreglo, destino y cliente, con descuento = productos, envío 0 y sin cobro. Reserva stock (409 si falta), pasa por Producción y descuenta al confirmar el consumo. Se crea y se cierra el reclamo en una sola transacción (`enTx`): dos clics a la vez dan una sola reposición.
     - **Cerrar sin rehacer:** `POST /reclamos/:id/cerrar {resolucion}`.
   - **Reporte de caja:** `GET /caja/historial` (el admin ve todas) y `GET /caja/:id/reporte` (cobros por método, detalle y movimientos). Cuenta solo lo cobrado entre la apertura y el cierre. Se descarga en PDF y Excel desde `/caja`.
 - **Merma** (2026-11-26, sin migración):

@@ -163,6 +163,41 @@ describe('Pausas en Producción (e2e)', () => {
     );
   });
 
+  it('el tablero trae pedidos y pausas en una solicitud; la vendedora no ve las pausas', async () => {
+    const pendiente = await nuevoPedido();
+    const armado = await nuevoPedido();
+    await aEnArmado(armado);
+    await como('produccion')
+      .post(`/api/pedidos/${armado}/pausa`, { motivo: 'Pedido urgente' })
+      .expect(201);
+    const cancelado = await nuevoPedido();
+    await como('admin')
+      .post(`/api/pedidos/${cancelado}/transicion`, { a: 'cancelado' })
+      .expect(201);
+
+    const t = await como('produccion')
+      .get('/api/pedidos/tablero/produccion')
+      .expect(200);
+    expect(
+      t.body.pedidos
+        .map((p: { id: string; estado: string }) => [p.id, p.estado])
+        .sort(),
+    ).toEqual(
+      [
+        [pendiente, 'pendiente'],
+        [armado, 'en_armado'],
+      ].sort(),
+    );
+    expect(t.body.pausas).toHaveLength(1);
+    expect(t.body.pausas[0].pedidoId).toBe(armado);
+
+    const v = await como('vendedora')
+      .get('/api/pedidos/tablero/produccion')
+      .expect(200);
+    expect(v.body.pedidos).toHaveLength(2);
+    expect(v.body.pausas).toEqual([]);
+  });
+
   it('no pausa un pedido que no está en armado ni con motivo inválido', async () => {
     const id = await nuevoPedido();
     await como('produccion')

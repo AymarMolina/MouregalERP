@@ -3,6 +3,7 @@ import { Injectable, inject } from "@angular/core";
 import { firstValueFrom } from "rxjs";
 import type { Coordenadas, CotizacionInput, CotizacionPedidoInput, PedidoEntrada } from "@erp/shared";
 import { environment } from "../../../environments/environment";
+import type { PausaActiva } from "./pausas.service";
 import type {
   Consulta,
   DashboardHoy,
@@ -38,6 +39,11 @@ export class PedidosService {
     for (const [k, v] of Object.entries(filtros)) if (v) params.set(k, v);
     const qs = params.toString();
     return firstValueFrom(this.http.get<PedidoDetalle[]>(`${this.base}${qs ? `?${qs}` : ""}`));
+  }
+
+  /** Tablero de Producción completo (pendientes, en armado, listos y pausas) en una solicitud. */
+  tableroProduccion(): Promise<{ pedidos: PedidoDetalle[]; pausas: PausaActiva[] }> {
+    return firstValueFrom(this.http.get<{ pedidos: PedidoDetalle[]; pausas: PausaActiva[] }>(`${this.base}/tablero/produccion`));
   }
 
   /** "Todos los pedidos": filtros por rango de entrega, estado, canal, vendedora y texto. */

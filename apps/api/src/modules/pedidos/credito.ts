@@ -1,4 +1,5 @@
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { validarCredito } from '@erp/shared';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { Exec } from '../../db/client';
 import { clienteCredito, pedidoTrabajadora, pedidos } from '../../db/schema';
 
@@ -43,18 +44,51 @@ export async function deudaDeCliente(
 
 /**
  * ¿El pedido puede salir y entregarse con saldo? Sí si es una compra de
- * trabajadora como deuda o si el cliente tiene crédito activo.
+ * trabajadora como deuda, o si el cliente tiene crédito activo y lo ya
+ * entregado sin pagar más este saldo no pasa su límite. Vale para cualquier
+ * pedido del cliente, no solo los vendidos como fiado.
+ *
+ * Cuenta solo lo que ya salió (en camino o entregado): un pedido aún en la
+ * tienda no es deuda todavía. `bloquear` (dentro de una transacción) bloquea la
+ * fila del crédito, para que dos entregas a la vez no pasen juntas el límite.
  */
-export async function pedidoACredito(
+export async function evaluarCredito(
   exec: Exec,
-  pedido: { id: string; clienteId: string },
-): Promise<boolean> {
+  pedido: { id: string; clienteId: string; saldo: number },
+  bloquear = false,
+): Promise<{ aCredito: boolean; motivo?: string }> {
   const [t] = await exec
     .select({ modalidad: pedidoTrabajadora.modalidad })
     .from(pedidoTrabajadora)
     .where(eq(pedidoTrabajadora.pedidoId, pedido.id))
     .limit(1);
-  if (t?.modalidad === 'deuda') return true;
+  if (t?.modalidad === 'deuda') return { aCredito: true };
+  if (bloquear)
+    await exec
+      .select({ id: clienteCredito.clienteId })
+      .from(clienteCredito)
+      .where(eq(clienteCredito.clienteId, pedido.clienteId))
+      .for('update');
   const c = await creditoDeCliente(exec, pedido.clienteId);
-  return !!c?.activo;
+  if (!c?.activo) return { aCredito: false };
+  const [r] = await exec
+    .select({
+      deuda: sql<string>`coalesce(sum(${pedidos.total} - ${pedidos.totalPagado}), 0)`,
+    })
+    .from(pedidos)
+    .where(
+      and(
+        eq(pedidos.clienteId, pedido.clienteId),
+        ne(pedidos.id, pedido.id),
+        inArray(pedidos.estado, ['en_camino', 'entregado']),
+        sql`${pedidos.total} > ${pedidos.totalPagado}`,
+      ),
+    );
+  const v = validarCredito({
+    activo: true,
+    limite: c.limite,
+    deudaActual: Number(r?.deuda ?? 0),
+    saldoNuevo: pedido.saldo,
+  });
+  return v.ok ? { aCredito: true } : { aCredito: false, motivo: v.motivo };
 }

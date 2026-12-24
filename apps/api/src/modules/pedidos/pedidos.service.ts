@@ -71,7 +71,7 @@ import {
   pedidoTrabajadora,
   usuarios,
 } from '../../db/schema';
-import { creditoDeCliente, deudaDeCliente, pedidoACredito } from './credito';
+import { creditoDeCliente, deudaDeCliente, evaluarCredito } from './credito';
 import { DisponibilidadService } from './disponibilidad.service';
 import { UbicacionService } from './ubicacion.service';
 import { FotosService } from './fotos.service';
@@ -163,6 +163,7 @@ export class PedidosService {
     desde?: string;
     hasta?: string;
     estado?: EstadoPedido;
+    estados?: EstadoPedido[];
     canal?: Canal;
     creadoPor?: string;
     q?: string;
@@ -177,6 +178,8 @@ export class PedidosService {
     if (filtros.creadoPor)
       condiciones.push(eq(pedidos.creadoPor, filtros.creadoPor));
     if (filtros.estado) condiciones.push(eq(pedidos.estado, filtros.estado));
+    if (filtros.estados)
+      condiciones.push(inArray(pedidos.estado, filtros.estados));
     if (filtros.canal) condiciones.push(eq(pedidos.canal, filtros.canal));
     const q = filtros.q?.trim();
     if (q) {
@@ -216,7 +219,7 @@ export class PedidosService {
       .leftJoin(usuarios, eq(usuarios.id, pedidos.creadoPor))
       .where(condiciones.length ? and(...condiciones) : undefined)
       .orderBy(desc(pedidos.createdAt))
-      .limit(500);
+      .limit(500 * (filtros.estados?.length ?? 1));
   }
 
   async findOne(id: string, exec: Exec = this.db) {
@@ -452,7 +455,7 @@ export class PedidosService {
       );
       if (
         saldo > 0 &&
-        !(await pedidoACredito(tx, pedido)) &&
+        !(await evaluarCredito(tx, { ...pedido, saldo }, true)).aCredito &&
         !(await this.pagos.tieneLinkSaldo(tx, id))
       ) {
         await this.pagos.generarLinkSaldoEnTx(tx, pedido);
@@ -520,10 +523,11 @@ export class PedidosService {
       Number(pedido.totalPagado),
     );
     // Fiado (cliente con crédito o deuda de trabajadora): sale y se entrega con saldo.
-    const aCredito =
+    const credito: { aCredito: boolean; motivo?: string } =
       saldo > 0 && (destino === 'en_camino' || destino === 'entregado')
-        ? await pedidoACredito(tx, pedido)
-        : false;
+        ? await evaluarCredito(tx, { ...pedido, saldo }, true)
+        : { aCredito: false };
+    const aCredito = credito.aCredito;
     if (destino === 'en_camino') {
       if ((await this.fotos.contar(tx, id)) < FOTOS_PEDIDO.min) {
         throw new BadRequestException(
@@ -542,7 +546,7 @@ export class PedidosService {
         saldo,
         permitirConSaldo: aCredito || this.permitirEntregaConSaldo(),
       });
-      if (!r.ok) throw new BadRequestException(r.motivo);
+      if (!r.ok) throw new BadRequestException(credito.motivo ?? r.motivo);
       if (aCredito)
         notas.push(
           `Entregado a crédito: queda una deuda de S/ ${saldo.toFixed(2)}`,
@@ -705,7 +709,10 @@ export class PedidosService {
               .from(pedidos)
               .where(eq(pedidos.id, f.id))
               .limit(1);
-            return p && (await pedidoACredito(this.db, p)) ? p.id : null;
+            if (!p) return null;
+            const saldo = calcularSaldo(Number(f.total), Number(f.totalPagado));
+            const e = await evaluarCredito(this.db, { ...p, saldo });
+            return e.aCredito ? p.id : null;
           }),
         )
       ).filter((x): x is string => !!x),
@@ -1072,11 +1079,16 @@ export class PedidosService {
    * `opciones.reposicionDe`: código del pedido reclamado. Crea una reposición
    * sin costo (descuento = productos, envío 0, sin cobro), que igual reserva y
    * descuenta stock y pasa por Producción.
+   * `opciones.enTx`: corre dentro de la misma transacción, con el pedido ya
+   * creado; si lanza, no queda nada creado.
    */
   async crear(
     entrada: PedidoEntrada,
     actor: Actor,
-    opciones: { reposicionDe?: string } = {},
+    opciones: {
+      reposicionDe?: string;
+      enTx?: (tx: Tx, creado: { id: string; codigo: string }) => Promise<void>;
+    } = {},
   ) {
     // Normaliza (valores por defecto y validaciones de delivery/recojo) aunque
     // llegue sin pasar por el controlador.
@@ -1342,6 +1354,7 @@ export class PedidosService {
           .set({ linkUrl: this.pagos.urlLinkPago(adelanto.id) })
           .where(eq(pagos.id, adelanto.id));
       }
+      await opciones.enTx?.(tx, creado);
       this.notificaciones.notificarCliente({
         pedidoId: creado.id,
         codigo: creado.codigo,

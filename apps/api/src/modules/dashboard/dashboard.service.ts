@@ -39,48 +39,126 @@ export class DashboardService {
     const semanaPasada = fechaLima(ahora, -7);
     const inicioSerie = fechaLima(ahora, -(DIAS_SERIE - 1));
 
-    const pedidosHoy = await this.db
-      .select({
-        id: pedidos.id,
-        numero: pedidos.numero,
-        codigo: pedidos.codigo,
-        estado: pedidos.estado,
-        canal: pedidos.canal,
-        horaEntrega: pedidos.horaEntrega,
-        fechaEntrega: pedidos.fechaEntrega,
-        nombreReceptor: pedidos.nombreReceptor,
-        total: pedidos.total,
-        totalPagado: pedidos.totalPagado,
-        vehiculo: pedidos.vehiculo,
-        tipoEntrega: pedidos.tipoEntrega,
-        distrito: distritos.nombre,
-        cliente: clientes.nombre,
-      })
-      .from(pedidos)
-      .leftJoin(distritos, eq(pedidos.distritoId, distritos.id))
-      .innerJoin(clientes, eq(pedidos.clienteId, clientes.id))
-      .where(eq(pedidos.fechaEntrega, hoy))
-      .orderBy(asc(pedidos.horaEntrega));
-
-    // Ventas y pedidos por día (fecha de entrega), sin cancelados.
-    const porDia = await this.db
-      .select({
-        fecha: pedidos.fechaEntrega,
-        pedidos: sql<number>`count(*)::int`,
-        ventas: sql<string>`coalesce(sum(${pedidos.total}), 0)`,
-      })
-      .from(pedidos)
-      .where(
-        and(
-          gte(
-            pedidos.fechaEntrega,
-            inicioSerie > semanaPasada ? semanaPasada : inicioSerie,
+    // Independientes entre sí: van a la vez (cada una es un viaje a la base).
+    const [
+      pedidosHoy,
+      porDia,
+      [{ porCobrar, pedidosConSaldo }],
+      consultasAbiertas,
+      pendientesAnteriores,
+      stockBajo,
+    ] = await Promise.all([
+      this.db
+        .select({
+          id: pedidos.id,
+          numero: pedidos.numero,
+          codigo: pedidos.codigo,
+          estado: pedidos.estado,
+          canal: pedidos.canal,
+          horaEntrega: pedidos.horaEntrega,
+          fechaEntrega: pedidos.fechaEntrega,
+          nombreReceptor: pedidos.nombreReceptor,
+          total: pedidos.total,
+          totalPagado: pedidos.totalPagado,
+          vehiculo: pedidos.vehiculo,
+          tipoEntrega: pedidos.tipoEntrega,
+          distrito: distritos.nombre,
+          cliente: clientes.nombre,
+        })
+        .from(pedidos)
+        .leftJoin(distritos, eq(pedidos.distritoId, distritos.id))
+        .innerJoin(clientes, eq(pedidos.clienteId, clientes.id))
+        .where(eq(pedidos.fechaEntrega, hoy))
+        .orderBy(asc(pedidos.horaEntrega)),
+      // Ventas y pedidos por día (fecha de entrega), sin cancelados.
+      this.db
+        .select({
+          fecha: pedidos.fechaEntrega,
+          pedidos: sql<number>`count(*)::int`,
+          ventas: sql<string>`coalesce(sum(${pedidos.total}), 0)`,
+        })
+        .from(pedidos)
+        .where(
+          and(
+            gte(
+              pedidos.fechaEntrega,
+              inicioSerie > semanaPasada ? semanaPasada : inicioSerie,
+            ),
+            lte(pedidos.fechaEntrega, hoy),
+            ne(pedidos.estado, 'cancelado'),
           ),
-          lte(pedidos.fechaEntrega, hoy),
-          ne(pedidos.estado, 'cancelado'),
+        )
+        .groupBy(pedidos.fechaEntrega),
+      // Saldo por cobrar de pedidos vivos (cualquier fecha).
+      this.db
+        .select({
+          porCobrar: sql<string>`coalesce(sum(${pedidos.total} - ${pedidos.totalPagado}), 0)`,
+          pedidosConSaldo: sql<number>`count(*)::int`,
+        })
+        .from(pedidos)
+        .where(
+          and(
+            ne(pedidos.estado, 'cancelado'),
+            sql`${pedidos.total} > ${pedidos.totalPagado}`,
+          ),
         ),
-      )
-      .groupBy(pedidos.fechaEntrega);
+      this.db
+        .select({
+          id: consultasProduccion.id,
+          pedidoId: consultasProduccion.pedidoId,
+          descripcion: consultasProduccion.descripcion,
+          createdAt: consultasProduccion.createdAt,
+          numero: pedidos.numero,
+          codigo: pedidos.codigo,
+        })
+        .from(consultasProduccion)
+        .innerJoin(pedidos, eq(consultasProduccion.pedidoId, pedidos.id))
+        .where(eq(consultasProduccion.estado, 'abierta'))
+        .orderBy(asc(consultasProduccion.createdAt)),
+      // Pedidos de días anteriores que siguen sin entregarse: no salen en
+      // "pedidos de hoy", pero son los más urgentes.
+      this.db
+        .select({
+          id: pedidos.id,
+          codigo: pedidos.codigo,
+          estado: pedidos.estado,
+          fechaEntrega: pedidos.fechaEntrega,
+          horaEntrega: pedidos.horaEntrega,
+        })
+        .from(pedidos)
+        .where(
+          and(
+            lt(pedidos.fechaEntrega, hoy),
+            inArray(pedidos.estado, [
+              'pendiente',
+              'en_armado',
+              'listo',
+              'en_camino',
+            ]),
+          ),
+        )
+        .orderBy(asc(pedidos.fechaEntrega), asc(pedidos.horaEntrega)),
+      this.db
+        .select({
+          id: insumos.id,
+          codigo: insumos.codigo,
+          nombre: insumos.nombre,
+          unidadBase: insumos.unidadBase,
+          stockActual: insumos.stockActual,
+          stockMinimo: insumos.stockMinimo,
+        })
+        .from(insumos)
+        .where(
+          and(
+            lt(insumos.stockActual, insumos.stockMinimo),
+            eq(insumos.activo, true),
+          ),
+        )
+        .orderBy(
+          asc(sql`${insumos.stockActual} / nullif(${insumos.stockMinimo}, 0)`),
+        ),
+    ]);
+
     const dia = new Map(
       porDia.map((d) => [
         d.fecha,
@@ -103,20 +181,6 @@ export class DashboardService {
       ? r2(anterior.ventas / anterior.pedidos)
       : 0;
 
-    // Saldo por cobrar de pedidos vivos (cualquier fecha).
-    const [{ porCobrar, pedidosConSaldo }] = await this.db
-      .select({
-        porCobrar: sql<string>`coalesce(sum(${pedidos.total} - ${pedidos.totalPagado}), 0)`,
-        pedidosConSaldo: sql<number>`count(*)::int`,
-      })
-      .from(pedidos)
-      .where(
-        and(
-          ne(pedidos.estado, 'cancelado'),
-          sql`${pedidos.total} > ${pedidos.totalPagado}`,
-        ),
-      );
-
     const conteoPorEstado: Record<string, number> = {};
     for (const p of pedidosHoy)
       conteoPorEstado[p.estado] = (conteoPorEstado[p.estado] ?? 0) + 1;
@@ -136,64 +200,6 @@ export class DashboardService {
         pedidos: horas.get(desde + i) ?? 0,
       }),
     );
-
-    const consultasAbiertas = await this.db
-      .select({
-        id: consultasProduccion.id,
-        pedidoId: consultasProduccion.pedidoId,
-        descripcion: consultasProduccion.descripcion,
-        createdAt: consultasProduccion.createdAt,
-        numero: pedidos.numero,
-        codigo: pedidos.codigo,
-      })
-      .from(consultasProduccion)
-      .innerJoin(pedidos, eq(consultasProduccion.pedidoId, pedidos.id))
-      .where(eq(consultasProduccion.estado, 'abierta'))
-      .orderBy(asc(consultasProduccion.createdAt));
-
-    // Pedidos de días anteriores que siguen sin entregarse: no salen en
-    // "pedidos de hoy", pero son los más urgentes.
-    const pendientesAnteriores = await this.db
-      .select({
-        id: pedidos.id,
-        codigo: pedidos.codigo,
-        estado: pedidos.estado,
-        fechaEntrega: pedidos.fechaEntrega,
-        horaEntrega: pedidos.horaEntrega,
-      })
-      .from(pedidos)
-      .where(
-        and(
-          lt(pedidos.fechaEntrega, hoy),
-          inArray(pedidos.estado, [
-            'pendiente',
-            'en_armado',
-            'listo',
-            'en_camino',
-          ]),
-        ),
-      )
-      .orderBy(asc(pedidos.fechaEntrega), asc(pedidos.horaEntrega));
-
-    const stockBajo = await this.db
-      .select({
-        id: insumos.id,
-        codigo: insumos.codigo,
-        nombre: insumos.nombre,
-        unidadBase: insumos.unidadBase,
-        stockActual: insumos.stockActual,
-        stockMinimo: insumos.stockMinimo,
-      })
-      .from(insumos)
-      .where(
-        and(
-          lt(insumos.stockActual, insumos.stockMinimo),
-          eq(insumos.activo, true),
-        ),
-      )
-      .orderBy(
-        asc(sql`${insumos.stockActual} / nullif(${insumos.stockMinimo}, 0)`),
-      );
 
     return {
       fecha: hoy,

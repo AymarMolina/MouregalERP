@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import compression from 'compression';
 import type { Request, Response, NextFunction } from 'express';
 import { AppModule } from './app.module';
 import { configurarCors } from './common/cors';
@@ -21,6 +22,8 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     rawBody: true,
   });
+  // Comprime JSON, JS y CSS (las fotos ya vienen comprimidas y se saltan solas).
+  app.use(compression());
   // Un pedido de Shopify con muchas líneas puede pasar los 100 kB por defecto.
   app.useBodyParser('json', { limit: '2mb' });
   app.setGlobalPrefix('api');

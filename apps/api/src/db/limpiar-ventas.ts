@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { config as cargarEnv } from 'dotenv';
 import { sql } from 'drizzle-orm';
 import { createDb } from './client';
+import { BORRAR } from './tablas-ventas';
 
 /**
  * Deja una base como recién instalada: BORRA todas las ventas y su movimiento, y
@@ -12,8 +13,10 @@ import { createDb } from './client';
  *
  * Borra:
  * - Pedidos con todo lo suyo: ítems, extras, cambios, consumos, consultas,
- *   historial, fotos del arreglo y evidencias de envío.
- * - Pagos y links de pago, cajas con sus movimientos y clientes (con sus fechas).
+ *   historial, fotos del arreglo, evidencias de envío, pausas, reclamos y
+ *   compras de trabajadoras.
+ * - Pagos y links de pago, cajas con sus movimientos y clientes (con sus
+ *   fechas y su crédito) y fotos de los pagos.
  * - Comprobantes electrónicos guardados en el ERP (en Nubefact quedan; el
  *   correlativo NO se reinicia, para no chocar con números ya usados allí).
  * - Ramos personalizados con sus pagos e historial.
@@ -44,6 +47,9 @@ const TABLAS: [string, string][] = [
   ['Cajas', 'cajas'],
   ['Movimientos de caja', 'caja_movimientos'],
   ['Clientes', 'clientes'],
+  ['Créditos de clientes', 'cliente_credito'],
+  ['Reclamos', 'reclamos'],
+  ['Fotos de pagos', 'pago_evidencias'],
   ['Comprobantes', 'comprobantes'],
   ['Ramos personalizados', 'ramo_pedidos'],
   ['Pagos de ramos', 'ramo_pagos'],
@@ -51,34 +57,6 @@ const TABLAS: [string, string][] = [
   ['Pagos del club', 'suscripcion_pagos'],
   ['Pedidos de Shopify', 'shopify_pedidos'],
   ['Gastos operativos', 'gastos'],
-];
-
-/** En orden: primero lo que apunta a otras tablas. */
-const BORRAR = [
-  'comprobantes',
-  'shopify_pedidos',
-  'shopify_sync_log',
-  'pedido_item_extras',
-  'pedido_item_cambios',
-  'pedido_consumos',
-  'consultas_produccion',
-  'pedido_historial_estado',
-  'pedido_fotos',
-  'pagos',
-  'pedido_items',
-  'pedidos',
-  'caja_movimientos',
-  'cajas',
-  'ramo_pagos',
-  'ramo_pedido_historial',
-  'ramo_pedidos',
-  'suscripcion_entregas',
-  'suscripcion_pagos',
-  'suscripcion_direcciones',
-  'suscripciones',
-  'cliente_fechas',
-  'clientes',
-  'gastos',
 ];
 
 const KARDEX_VENTAS = sql`referencia_tipo in ('pedido', 'ramo', 'club')`;
@@ -159,6 +137,12 @@ async function main(): Promise<void> {
           sql`select envio_evidencia as archivo from pedidos where envio_evidencia is not null`,
         );
 
+    const fotosPagos = produccion
+      ? []
+      : await db.execute<{ archivo: string }>(
+          sql`select archivo from pago_evidencias where archivo <> ''`,
+        );
+
     await db.transaction(async (tx) => {
       await tx.execute(
         sql`delete from kardex_movimientos where ${KARDEX_VENTAS}`,
@@ -197,6 +181,11 @@ async function main(): Promise<void> {
         .catch(() => undefined);
     for (const f of evidencias)
       await unlink(join(fotosDir, 'envios', f.archivo))
+        .then(() => borrados++)
+        .catch(() => undefined);
+
+    for (const f of fotosPagos)
+      await unlink(join(fotosDir, 'pagos', f.archivo))
         .then(() => borrados++)
         .catch(() => undefined);
 
