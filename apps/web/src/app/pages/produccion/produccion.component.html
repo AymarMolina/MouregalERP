@@ -5,25 +5,32 @@
       <p class="page-subtitle">Pedidos por armar, en armado y listos para despacho. Se actualiza cada 15 segundos.</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-    <label
-      class="flex cursor-pointer items-center gap-2 rounded-[10px] border px-3 py-2 text-[14px] font-medium"
-      [class.border-brand-input]="!comanda.autoDesde()"
-      [class.border-brand]="!!comanda.autoDesde()"
-      [class.bg-brand-soft]="!!comanda.autoDesde()"
-      title="Cada pedido nuevo que llega a Producción imprime su comanda en esta computadora"
-    >
-      <input type="checkbox" class="checkbox" [checked]="!!comanda.autoDesde()" (change)="comanda.activarAuto($any($event.target).checked)" />
-      <app-icon name="imprimir" [size]="16" />
-      Imprimir comandas nuevas
-    </label>
-    <label class="flex items-center gap-2 text-[14px] font-medium" title="Cuántas comandas imprime esta computadora por cada pedido nuevo">
-      <span class="sr-only">Copias de cada comanda nueva</span>
-      <select class="input !w-auto !py-2" [value]="comanda.copias()" (change)="comanda.cambiarCopias(+$any($event.target).value)" aria-label="Copias de cada comanda nueva">
-        @for (n of opcionesCopias; track n) {
-          <option [value]="n">{{ n === 1 ? "1 copia" : n + " copias" }}</option>
-        }
-      </select>
-    </label>
+    @if (impresion.automaticas().length) {
+      <a routerLink="/config/impresoras" class="flex items-center gap-2 rounded-[10px] border border-brand bg-brand-soft px-3 py-2 text-[14px] font-medium" title="Cada pedido nuevo imprime su comanda en estas impresoras">
+        <app-icon name="imprimir" [size]="16" />
+        Comandas en: {{ nombresImpresoras() }}
+      </a>
+    } @else {
+      <label
+        class="flex cursor-pointer items-center gap-2 rounded-[10px] border px-3 py-2 text-[14px] font-medium"
+        [class.border-brand-input]="!comanda.autoDesde()"
+        [class.border-brand]="!!comanda.autoDesde()"
+        [class.bg-brand-soft]="!!comanda.autoDesde()"
+        title="Cada pedido nuevo que llega a Producción imprime su comanda en esta computadora"
+      >
+        <input type="checkbox" class="checkbox" [checked]="!!comanda.autoDesde()" (change)="comanda.activarAuto($any($event.target).checked)" />
+        <app-icon name="imprimir" [size]="16" />
+        Imprimir comandas nuevas
+      </label>
+      <label class="flex items-center gap-2 text-[14px] font-medium" title="Cuántas comandas imprime esta computadora por cada pedido nuevo">
+        <span class="sr-only">Copias de cada comanda nueva</span>
+        <select class="input !w-auto !py-2" [value]="comanda.copias()" (change)="comanda.cambiarCopias(+$any($event.target).value)" aria-label="Copias de cada comanda nueva">
+          @for (n of opcionesCopias; track n) {
+            <option [value]="n">{{ n === 1 ? "1 copia" : n + " copias" }}</option>
+          }
+        </select>
+      </label>
+    }
     <app-buscador [(valor)]="busqueda" placeholder="Buscar pedido, receptor o arreglo" />
     <button type="button" class="btn-secondary" (click)="abrirMerma()" title="Flores que se marchitaron o dañaron fuera de un pedido">Registrar merma</button>
     <button type="button" class="btn-secondary" data-tour="prod-excel" (click)="exportarExcel()" [disabled]="loading()" title="Hoja de producción: un renglón por producto">

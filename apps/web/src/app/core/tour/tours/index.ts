@@ -2,6 +2,7 @@ import type { Tour } from "../tour.types";
 import { TOUR_COMPRAS } from "./compras";
 import { TOUR_DELIVERY } from "./delivery";
 import { TOUR_HOY } from "./hoy";
+import { TOUR_IMPRESORAS } from "./impresoras";
 import { TOUR_INVENTARIO } from "./inventario";
 import { TOUR_MAPA } from "./mapa";
 import { TOUR_PAGOS } from "./pagos";
@@ -29,6 +30,7 @@ const POR_RUTA: Record<string, Tour> = {
   "/config/recetas": TOUR_RECETAS,
   "/config/reglas": TOUR_REGLAS,
   "/config/tarifario": TOUR_TARIFARIO,
+  "/config/impresoras": TOUR_IMPRESORAS,
   "/reportes": TOUR_REPORTES,
   "/reclamos": TOUR_RECLAMOS,
 };

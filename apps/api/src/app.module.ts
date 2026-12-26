@@ -22,6 +22,7 @@ import { RamosModule } from './modules/ramos/ramos.module';
 import { ShopifyModule } from './modules/shopify/shopify.module';
 import { FacturacionModule } from './modules/facturacion/facturacion.module';
 import { ReclamosModule } from './modules/reclamos/reclamos.controller';
+import { ImpresorasModule } from './modules/impresoras/impresoras.controller';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { ReclamosModule } from './modules/reclamos/reclamos.controller';
     ShopifyModule,
     FacturacionModule,
     ReclamosModule,
+    ImpresorasModule,
   ],
   controllers: [SaludController],
   providers: [

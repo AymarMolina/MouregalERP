@@ -1,0 +1,226 @@
+<div class="px-4 pb-14 pt-6 sm:px-10">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Impresoras</h1>
+      <p class="page-subtitle">Cada impresora saca sola la comanda de cada venta nueva, mientras el sistema esté abierto en el equipo que la tiene conectada.</p>
+    </div>
+    @if (esAdmin()) {
+      <button type="button" class="btn-primary" data-tour="impresoras-nueva" (click)="nueva()">Registrar impresora</button>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="mb-4 rounded-[10px] bg-[#FBE4E2] px-3.5 py-2.5 text-[14px] text-[#9B1C15]" role="alert">{{ error() }}</p>
+  }
+
+  <div class="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-tour="impresoras-lista">
+    @if (cargando() && !api.impresoras().length) {
+      <div class="skeleton h-44"></div>
+      <div class="skeleton h-44"></div>
+    }
+    @for (i of api.activas(); track i.id) {
+      @let e = estado(i);
+      <section class="card flex flex-col gap-3 p-5" [attr.aria-label]="'Impresora ' + i.nombre">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-[20px] font-bold">{{ i.nombre }}</h2>
+            <span [class]="'badge mt-1 ' + e.clase">{{ e.texto }}</span>
+          </div>
+          @if (esAdmin() || api.enlaces()[i.id]) {
+            <app-row-menu [etiqueta]="'Acciones de ' + i.nombre">
+              @if (esAdmin()) {
+                <button type="button" class="btn-action" aria-label="Editar" (click)="editar(i)"><app-icon name="editar" [size]="15" /></button>
+              }
+              @if (api.enlaces()[i.id]) {
+                <button type="button" class="btn-action" aria-label="Quitar de este equipo" (click)="desconectar(i)"><app-icon name="cerrar" [size]="15" /></button>
+              }
+              @if (esAdmin()) {
+                <button type="button" class="btn-action btn-action-danger" aria-label="Desactivar" (click)="activar(i, false)"><app-icon name="anular" [size]="15" /></button>
+              }
+            </app-row-menu>
+          }
+        </div>
+        <p class="flex-1 text-[14px] text-muted">
+          {{ etiquetaDocumento[i.documento] }} · papel de {{ i.ancho }} mm · {{ i.copias === 1 ? "1 copia" : i.copias + " copias" }}<br />
+          {{ i.automatica ? "Imprime sola cada venta nueva." : "Solo imprime cuando se lo piden." }}
+          @if (i.pendientes > 0) {
+            <strong class="saldo">{{ i.pendientes }} en espera.</strong>
+          }
+        </p>
+        <div class="flex flex-wrap gap-2">
+          @if (aqui(i)) {
+            <button type="button" class="btn-secondary" [disabled]="ocupado()" (click)="probar(i)"><app-icon name="imprimir" [size]="16" /> Imprimir prueba</button>
+          } @else {
+            <button type="button" class="btn-secondary" (click)="abrirConexion(i)">Conectar a este equipo</button>
+          }
+        </div>
+      </section>
+    } @empty {
+      @if (!cargando()) {
+        <div class="card p-6 md:col-span-2 xl:col-span-3">
+          <h2 class="text-[18px] font-bold">Aún no hay impresoras</h2>
+          @if (esAdmin()) {
+            <p class="mb-4 mt-1 text-[14px] text-muted">Registra una por cada impresora de la tienda y ponle el nombre del lugar donde está.</p>
+            <div class="flex flex-wrap gap-2">
+              @for (n of sugeridas(); track n) {
+                <button type="button" class="btn-secondary" (click)="nueva(n)">{{ n }}</button>
+              }
+            </div>
+          } @else {
+            <p class="mt-1 text-[14px] text-muted">El administrador las registra desde esta pantalla.</p>
+          }
+        </div>
+      }
+    }
+  </div>
+
+  @if (esAdmin() && inactivas().length) {
+    <p class="mb-8 flex flex-wrap items-center gap-2 text-[14px] text-muted">
+      Desactivadas:
+      @for (i of inactivas(); track i.id) {
+        <button type="button" class="btn-secondary" (click)="activar(i, true)">Activar {{ i.nombre }}</button>
+      }
+    </p>
+  }
+
+  <section class="table-wrap" data-tour="impresoras-recientes">
+    <div class="table-head">
+      <span class="table-title">Últimas impresiones</span>
+      <app-paginacion [tabla]="tabla" />
+    </div>
+    <app-seleccion-bar [tabla]="tabla" />
+    <div class="overflow-x-auto">
+      <table class="table min-w-[640px]">
+        <thead>
+          <tr>
+            <th class="col-check"><app-check-todos [tabla]="tabla" /></th>
+            <th>Hora</th>
+            <th>Pedido</th>
+            <th>Impresora</th>
+            <th>Estado</th>
+            <th class="w-10"><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of tabla.filas(); track t.id) {
+            <tr [class.fila-sel]="tabla.marcado(t)">
+              <td class="col-check"><app-check-fila [tabla]="tabla" [fila]="t" [etiqueta]="'Seleccionar impresión de ' + t.codigo" /></td>
+              <td class="whitespace-nowrap">{{ t.createdAt | date: "dd/MM HH:mm" }}</td>
+              <td class="whitespace-nowrap font-bold">{{ t.codigo }}</td>
+              <td>{{ t.impresora }}</td>
+              <td>
+                <span [class]="'badge ' + (t.estado === 'impreso' ? 'badge-success' : t.estado === 'error' ? 'badge-warn' : 'badge-neutral')">{{ etiquetaEstado[t.estado] }}</span>
+                @if (t.error) {
+                  <div class="text-[13px] text-muted">{{ t.error }}</div>
+                }
+              </td>
+              <td>
+                @if (t.estado === "error") {
+                  <app-row-menu [etiqueta]="'Acciones de la impresión de ' + t.codigo">
+                    <button type="button" class="btn-action" aria-label="Reintentar" (click)="reintentar(t)"><app-icon name="restaurar" [size]="15" /></button>
+                  </app-row-menu>
+                }
+              </td>
+            </tr>
+          } @empty {
+            @if (!cargando()) {
+              <tr><td colspan="6"><p class="py-10 text-center text-[15px] text-muted">Todavía no se ha impreso nada.</p></td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+@if (form(); as f) {
+  <div class="modal-fondo">
+    <form class="modal max-w-[520px]" role="dialog" aria-modal="true" aria-labelledby="impresora-titulo" (submit)="$event.preventDefault(); guardar()">
+      <div class="modal-cabecera items-center">
+        <h2 id="impresora-titulo" class="text-[22px] font-bold text-brand-darker">{{ f.id ? "Editar impresora" : "Registrar impresora" }}</h2>
+        <button type="button" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] hover:bg-brand-soft" (click)="form.set(null)" aria-label="Cerrar" title="Cerrar"><app-icon name="cerrar" [size]="20" /></button>
+      </div>
+      <div class="modal-cuerpo">
+        <label class="block">
+          <span class="field-label">Nombre</span>
+          <input type="text" class="input" maxlength="40" [value]="f.nombre" (input)="poner({ nombre: $any($event.target).value })" placeholder="Ej. Recepción o Producción" />
+        </label>
+        <label class="block">
+          <span class="field-label">Qué imprime</span>
+          <select class="input" (change)="poner({ documento: $any($event.target).value })">
+            <option value="comanda" [selected]="f.documento === 'comanda'">{{ etiquetaDocumento.comanda }}</option>
+            <option value="ticket" [selected]="f.documento === 'ticket'">{{ etiquetaDocumento.ticket }}</option>
+          </select>
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block">
+            <span class="field-label">Ancho del papel</span>
+            <select class="input" (change)="poner({ ancho: $any($event.target).value === '58' ? 58 : 80 })">
+              <option value="80" [selected]="f.ancho === 80">80 mm</option>
+              <option value="58" [selected]="f.ancho === 58">58 mm</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="field-label">Copias</span>
+            <select class="input" (change)="poner({ copias: +$any($event.target).value })">
+              @for (n of [1, 2, 3]; track n) {
+                <option [value]="n" [selected]="f.copias === n">{{ n }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <label class="flex cursor-pointer items-start gap-2.5 text-[14px]">
+          <input type="checkbox" class="checkbox mt-0.5" [checked]="f.automatica" (change)="poner({ automatica: $any($event.target).checked })" />
+          <span><strong class="font-semibold">Imprimir sola cada venta nueva</strong><br /><span class="text-muted">Tienda, WhatsApp y Shopify.</span></span>
+        </label>
+        <label class="flex cursor-pointer items-start gap-2.5 text-[14px]">
+          <input type="checkbox" class="checkbox mt-0.5" [checked]="f.sinTildes" (change)="poner({ sinTildes: $any($event.target).checked })" />
+          <span><strong class="font-semibold">Imprimir sin tildes</strong><br /><span class="text-muted">Márcalo solo si en la prueba las tildes salen como símbolos raros.</span></span>
+        </label>
+        @if (errorForm()) {
+          <p class="rounded-[10px] bg-[#FBE4E2] px-3.5 py-2.5 text-[14px] text-[#9B1C15]" role="alert">{{ errorForm() }}</p>
+        }
+      </div>
+      <div class="modal-pie">
+        <button type="button" class="btn-secondary" (click)="form.set(null)" [disabled]="guardando()">Cancelar</button>
+        <button type="submit" class="btn-primary" [disabled]="guardando()">{{ guardando() ? "Guardando…" : "Guardar" }}</button>
+      </div>
+    </form>
+  </div>
+}
+
+@if (conectando(); as i) {
+  <div class="modal-fondo">
+    <div class="modal max-w-[560px]" role="dialog" aria-modal="true" aria-labelledby="conectar-titulo">
+      <div class="modal-cabecera items-center">
+        <div>
+          <h2 id="conectar-titulo" class="text-[22px] font-bold text-brand-darker">Conectar {{ i.nombre }}</h2>
+          <p class="text-[14px] text-muted">Conéctala en un solo equipo: el que está cerca de la impresora.</p>
+        </div>
+        <button type="button" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] hover:bg-brand-soft" (click)="conectando.set(null)" aria-label="Cerrar" title="Cerrar"><app-icon name="cerrar" [size]="20" /></button>
+      </div>
+      <div class="modal-cuerpo !gap-3">
+        @if (i.enLinea && !api.enlaces()[i.id]) {
+          <p class="rounded-[10px] bg-saldo-bg px-3.5 py-2.5 text-[14px] text-saldo-fuerte">Ahora está conectada en {{ i.equipo || "otro equipo" }}. Quítala de ese equipo primero.</p>
+        }
+        @for (o of opciones; track o.tipo) {
+          <button
+            type="button"
+            class="rounded-[12px] border-[1.5px] border-brand-input p-4 text-left transition-colors hover:border-brand hover:bg-brand-soft disabled:pointer-events-none disabled:opacity-60"
+            [disabled]="!o.disponible || ocupado()"
+            (click)="conectar(o.tipo)"
+          >
+            <span class="block text-[15px] font-semibold">{{ o.titulo }}</span>
+            <span class="block text-[14px] text-muted">{{ o.disponible ? o.texto : o.falta }}</span>
+          </button>
+        }
+        @if (ocupado()) {
+          <p class="text-[14px] text-muted" role="status">Conectando…</p>
+        }
+        @if (errorConexion()) {
+          <p class="rounded-[10px] bg-[#FBE4E2] px-3.5 py-2.5 text-[14px] text-[#9B1C15]" role="alert">{{ errorConexion() }}</p>
+        }
+      </div>
+    </div>
+  </div>
+}

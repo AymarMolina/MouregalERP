@@ -138,6 +138,12 @@ export const routes: Routes = [
         data: { roles: ["admin"] },
       },
       {
+        path: "config/impresoras",
+        loadComponent: () => import("./pages/impresoras/impresoras.component").then((m) => m.ImpresorasComponent),
+        canActivate: [roleGuard],
+        data: { roles: ["admin", "vendedora", "produccion", "recepcion"] },
+      },
+      {
         path: "gastos",
         loadComponent: () => import("./pages/gastos/gastos.component").then((m) => m.GastosComponent),
         canActivate: [roleGuard],

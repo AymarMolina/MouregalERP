@@ -1,6 +1,7 @@
 import { revisarFormulario } from "../../core/formularios/faltantes";
 import { AvisosService } from "../../core/avisos/avisos.service";
 import { Component, HostListener, OnInit, computed, inject, signal } from "@angular/core";
+import { RouterLink } from "@angular/router";
 import { FotosPedidoComponent } from "../../shared/fotos/fotos-pedido.component";
 import { RegistrarMermaComponent } from "../../shared/merma/registrar-merma.component";
 import { InsumosService } from "../../core/catalogo/insumos.service";
@@ -24,6 +25,7 @@ import { usarPolling } from "../../core/util/polling";
 import { CLASE_ESTADO_PEDIDO, ETIQUETA_ESTADO_PEDIDO } from "../../core/util/formato";
 import { BuscadorComponent } from "../../shared/buscador/buscador.component";
 import { coincideBusqueda } from "../../shared/tabla/tabla";
+import { ImpresionService } from "../../core/impresion/impresion.service";
 import { ComandaService, OPCIONES_COPIAS } from "../../core/comanda/comanda.service";
 import { DialogoService } from "../../core/dialogo/dialogo.service";
 import { PausasService, type PausaActiva } from "../../core/pedidos/pausas.service";
@@ -38,7 +40,7 @@ interface LineaConsumo {
 
 @Component({
   selector: "app-produccion",
-  imports: [ReactiveFormsModule, IconComponent, FotosPedidoComponent, RegistrarMermaComponent, BuscadorComponent, VistaComandaComponent],
+  imports: [RouterLink, ReactiveFormsModule, IconComponent, FotosPedidoComponent, RegistrarMermaComponent, BuscadorComponent, VistaComandaComponent],
   templateUrl: "./produccion.component.html",
 })
 export class ProduccionComponent implements OnInit {
@@ -46,6 +48,9 @@ export class ProduccionComponent implements OnInit {
   private readonly pedidosService = inject(PedidosService);
   /** Comandas: botón del panel e impresión automática de los pedidos nuevos. */
   readonly comanda = inject(ComandaService);
+  /** Con impresoras registradas, la comanda la sacan ellas y no este navegador. */
+  readonly impresion = inject(ImpresionService);
+  readonly nombresImpresoras = computed(() => this.impresion.automaticas().map((i) => i.nombre).join(", "));
   /** Vista previa de la comanda del pedido abierto en el panel. */
   readonly verComanda = signal(false);
   readonly opcionesCopias = OPCIONES_COPIAS;
@@ -220,7 +225,7 @@ export class ProduccionComponent implements OnInit {
     this.enArmado.set(enArmado.sort((a, b) => pausada(a) - pausada(b) || porEntrega(a, b)));
     this.listos.set(listos.sort(porEntrega));
     // Pedido nuevo en Producción → su comanda sale sola (si esta computadora lo tiene encendido).
-    if (this.comanda.autoDesde()) void this.comanda.imprimirNuevos([...pendientes, ...enArmado]);
+    if (this.comanda.autoDesde() && !this.impresion.automaticas().length) void this.comanda.imprimirNuevos([...pendientes, ...enArmado]);
   }
 
   async seleccionar(pedido: PedidoDetalle): Promise<void> {

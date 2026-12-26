@@ -4,6 +4,7 @@
  * (`tienda.e2e.spec.ts` falla si falta).
  */
 export const BORRAR = [
+  'impresion_trabajos',
   'reclamos',
   'pago_evidencias',
   'pedido_pausas',

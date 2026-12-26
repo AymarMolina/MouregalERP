@@ -35,7 +35,7 @@ const PASOS: Paso[] = [
     numero: 4,
     titulo: "Entrega, pago y comanda",
     descripcion: "Adelanto, saldo y comanda digital con receta y dedicatoria.",
-    rutas: ["/pagos"],
+    rutas: ["/pagos", "/config/impresoras"],
   },
   {
     numero: 5,

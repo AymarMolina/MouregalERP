@@ -15,3 +15,4 @@ export * from './ramos';
 export * from './shopify';
 export * from './facturacion';
 export * from './tienda';
+export * from './impresoras';

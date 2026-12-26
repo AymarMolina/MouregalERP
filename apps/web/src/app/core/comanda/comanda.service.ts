@@ -102,7 +102,7 @@ export class ComandaService {
   }
 
   /** La comanda necesita los ítems y el cliente: si no vienen, trae el detalle. */
-  async conDetalle(p: Pedido | PedidoDetalle): Promise<PedidoDetalle> {
+  async conDetalle(p: Pick<Pedido, "id">): Promise<PedidoDetalle> {
     const d = p as PedidoDetalle;
     if (d.items?.length && d.cliente !== undefined) return d;
     return this.pedidos.get(p.id);
@@ -112,7 +112,7 @@ export class ComandaService {
    * Detalle y observaciones del pedido. Si las observaciones no llegan (sin red,
    * o un rol que no las ve), la comanda sale igual, sin esa casilla.
    */
-  async paraComanda(p: Pedido | PedidoDetalle): Promise<DatosParaComanda> {
+  async paraComanda(p: Pick<Pedido, "id">): Promise<DatosParaComanda> {
     const [detalle, observaciones] = await Promise.all([
       this.conDetalle(p),
       this.pausas.observaciones(p.id).catch(() => [] as ObservacionPedido[]),

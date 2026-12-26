@@ -67,7 +67,7 @@ export function datosComanda(p: PedidoDetalle) {
  * Peluche», «Adicional: Girasol ×3») van como «+ Peluche»; el cambio de flor o
  * papel, como «Flor: Girasol» (la flor original no se guarda en el pedido).
  */
-function lineaCambio(descripcion: string): { texto: string; adicional: boolean } {
+export function lineaCambio(descripcion: string): { texto: string; adicional: boolean } {
   const adicional = /^Adicional:\s*(.+)$/i.exec(descripcion);
   if (adicional) return { texto: `+ ${adicional[1]}`, adicional: true };
   const cambio = /^Cambio de (flor|papel):\s*(.+)$/i.exec(descripcion);
@@ -216,11 +216,16 @@ let cola: Promise<void> = Promise.resolve();
  * `--kiosk-printing` (imprime directo en la impresora predeterminada).
  */
 export function imprimirComanda(p: PedidoDetalle, observaciones: readonly ObservacionPedido[] = [], copias = 1): Promise<void> {
-  for (let n = 0; n < Math.max(1, copias); n++) cola = cola.then(() => imprimirUna(p, observaciones)).catch(() => undefined);
+  return imprimirHtml(htmlComanda(p, observaciones), copias);
+}
+
+/** Imprime un documento completo en la impresora predeterminada, en la misma cola. */
+export function imprimirHtml(html: string, copias = 1): Promise<void> {
+  for (let n = 0; n < Math.max(1, copias); n++) cola = cola.then(() => imprimirUna(html)).catch(() => undefined);
   return cola;
 }
 
-function imprimirUna(p: PedidoDetalle, observaciones: readonly ObservacionPedido[]): Promise<void> {
+function imprimirUna(html: string): Promise<void> {
   return new Promise((listo) => {
     const iframe = document.createElement("iframe");
     iframe.setAttribute("aria-hidden", "true");
@@ -228,7 +233,7 @@ function imprimirUna(p: PedidoDetalle, observaciones: readonly ObservacionPedido
     document.body.appendChild(iframe);
     const doc = iframe.contentDocument!;
     doc.open();
-    doc.write(htmlComanda(p, observaciones));
+    doc.write(html);
     doc.close();
     const win = iframe.contentWindow!;
     let terminado = false;

@@ -4,6 +4,8 @@ import { htmlComanda } from "../../core/comanda/comanda";
 import { ComandaService, type DatosParaComanda } from "../../core/comanda/comanda.service";
 import { mensajeError } from "../../core/http/errores";
 import type { Pedido, PedidoDetalle } from "../../core/pedidos/pedidos.types";
+import { AvisosService } from "../../core/avisos/avisos.service";
+import { ImpresionService, type Impresora } from "../../core/impresion/impresion.service";
 import { IconComponent } from "../icon/icon.component";
 
 /**
@@ -40,6 +42,16 @@ import { IconComponent } from "../icon/icon.component";
             <div class="skeleton h-[420px] w-[302px]" aria-label="Cargando la comanda"></div>
           }
         </div>
+        @if (impresion.activas().length) {
+          <div class="flex flex-wrap items-center gap-2 border-t border-brand-line px-6 py-3">
+            <span class="text-[14px] text-muted">Mandar a:</span>
+            @for (i of impresion.activas(); track i.id) {
+              <button type="button" class="btn-secondary" [disabled]="mandando()" (click)="mandar(i)" [title]="i.documento === 'ticket' ? 'Sale el ticket de venta' : 'Sale la comanda'">
+                <app-icon name="imprimir" [size]="16" /> {{ i.nombre }}
+              </button>
+            }
+          </div>
+        }
         <div class="modal-pie">
           <button type="button" class="btn-secondary" (click)="cerrar.emit()">Cerrar</button>
           <button type="button" class="btn-primary" [disabled]="!detalle() || imprimiendo()" (click)="imprimir()">
@@ -52,6 +64,8 @@ import { IconComponent } from "../icon/icon.component";
 })
 export class VistaComandaComponent implements OnInit {
   private readonly comanda = inject(ComandaService);
+  private readonly avisos = inject(AvisosService);
+  readonly impresion = inject(ImpresionService);
   private readonly sanitizer = inject(DomSanitizer);
 
   readonly pedido = input.required<Pedido | PedidoDetalle>();
@@ -61,6 +75,7 @@ export class VistaComandaComponent implements OnInit {
   readonly detalle = computed<PedidoDetalle | null>(() => this.datos()?.detalle ?? null);
   readonly error = signal<string | null>(null);
   readonly imprimiendo = signal(false);
+  readonly mandando = signal(false);
   readonly alto = signal(420);
   // htmlComanda escapa todo dato del pedido, así que el HTML es seguro.
   readonly html = computed<SafeHtml | null>(() => {
@@ -93,6 +108,20 @@ export class VistaComandaComponent implements OnInit {
       await this.comanda.imprimir(d);
     } finally {
       this.imprimiendo.set(false);
+    }
+  }
+
+  /** A una impresora registrada, aunque esté conectada a otro equipo. */
+  async mandar(i: Impresora): Promise<void> {
+    this.mandando.set(true);
+    try {
+      await this.impresion.mandar(this.pedido().id, i.id);
+      const conectada = i.enLinea || this.impresion.conectadas().has(i.id);
+      this.avisos.exito(`${this.pedido().codigo} enviado a ${i.nombre}`, conectada ? undefined : "Está desconectada: saldrá cuando la conecten.");
+    } catch (err) {
+      this.avisos.error("No se pudo enviar a la impresora", mensajeError(err, ""));
+    } finally {
+      this.mandando.set(false);
     }
   }
 

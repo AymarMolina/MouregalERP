@@ -4,6 +4,7 @@ import { filter } from "rxjs";
 import { AuthService } from "../../core/auth/auth.service";
 import { AvisosService } from "../../core/avisos/avisos.service";
 import { ClubService } from "../../core/club/club.service";
+import { ImpresionService } from "../../core/impresion/impresion.service";
 import { ConexionService } from "../../core/offline/conexion.service";
 import { RamosService } from "../../core/ramos/ramos.service";
 import { ReclamosService } from "../../core/reclamos/reclamos.service";
@@ -29,6 +30,8 @@ export class ShellComponent {
   private readonly ramos = inject(RamosService);
   private readonly avisos = inject(AvisosService);
   private readonly reclamos = inject(ReclamosService);
+
+  readonly impresion = inject(ImpresionService);
 
   /** Reclamos de clientes sin resolver (aviso en el menú). */
   readonly reclamosAbiertos = this.reclamos.abiertosActual;
@@ -106,6 +109,9 @@ export class ShellComponent {
   });
 
   constructor() {
+    // Impresoras de este equipo: imprimen solas mientras el sistema esté abierto.
+    this.impresion.iniciar();
+
     // Aviso del Club en el menú: al entrar y cada minuto (solo quien ve el Club).
     const refrescarClub = async () => {
       const rol = this.user()?.rol;

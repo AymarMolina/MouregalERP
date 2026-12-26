@@ -139,6 +139,16 @@
       </div>
     }
 
+    @if (impresion.listo()) {
+      @for (i of impresion.caidas(); track i.id) {
+        <div class="aviso-offline mx-4 mt-4 items-center rounded-[12px] sm:mx-10" role="status">
+          <app-icon name="imprimir" [size]="18" class="shrink-0" />
+          <p class="flex-1"><strong>Impresora {{ i.nombre }} desconectada.</strong> Este equipo no está imprimiendo ahí. Enciéndela y conéctala.</p>
+          <button type="button" class="btn-secondary shrink-0" (click)="impresion.volverAConectar(i.id)">Conectar</button>
+        </div>
+      }
+    }
+
     <router-outlet></router-outlet>
   </main>
 </div>
