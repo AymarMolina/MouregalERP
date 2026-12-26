@@ -141,7 +141,7 @@ export const routes: Routes = [
         path: "config/impresoras",
         loadComponent: () => import("./pages/impresoras/impresoras.component").then((m) => m.ImpresorasComponent),
         canActivate: [roleGuard],
-        data: { roles: ["admin", "vendedora", "produccion", "recepcion"] },
+        data: { roles: ["admin", "vendedora", "produccion", "recepcion", "almacen"] },
       },
       {
         path: "gastos",

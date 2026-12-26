@@ -16,8 +16,18 @@ import { usuarios } from './usuarios';
 export const impresoras = pgTable('impresoras', {
   id: uuid('id').defaultRandom().primaryKey(),
   nombre: text('nombre').notNull(),
-  /** comanda | ticket: ver DOCUMENTO_IMPRESORA en shared. */
+  /** Sin uso desde 0023 (ahora `documentos`); queda para poder volver atrás. */
   documento: text('documento').notNull().default('comanda'),
+  /** Papeles que saca: ver DOCUMENTO_IMPRESORA en shared. */
+  documentos: text('documentos')
+    .array()
+    .notNull()
+    .default(sql`'{comanda}'::text[]`),
+  /** Categorías de insumo que salen en la lista de Almacén. */
+  categorias: text('categorias')
+    .array()
+    .notNull()
+    .default(sql`'{accesorio,peluche}'::text[]`),
   /** Ancho del papel en mm: 58 u 80. */
   ancho: integer('ancho').notNull().default(80),
   copias: integer('copias').notNull().default(1),
@@ -35,8 +45,8 @@ export const impresoras = pgTable('impresoras', {
 });
 
 /**
- * Cola de impresión: un trabajo por pedido e impresora.
- * estado: pendiente | tomado | impreso | error.
+ * Cola de impresión: un trabajo por papel, pedido e impresora.
+ * estado: pendiente | tomado | impreso | error | vacio (Almacén no saca nada).
  */
 export const impresionTrabajos = pgTable(
   'impresion_trabajos',
@@ -48,6 +58,7 @@ export const impresionTrabajos = pgTable(
     pedidoId: uuid('pedido_id')
       .notNull()
       .references(() => pedidos.id),
+    documento: text('documento').notNull().default('comanda'),
     /** true: salió sola por la venta. false: la pidió una persona (reimpresión). */
     automatico: boolean('automatico').notNull(),
     estado: text('estado').notNull().default('pendiente'),
@@ -61,9 +72,9 @@ export const impresionTrabajos = pgTable(
       .defaultNow(),
   },
   (t) => [
-    // Una venta sale sola una sola vez por impresora, aunque pregunten dos equipos.
+    // Una venta sale sola una sola vez por papel e impresora, aunque pregunten dos equipos.
     uniqueIndex('impresion_trabajos_automatico_idx')
-      .on(t.impresoraId, t.pedidoId)
+      .on(t.impresoraId, t.pedidoId, t.documento)
       .where(sql`${t.automatico}`),
     index('impresion_trabajos_cola_idx').on(t.impresoraId, t.estado),
     index('impresion_trabajos_pedido_idx').on(t.pedidoId),

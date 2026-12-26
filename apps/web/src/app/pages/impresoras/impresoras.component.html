@@ -2,7 +2,7 @@
   <div class="page-header">
     <div>
       <h1 class="page-title">Impresoras</h1>
-      <p class="page-subtitle">Cada impresora saca sola la comanda de cada venta nueva, mientras el sistema esté abierto en el equipo que la tiene conectada.</p>
+      <p class="page-subtitle">Cada área saca sola su papel: Producción la comanda, Almacén lo que hay que sacar y Recepción la hoja para pedir el carro o la moto. Funciona mientras el sistema esté abierto en el equipo que la tiene conectada.</p>
     </div>
     @if (esAdmin()) {
       <button type="button" class="btn-primary" data-tour="impresoras-nueva" (click)="nueva()">Registrar impresora</button>
@@ -41,8 +41,9 @@
           }
         </div>
         <p class="flex-1 text-[14px] text-muted">
-          {{ etiquetaDocumento[i.documento] }} · papel de {{ i.ancho }} mm · {{ i.copias === 1 ? "1 copia" : i.copias + " copias" }}<br />
-          {{ i.automatica ? "Imprime sola cada venta nueva." : "Solo imprime cuando se lo piden." }}
+          <strong class="font-semibold text-text">{{ papeles(i) }}</strong><br />
+          Papel de {{ i.ancho }} mm · {{ i.copias === 1 ? "1 copia" : i.copias + " copias" }}<br />
+          {{ i.automatica ? "Imprime sola." : "Solo imprime cuando se lo piden." }}
           @if (i.pendientes > 0) {
             <strong class="saldo">{{ i.pendientes }} en espera.</strong>
           }
@@ -74,6 +75,12 @@
     }
   </div>
 
+  @if (esAdmin() && api.activas().length && sinImpresora().length) {
+    <p class="mb-8 rounded-[10px] bg-saldo-bg px-3.5 py-2.5 text-[14px] text-saldo-fuerte">
+      Ninguna impresora saca sola: <strong>{{ sinImpresora().join(", ") }}</strong>. Edita una impresora y márcalo si lo necesitas.
+    </p>
+  }
+
   @if (esAdmin() && inactivas().length) {
     <p class="mb-8 flex flex-wrap items-center gap-2 text-[14px] text-muted">
       Desactivadas:
@@ -96,6 +103,7 @@
             <th class="col-check"><app-check-todos [tabla]="tabla" /></th>
             <th>Hora</th>
             <th>Pedido</th>
+            <th>Papel</th>
             <th>Impresora</th>
             <th>Estado</th>
             <th class="w-10"><span class="sr-only">Acciones</span></th>
@@ -107,6 +115,7 @@
               <td class="col-check"><app-check-fila [tabla]="tabla" [fila]="t" [etiqueta]="'Seleccionar impresión de ' + t.codigo" /></td>
               <td class="whitespace-nowrap">{{ t.createdAt | date: "dd/MM HH:mm" }}</td>
               <td class="whitespace-nowrap font-bold">{{ t.codigo }}</td>
+              <td>{{ etiquetaDocumento[t.documento] }}</td>
               <td>{{ t.impresora }}</td>
               <td>
                 <span [class]="'badge ' + (t.estado === 'impreso' ? 'badge-success' : t.estado === 'error' ? 'badge-warn' : 'badge-neutral')">{{ etiquetaEstado[t.estado] }}</span>
@@ -124,7 +133,7 @@
             </tr>
           } @empty {
             @if (!cargando()) {
-              <tr><td colspan="6"><p class="py-10 text-center text-[15px] text-muted">Todavía no se ha impreso nada.</p></td></tr>
+              <tr><td colspan="7"><p class="py-10 text-center text-[15px] text-muted">Todavía no se ha impreso nada.</p></td></tr>
             }
           }
         </tbody>
@@ -145,13 +154,25 @@
           <span class="field-label">Nombre</span>
           <input type="text" class="input" maxlength="40" [value]="f.nombre" (input)="poner({ nombre: $any($event.target).value })" placeholder="Ej. Recepción o Producción" />
         </label>
-        <label class="block">
-          <span class="field-label">Qué imprime</span>
-          <select class="input" (change)="poner({ documento: $any($event.target).value })">
-            <option value="comanda" [selected]="f.documento === 'comanda'">{{ etiquetaDocumento.comanda }}</option>
-            <option value="ticket" [selected]="f.documento === 'ticket'">{{ etiquetaDocumento.ticket }}</option>
-          </select>
-        </label>
+        <fieldset class="flex flex-col gap-2.5">
+          <legend class="field-label">Qué papeles saca</legend>
+          @for (d of documentos; track d) {
+            <label class="flex cursor-pointer items-start gap-2.5 text-[14px]">
+              <input type="checkbox" class="checkbox mt-0.5" [checked]="f.documentos.includes(d)" (change)="marcarDocumento(d, $any($event.target).checked)" />
+              <span><strong class="font-semibold">{{ etiquetaDocumento[d] }}</strong><br /><span class="text-muted">{{ detalleDocumento[d] }}</span></span>
+            </label>
+            @if (d === "almacen" && f.documentos.includes("almacen")) {
+              <div class="ml-7 grid gap-1.5 rounded-[10px] bg-brand-soft p-3 sm:grid-cols-2" role="group" aria-label="Qué sale en la lista de Almacén">
+                @for (c of categorias; track c) {
+                  <label class="flex cursor-pointer items-start gap-2 text-[14px]">
+                    <input type="checkbox" class="checkbox mt-0.5" [checked]="f.categorias.includes(c)" (change)="marcarCategoria(c, $any($event.target).checked)" />
+                    {{ etiquetaCategoria[c] }}
+                  </label>
+                }
+              </div>
+            }
+          }
+        </fieldset>
         <div class="grid grid-cols-2 gap-3">
           <label class="block">
             <span class="field-label">Ancho del papel</span>
@@ -171,7 +192,7 @@
         </div>
         <label class="flex cursor-pointer items-start gap-2.5 text-[14px]">
           <input type="checkbox" class="checkbox mt-0.5" [checked]="f.automatica" (change)="poner({ automatica: $any($event.target).checked })" />
-          <span><strong class="font-semibold">Imprimir sola cada venta nueva</strong><br /><span class="text-muted">Tienda, WhatsApp y Shopify.</span></span>
+          <span><strong class="font-semibold">Imprimir sola</strong><br /><span class="text-muted">Sin que nadie pulse nada: ventas de tienda, WhatsApp y Shopify.</span></span>
         </label>
         <label class="flex cursor-pointer items-start gap-2.5 text-[14px]">
           <input type="checkbox" class="checkbox mt-0.5" [checked]="f.sinTildes" (change)="poner({ sinTildes: $any($event.target).checked })" />

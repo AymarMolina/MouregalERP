@@ -1,8 +1,8 @@
 import type { LineaTicket } from "@erp/shared";
 import type { ObservacionPedido } from "../pedidos/pausas.service";
 import type { PedidoDetalle } from "../pedidos/pedidos.types";
-import { soles } from "../util/formato";
-import { datosComanda, lineaCambio } from "./comanda";
+import { hora, soles } from "../util/formato";
+import { datosComanda, diaCorto, lineaCambio } from "./comanda";
 
 const RAYA: LineaTicket = { tipo: "raya" };
 const texto = (t: string, o: Partial<Extract<LineaTicket, { tipo: "texto" }>> = {}): LineaTicket => ({ tipo: "texto", texto: t, ...o });
@@ -70,6 +70,62 @@ export function lineasComanda(p: PedidoDetalle, observaciones: readonly Observac
   if (d.pagado) l.push(fila("PAGADO", soles(d.total), true));
   else l.push(texto(`COBRAR ${soles(d.saldo)}`, { negrita: true, grande: true }), texto(`Pagó ${soles(d.totalPagado)} de ${soles(d.total)}`));
   if (p.dedicatoria) l.push(RAYA, texto("DEDICATORIA", { negrita: true }), texto(`"${p.dedicatoria}"`));
+  l.push(RAYA, texto(`Impreso ${ahora()}`, { centro: true }));
+  return l;
+}
+
+export interface InsumoPorSacar {
+  nombre: string;
+  cantidad: number;
+  unidad: string;
+}
+
+/** Lista de Almacén: lo que hay que sacar para un pedido y llevar a Producción. */
+export function lineasAlmacen(p: { codigo: string; fechaEntrega: string; horaEntrega: string }, insumos: readonly InsumoPorSacar[]): LineaTicket[] {
+  return [
+    texto("ALMACÉN", { centro: true, negrita: true, invertido: true, grande: true }),
+    texto(p.codigo, { centro: true, negrita: true, grande: true }),
+    texto(`Entrega: ${diaCorto(p.fechaEntrega)} ${hora(p.horaEntrega)}`, { centro: true, negrita: true }),
+    RAYA,
+    texto("Sacar y llevar a Producción:"),
+    ...insumos.map((i) => {
+      const n = Math.round(i.cantidad * 1000) / 1000;
+      return texto(`[ ] ${i.unidad === "und" ? `${n}×` : `${n} ${i.unidad} de`} ${i.nombre}`, { negrita: true, grande: true });
+    }),
+    RAYA,
+    texto(`Impreso ${ahora()}`, { centro: true }),
+  ];
+}
+
+/** Hoja de despacho: lo que Recepción necesita para pedir el inDrive (o entregar en el mostrador). */
+export function lineasDespacho(p: PedidoDetalle): LineaTicket[] {
+  const d = datosComanda(p);
+  const l: LineaTicket[] = [
+    texto("LISTO PARA SALIR", { centro: true, negrita: true, invertido: true, grande: true }),
+    texto(p.codigo, { centro: true, negrita: true, grande: true }),
+    RAYA,
+  ];
+  if (d.recojo) l.push(texto("RECOGE EN TIENDA", { negrita: true, grande: true }), texto(`${d.dia} ${d.horaEntrega}`, { negrita: true, grande: true }));
+  else {
+    l.push(
+      texto(`Pedir: ${p.vehiculo === "carro" ? "CARRO" : p.vehiculo === "moto" ? "MOTO" : "por definir"}`, { negrita: true, grande: true }),
+      texto(`Sale: ${d.salidaDiaAntes ? "día antes " : ""}${d.horaSalida}`, { negrita: true, grande: true }),
+      texto(`Llega: ${d.dia} ${d.horaEntrega}`, { negrita: true, grande: true }),
+    );
+  }
+  l.push(RAYA);
+  if (p.distrito) l.push(texto(p.distrito.toUpperCase(), { negrita: true, grande: true }));
+  if (p.direccion) l.push(texto(p.direccion, { negrita: true }));
+  if (p.referencia) l.push(texto(`Ref.: ${p.referencia}`));
+  l.push(texto(d.recojo ? `Recoge: ${p.cliente ?? "Cliente"}` : `Recibe: ${p.nombreReceptor ?? ""}`, { negrita: true }));
+  const telefono = d.recojo ? p.telefonoCliente : p.telefonoReceptor;
+  if (telefono) l.push(texto(`Tel.: ${telefono}`, { negrita: true }));
+  if (p.anonimo) l.push(texto("ENVÍO ANÓNIMO: no decir quién lo envía", { negrita: true }));
+  l.push(RAYA);
+  for (const i of p.items ?? []) l.push(texto(`${i.cantidad}× ${i.producto} ${i.talla}`));
+  l.push(RAYA);
+  if (d.pagado) l.push(texto("PAGADO", { negrita: true, grande: true }));
+  else l.push(texto(`COBRAR ${soles(d.saldo)}`, { negrita: true, grande: true }));
   l.push(RAYA, texto(`Impreso ${ahora()}`, { centro: true }));
   return l;
 }

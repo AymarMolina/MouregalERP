@@ -1,5 +1,6 @@
 import { Component, HostListener, OnInit, computed, inject, input, output, signal } from "@angular/core";
 import { DomSanitizer, type SafeHtml } from "@angular/platform-browser";
+import { ETIQUETA_DOCUMENTO } from "@erp/shared";
 import { htmlComanda } from "../../core/comanda/comanda";
 import { ComandaService, type DatosParaComanda } from "../../core/comanda/comanda.service";
 import { mensajeError } from "../../core/http/errores";
@@ -46,7 +47,7 @@ import { IconComponent } from "../icon/icon.component";
           <div class="flex flex-wrap items-center gap-2 border-t border-brand-line px-6 py-3">
             <span class="text-[14px] text-muted">Mandar a:</span>
             @for (i of impresion.activas(); track i.id) {
-              <button type="button" class="btn-secondary" [disabled]="mandando()" (click)="mandar(i)" [title]="i.documento === 'ticket' ? 'Sale el ticket de venta' : 'Sale la comanda'">
+              <button type="button" class="btn-secondary" [disabled]="mandando()" (click)="mandar(i)" [title]="papeles(i)">
                 <app-icon name="imprimir" [size]="16" /> {{ i.nombre }}
               </button>
             }
@@ -109,6 +110,10 @@ export class VistaComandaComponent implements OnInit {
     } finally {
       this.imprimiendo.set(false);
     }
+  }
+
+  papeles(i: Impresora): string {
+    return `Sale: ${i.documentos.map((d) => ETIQUETA_DOCUMENTO[d]).join(" + ")}`;
   }
 
   /** A una impresora registrada, aunque esté conectada a otro equipo. */

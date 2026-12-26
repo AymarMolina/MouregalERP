@@ -7,12 +7,12 @@ export const TOUR_IMPRESORAS: Tour = {
       titulo: "Impresoras",
       texto:
         "<p>Las impresoras de la tienda, cada una con su nombre: Recepción, Producción…</p>" +
-        "<p><strong>En el flujo:</strong> entra una venta → la comanda sale sola en cada impresora. Nadie tiene que llevar el papel.</p>",
+        "<p><strong>En el flujo:</strong> entra una venta → Producción recibe la comanda y Almacén la lista de lo que debe sacar → el arreglo queda listo → Recepción recibe la hoja para pedir el carro o la moto.</p>",
     },
     {
       elemento: "impresoras-nueva",
       titulo: "Registrar",
-      texto: "<p>Ponle nombre, elige si saca la <strong>comanda</strong> o el <strong>ticket de venta</strong>, y el ancho del papel.</p>",
+      texto: "<p>Ponle nombre, marca qué papeles saca (puede ser más de uno) y elige el ancho del papel.</p>",
       roles: ["admin"],
       lado: "bottom",
     },

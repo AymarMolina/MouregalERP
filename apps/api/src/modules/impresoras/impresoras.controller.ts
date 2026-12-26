@@ -21,6 +21,7 @@ import {
 } from '@erp/shared';
 import { Roles } from '../../common/decorators/roles.decorator';
 import type { JwtPayload } from '../auth/strategies/jwt-access.strategy';
+import { PedidosModule } from '../pedidos/pedidos.module';
 import { ImpresorasService } from './impresoras.service';
 
 /** Impresoras de la tienda y su cola (la página `/config/impresoras`). */
@@ -91,6 +92,7 @@ export class ImpresorasController {
 }
 
 @Module({
+  imports: [PedidosModule],
   controllers: [ImpresorasController],
   providers: [ImpresorasService],
 })

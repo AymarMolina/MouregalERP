@@ -20,7 +20,7 @@ export const MINUTOS_ANTES_DE_SALIR = 60;
 const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
 /** "Hoy", "Mañana" o "Lun 07/12". */
-function dia(fechaIso: string): string {
+export function diaCorto(fechaIso: string): string {
   if (fechaIso === hoyLima()) return "Hoy";
   if (fechaIso === diasDesdeHoy(1)) return "Mañana";
   const [a, m, d] = fechaIso.split("-").map(Number);
@@ -50,7 +50,7 @@ export function datosComanda(p: PedidoDetalle) {
   const salida = restarMinutos(p.horaEntrega, MINUTOS_ANTES_DE_SALIR);
   return {
     codigo: p.codigo,
-    dia: dia(p.fechaEntrega),
+    dia: diaCorto(p.fechaEntrega),
     horaEntrega: hora(p.horaEntrega),
     recojo,
     horaSalida: salida.hora,

@@ -162,6 +162,13 @@
       "when": 1798314510764,
       "tag": "0022_impresoras",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798318777329,
+      "tag": "0023_impresoras_por_area",
+      "breakpoints": true
     }
   ]
 }

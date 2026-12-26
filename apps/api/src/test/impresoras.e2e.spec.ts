@@ -146,7 +146,7 @@ describe('Impresoras y cola de impresión (e2e)', () => {
 
   it('lo vendido y entregado en el mostrador sale en el ticket, no en la comanda', async () => {
     const taller = await registrar('Producción');
-    const caja = await registrar('Caja', { documento: 'ticket' });
+    const caja = await registrar('Caja', { documentos: ['ticket'] });
     const id = await ventaRapida();
     const t = await tomar(taller, caja);
     expect(t).toHaveLength(1);
@@ -212,6 +212,93 @@ describe('Impresoras y cola de impresión (e2e)', () => {
     expect(await tomar(imp)).toEqual([]);
     const nuevo = await pedido();
     expect((await tomar(imp)).map((t) => t.pedidoId)).toEqual([nuevo]);
+  });
+
+  it('separa por área: la comanda a Producción, sus insumos a Almacén y el despacho al estar listo', async () => {
+    const taller = await registrar('Producción');
+    const almacen = await registrar('Almacén', { documentos: ['almacen'] });
+    const mesa = await registrar('Recepción', { documentos: ['despacho'] });
+    const peluche = await e.insumo('PEL-OSS');
+    const rosa = await e.insumo('ROS-ROJ');
+    const [extra] = await e.db
+      .select()
+      .from(schema.extras)
+      .where(eq(schema.extras.insumoId, peluche.id));
+    // Sin accesorios ni peluches en la receta: solo cuenta lo que se agrega.
+    const base = await e.db.select().from(schema.recetaLineas);
+    const insumos = new Map(
+      (await e.db.select().from(schema.insumos)).map((i) => [i.id, i]),
+    );
+    for (const l of base)
+      if (['accesorio', 'peluche'].includes(insumos.get(l.insumoId)!.categoria))
+        await e.db
+          .delete(schema.recetaLineas)
+          .where(eq(schema.recetaLineas.id, l.id));
+
+    const crear = async (extraIds: string[]) =>
+      (
+        await como('vendedora')
+          .post('/api/pedidos', {
+            canal: 'vendedora',
+            tipoEntrega: 'recojo',
+            cliente: { nombre: 'Rosa', telefono: '900000001' },
+            items: [
+              { ...(await item()), florId: rosa.id, cantidad: 2, extraIds },
+            ],
+            fechaEntrega: '2030-01-10',
+            horaEntrega: '10:00',
+          })
+          .expect(201)
+      ).body.id as string;
+    const solo = await crear([]);
+    const conPeluche = await crear([extra.id]);
+
+    const t = (await tomar(taller, almacen, mesa)) as (Trabajo & {
+      insumos: { nombre: string; cantidad: number }[];
+    })[];
+    const de = (imp: string) => t.filter((x) => x.impresoraId === imp);
+    expect(de(taller).map((x) => x.pedidoId)).toEqual([solo, conPeluche]);
+    expect(de(almacen).map((x) => x.pedidoId)).toEqual([conPeluche]);
+    expect(de(almacen)[0].insumos).toEqual([
+      expect.objectContaining({ nombre: peluche.nombre, cantidad: 2 }),
+    ]);
+    expect(de(mesa)).toEqual([]);
+
+    // Producción lo termina: recién ahí sale la hoja para pedir el carro.
+    await e.db
+      .update(schema.pedidos)
+      .set({ estado: 'listo' })
+      .where(eq(schema.pedidos.id, solo));
+    await e.db
+      .insert(schema.pedidoHistorialEstado)
+      .values({ pedidoId: solo, estadoNuevo: 'listo' });
+    expect(await tomar(taller, almacen, mesa)).toEqual([
+      expect.objectContaining({
+        impresoraId: mesa,
+        pedidoId: solo,
+        documento: 'despacho',
+      }),
+    ]);
+    expect(await tomar(taller, almacen, mesa)).toEqual([]);
+
+    await como('vendedora')
+      .post(`/api/pedidos/${solo}/imprimir`, { impresoraIds: [almacen] })
+      .expect(400);
+  });
+
+  it('una sola impresora puede sacar dos papeles del mismo pedido', async () => {
+    const imp = await registrar('Producción', {
+      documentos: ['comanda', 'almacen'],
+      categorias: ['flor'],
+    });
+    await pedido();
+    expect((await tomar(imp)).map((t) => t.documento).sort()).toEqual([
+      'almacen',
+      'comanda',
+    ]);
+    await como('admin')
+      .post('/api/impresoras', { nombre: 'Otra', documentos: [] })
+      .expect(400);
   });
 
   it('reimprimir a mano, nombres repetidos y permisos', async () => {

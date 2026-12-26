@@ -8,6 +8,7 @@ import {
   type DocumentoImpresora,
   type ImpresoraCambios,
   type ImpresoraInput,
+  type InsumoCategoria,
   type LineaTicket,
 } from "@erp/shared";
 import { firstValueFrom } from "rxjs";
@@ -16,7 +17,7 @@ import { AuthService } from "../auth/auth.service";
 import { AvisosService } from "../avisos/avisos.service";
 import { htmlComanda, imprimirHtml } from "../comanda/comanda";
 import { ComandaService } from "../comanda/comanda.service";
-import { lineasComanda, lineasTicket } from "../comanda/ticket";
+import { lineasAlmacen, lineasComanda, lineasDespacho, lineasTicket, type InsumoPorSacar } from "../comanda/ticket";
 import { mensajeError } from "../http/errores";
 import {
   ErrorImpresora,
@@ -30,7 +31,10 @@ import {
 export interface Impresora {
   id: string;
   nombre: string;
-  documento: DocumentoImpresora;
+  /** Un papel por área; puede sacar varios. */
+  documentos: DocumentoImpresora[];
+  /** Lo que sale en la lista de Almacén. */
+  categorias: InsumoCategoria[];
   ancho: AnchoPapel;
   copias: number;
   automatica: boolean;
@@ -46,6 +50,7 @@ export interface Impresora {
 export interface TrabajoReciente {
   id: string;
   impresora: string;
+  documento: DocumentoImpresora;
   pedidoId: string;
   codigo: string;
   estado: "pendiente" | "tomado" | "impreso" | "error";
@@ -59,7 +64,10 @@ interface Trabajo {
   impresoraId: string;
   pedidoId: string;
   codigo: string;
+  fechaEntrega: string;
+  horaEntrega: string;
   documento: DocumentoImpresora;
+  insumos: InsumoPorSacar[];
   ancho: AnchoPapel;
   copias: number;
   sinTildes: boolean;
@@ -87,7 +95,7 @@ export class ImpresionService {
   readonly impresoras = signal<Impresora[]>([]);
   readonly activas = computed(() => this.impresoras().filter((i) => i.activo));
   /** Las que sacan la comanda solas: reemplazan «Imprimir comandas nuevas». */
-  readonly automaticas = computed(() => this.activas().filter((i) => i.automatica && i.documento === "comanda"));
+  readonly automaticas = computed(() => this.activas().filter((i) => i.automatica && i.documentos.includes("comanda")));
 
   /** Impresoras enlazadas a este equipo (id → cómo se conecta). */
   readonly enlaces = signal<Record<string, EnlaceImpresora>>(leerEnlaces());
@@ -165,11 +173,13 @@ export class ImpresionService {
   }
 
   private async imprimirTrabajo(t: Trabajo): Promise<void> {
-    const { detalle, observaciones } = await this.comanda.paraComanda({ id: t.pedidoId });
-    const esComanda = t.documento === "comanda";
-    const lineas = esComanda ? lineasComanda(detalle, observaciones) : lineasTicket(detalle);
-    const html = esComanda && t.ancho === 80 ? htmlComanda(detalle, observaciones) : undefined;
-    await this.enviar(t.impresoraId, lineas, t, html);
+    if (t.documento === "almacen") return this.enviar(t.impresoraId, lineasAlmacen(t, t.insumos), t);
+    if (t.documento === "comanda") {
+      const { detalle, observaciones } = await this.comanda.paraComanda({ id: t.pedidoId });
+      return this.enviar(t.impresoraId, lineasComanda(detalle, observaciones), t, t.ancho === 80 ? htmlComanda(detalle, observaciones) : undefined);
+    }
+    const detalle = await this.comanda.conDetalle({ id: t.pedidoId });
+    await this.enviar(t.impresoraId, t.documento === "despacho" ? lineasDespacho(detalle) : lineasTicket(detalle), t);
   }
 
   private async enviar(id: string, lineas: LineaTicket[], o: Pick<Trabajo, "ancho" | "copias" | "sinTildes">, html?: string): Promise<void> {

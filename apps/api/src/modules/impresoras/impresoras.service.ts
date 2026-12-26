@@ -16,6 +16,7 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
+import { sumarRecetas } from '@erp/shared';
 import type {
   ImpresoraCambios,
   ImpresoraInput,
@@ -23,7 +24,14 @@ import type {
 } from '@erp/shared';
 import { DB } from '../../db/db.module';
 import type { Db } from '../../db/client';
-import { impresionTrabajos, impresoras, pedidos } from '../../db/schema';
+import {
+  impresionTrabajos,
+  impresoras,
+  insumos,
+  pedidoItems,
+  pedidos,
+} from '../../db/schema';
+import { DisponibilidadService } from '../pedidos/disponibilidad.service';
 
 /** Una venta vieja ya no sale sola: si la impresora estuvo apagada días, no suelta todo. */
 const HORAS_AUTOMATICO = 24;
@@ -34,14 +42,18 @@ const LOTE = 10;
 
 @Injectable()
 export class ImpresorasService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly disponibilidad: DisponibilidadService,
+  ) {}
 
   listar() {
     return this.db
       .select({
         id: impresoras.id,
         nombre: impresoras.nombre,
-        documento: impresoras.documento,
+        documentos: impresoras.documentos,
+        categorias: impresoras.categorias,
         ancho: impresoras.ancho,
         copias: impresoras.copias,
         automatica: impresoras.automatica,
@@ -74,7 +86,7 @@ export class ImpresorasService {
     const reinicia =
       (despues.activo && !antes.activo) ||
       (despues.automatica && !antes.automatica) ||
-      despues.documento !== antes.documento;
+      despues.documentos.some((d) => !antes.documentos.includes(d));
     const [fila] = await this.db
       .update(impresoras)
       .set({ ...cambios, ...(reinicia ? { desde: new Date() } : {}) })
@@ -104,18 +116,32 @@ export class ImpresorasService {
    * trabajos con SKIP LOCKED: dos equipos nunca toman el mismo.
    */
   async tomar({ impresoraIds, equipo }: TomarTrabajosInput) {
-    return this.db.transaction(async (tx) => {
+    const trabajos = await this.db.transaction(async (tx) => {
+      // Lo que quedó en espera y ya no hace falta: se canceló o ya salió.
       await tx.execute(sql`
-        insert into impresion_trabajos (impresora_id, pedido_id, automatico)
-        select impresoras.id, pedidos.id, true
+        delete from impresion_trabajos t using pedidos p
+        where ${inArray(sql`t.impresora_id`, impresoraIds)}
+          and p.id = t.pedido_id and t.automatico and t.estado = 'pendiente'
+          and (p.estado = 'cancelado'
+            or (t.documento = 'despacho' and p.estado <> 'listo'))`);
+      await tx.execute(sql`
+        insert into impresion_trabajos (impresora_id, pedido_id, documento, automatico)
+        select impresoras.id, pedidos.id, d.documento, true
         from impresoras
-        join pedidos on pedidos.created_at >= greatest(
-          impresoras.desde, now() - ${HORAS_AUTOMATICO} * interval '1 hour')
+        cross join unnest(impresoras.documentos) as d(documento)
+        cross join lateral (select greatest(impresoras.desde,
+          now() - ${HORAS_AUTOMATICO} * interval '1 hour') as desde) v
+        join pedidos on case
+          when d.documento = 'despacho' then pedidos.estado = 'listo' and exists (
+            select 1 from pedido_historial_estado h
+            where h.pedido_id = pedidos.id and h.estado_nuevo = 'listo'
+              and h.created_at >= v.desde)
+          when d.documento = 'ticket' then pedidos.estado <> 'cancelado'
+            and pedidos.created_at >= v.desde
+          else pedidos.estado in ('pendiente', 'en_armado')
+            and pedidos.created_at >= v.desde end
         where ${inArray(impresoras.id, impresoraIds)}
           and impresoras.activo and impresoras.automatica
-          and case when impresoras.documento = 'comanda'
-            then pedidos.estado in ('pendiente', 'en_armado')
-            else pedidos.estado <> 'cancelado' end
         on conflict do nothing`);
 
       const cola = await tx
@@ -179,7 +205,10 @@ export class ImpresorasService {
           impresoraId: impresionTrabajos.impresoraId,
           pedidoId: impresionTrabajos.pedidoId,
           codigo: pedidos.codigo,
-          documento: impresoras.documento,
+          fechaEntrega: pedidos.fechaEntrega,
+          horaEntrega: pedidos.horaEntrega,
+          documento: impresionTrabajos.documento,
+          categorias: impresoras.categorias,
           ancho: impresoras.ancho,
           copias: impresoras.copias,
           sinTildes: impresoras.sinTildes,
@@ -190,6 +219,76 @@ export class ImpresorasService {
         .where(inArray(impresionTrabajos.id, ids))
         .orderBy(asc(impresionTrabajos.createdAt));
     });
+
+    // La lista de Almacén se arma aquí: sale de la receta, igual que el stock.
+    const almacen = trabajos.filter((t) => t.documento === 'almacen');
+    if (!almacen.length) return trabajos.map((t) => ({ ...t, insumos: [] }));
+    const porPedido = await this.insumosDe(almacen.map((t) => t.pedidoId));
+    const listos = trabajos.map((t) => ({
+      ...t,
+      insumos:
+        t.documento === 'almacen'
+          ? (porPedido.get(t.pedidoId) ?? []).filter((i) =>
+              t.categorias.includes(i.categoria),
+            )
+          : [],
+    }));
+    const vacio = (t: (typeof listos)[number]) =>
+      t.documento === 'almacen' && !t.insumos.length;
+    const vacios = listos.filter(vacio).map((t) => t.id);
+    if (vacios.length)
+      await this.db
+        .update(impresionTrabajos)
+        .set({ estado: 'vacio' })
+        .where(inArray(impresionTrabajos.id, vacios));
+    return listos.filter((t) => !vacio(t));
+  }
+
+  /** Insumos de cada pedido (receta, cambios, extras y adicionales), sumados. */
+  private async insumosDe(pedidoIds: string[]) {
+    const items = await this.db
+      .select()
+      .from(pedidoItems)
+      .where(inArray(pedidoItems.pedidoId, pedidoIds));
+    const recetas = await this.disponibilidad.recetasDeItems(this.db, items);
+    const ids = [...recetas.values()].flat().map((l) => l.insumoId);
+    const info = new Map(
+      ids.length
+        ? (
+            await this.db
+              .select({
+                id: insumos.id,
+                nombre: insumos.nombre,
+                categoria: insumos.categoria,
+                unidad: insumos.unidadBase,
+              })
+              .from(insumos)
+              .where(inArray(insumos.id, [...new Set(ids)]))
+          ).map((i) => [i.id, i])
+        : [],
+    );
+    return new Map(
+      pedidoIds.map((id) => [
+        id,
+        sumarRecetas(
+          items
+            .filter((i) => i.pedidoId === id)
+            .map((i) => recetas.get(i.id) ?? []),
+        ).flatMap((l) => {
+          const i = info.get(l.insumoId);
+          return i
+            ? [
+                {
+                  nombre: i.nombre,
+                  categoria: i.categoria as string,
+                  unidad: i.unidad as string,
+                  cantidad: l.cantidad,
+                },
+              ]
+            : [];
+        }),
+      ]),
+    );
   }
 
   async resultado(id: string, ok: boolean, error?: string) {
@@ -197,10 +296,9 @@ export class ImpresorasService {
       .select({
         intentos: impresionTrabajos.intentos,
         pedidoId: impresionTrabajos.pedidoId,
-        documento: impresoras.documento,
+        documento: impresionTrabajos.documento,
       })
       .from(impresionTrabajos)
-      .innerJoin(impresoras, eq(impresoras.id, impresionTrabajos.impresoraId))
       .where(eq(impresionTrabajos.id, id));
     if (!t) throw new NotFoundException('Trabajo de impresión no encontrado');
     const estado = ok
@@ -245,7 +343,7 @@ export class ImpresorasService {
         .from(pedidos)
         .where(eq(pedidos.id, pedidoId)),
       this.db
-        .select({ id: impresoras.id, nombre: impresoras.nombre })
+        .select()
         .from(impresoras)
         .where(
           and(
@@ -257,14 +355,27 @@ export class ImpresorasService {
     if (!pedido) throw new NotFoundException('Pedido no encontrado');
     if (!activas.length)
       throw new BadRequestException('Esa impresora ya no está activa');
-    await this.db.insert(impresionTrabajos).values(
-      activas.map((i) => ({
-        impresoraId: i.id,
-        pedidoId,
-        automatico: false,
-        pedidoPor: usuarioId,
-      })),
+    const lleva = activas.some((i) => i.documentos.includes('almacen'))
+      ? ((await this.insumosDe([pedidoId])).get(pedidoId) ?? [])
+      : [];
+    const trabajos = activas.flatMap((i) =>
+      i.documentos
+        .filter(
+          (d) =>
+            d !== 'almacen' ||
+            lleva.some((l) => i.categorias.includes(l.categoria)),
+        )
+        .map((documento) => ({
+          impresoraId: i.id,
+          pedidoId,
+          documento,
+          automatico: false,
+          pedidoPor: usuarioId,
+        })),
     );
+    if (!trabajos.length)
+      throw new BadRequestException('Este pedido no lleva nada de Almacén');
+    await this.db.insert(impresionTrabajos).values(trabajos);
     return { impresoras: activas.map((i) => i.nombre) };
   }
 
@@ -274,6 +385,7 @@ export class ImpresorasService {
       .select({
         id: impresionTrabajos.id,
         impresora: impresoras.nombre,
+        documento: impresionTrabajos.documento,
         pedidoId: impresionTrabajos.pedidoId,
         codigo: pedidos.codigo,
         estado: impresionTrabajos.estado,
@@ -284,6 +396,7 @@ export class ImpresorasService {
       .from(impresionTrabajos)
       .innerJoin(impresoras, eq(impresoras.id, impresionTrabajos.impresoraId))
       .innerJoin(pedidos, eq(pedidos.id, impresionTrabajos.pedidoId))
+      .where(ne(impresionTrabajos.estado, 'vacio'))
       .orderBy(desc(impresionTrabajos.createdAt))
       .limit(30);
   }
