@@ -23,6 +23,14 @@ export interface ConexionImpresora {
   enlace: EnlaceImpresora;
   escribir(datos: Uint8Array): Promise<void>;
   cerrar(): Promise<void>;
+  /** Serial: qué lugar ocupa entre las impresoras iguales de este equipo. */
+  lugar?(): Promise<LugarPuerto>;
+}
+
+/** Dos impresoras del mismo modelo solo se distinguen por su orden, que no cambia mientras el navegador siga abierto. */
+export interface LugarPuerto {
+  indice: number;
+  total: number;
 }
 
 // TypeScript no trae los tipos de Web Serial ni Web Bluetooth: solo lo que se usa.
@@ -87,7 +95,26 @@ const clavePuerto = (p: PuertoSerie) => {
   return [i.usbVendorId, i.usbProductId, i.bluetoothServiceClassId].map((x) => x ?? "").join(":");
 };
 
+/** Puertos ya tomados por una impresora de este equipo. */
+const enUso = new Set<PuertoSerie>();
+
+const puertosIguales = async (clave: string) => ((await serie()?.getPorts()) ?? []).filter((p) => clavePuerto(p) === clave);
+
 async function abrirSerie(puerto: PuertoSerie, alCaer: () => void): Promise<ConexionImpresora> {
+  if (enUso.has(puerto)) throw new ErrorImpresora("Esa ya está conectada con otro nombre. Elige la otra de la lista o, si están cambiadas, quita las dos de este equipo y vuelve a conectarlas.");
+  enUso.add(puerto);
+  try {
+    return await abrirPuerto(puerto, () => {
+      enUso.delete(puerto);
+      alCaer();
+    });
+  } catch (e) {
+    enUso.delete(puerto);
+    throw e;
+  }
+}
+
+async function abrirPuerto(puerto: PuertoSerie, alCaer: () => void): Promise<ConexionImpresora> {
   if (!puerto.writable) {
     try {
       await conLimite(puerto.open({ baudRate: 9600 }), "La impresora no respondió. Revisa que esté encendida y cerca.");
@@ -112,6 +139,11 @@ async function abrirSerie(puerto: PuertoSerie, alCaer: () => void): Promise<Cone
     async cerrar() {
       puerto.removeEventListener("disconnect", alCaer);
       await puerto.close().catch(() => undefined);
+      enUso.delete(puerto);
+    },
+    async lugar() {
+      const iguales = await puertosIguales(clavePuerto(puerto));
+      return { indice: iguales.indexOf(puerto), total: iguales.length };
     },
   };
 }
@@ -163,15 +195,34 @@ export async function elegirImpresora(tipo: "serial" | "ble", alCaer: () => void
 }
 
 /**
+ * Cuál de los puertos iguales es la impresora, o -1 si no hay certeza.
+ * `libres[i]`: el puerto i no lo usa otra. `enlazadas`: cuántas impresoras de
+ * este equipo tienen esa misma clave (contando esta).
+ */
+export function elegirPuerto(libres: readonly boolean[], enlazadas: number, lugar?: LugarPuerto): number {
+  if (lugar && lugar.total === libres.length) return libres[lugar.indice] ? lugar.indice : -1;
+  // Por descarte: las demás ya se ubicaron y queda una sola.
+  const quedan = libres.filter(Boolean).length;
+  return quedan === 1 && libres.length === enlazadas ? libres.indexOf(true) : -1;
+}
+
+/**
  * Vuelve a abrir una impresora ya elegida antes, sin preguntar. null si el
  * navegador no la recuerda o si hay dos iguales y no se sabe cuál es: ahí hay
- * que elegirla de nuevo, para no imprimir en la equivocada.
+ * que identificarla, para no imprimir en la equivocada.
  */
-export async function reabrirImpresora(enlace: EnlaceImpresora, alCaer: () => void): Promise<ConexionImpresora | null> {
+export async function reabrirImpresora(enlace: EnlaceImpresora, alCaer: () => void, enlazadas = 1, lugar?: LugarPuerto): Promise<ConexionImpresora | null> {
   if (enlace.tipo === "serial") {
-    const iguales = ((await serie()?.getPorts()) ?? []).filter((p) => clavePuerto(p) === enlace.clave);
-    return iguales.length === 1 ? abrirSerie(iguales[0], alCaer) : null;
+    const iguales = await puertosIguales(enlace.clave);
+    const i = elegirPuerto(iguales.map((p) => !enUso.has(p)), enlazadas, lugar);
+    return i < 0 ? null : abrirSerie(iguales[i], alCaer);
   }
   const d = (await ble()?.getDevices?.())?.find((x) => x.id === enlace.clave);
   return d ? abrirBle(d, alCaer) : null;
+}
+
+/** Las impresoras iguales que aún no usa nadie, para probar una por una cuál es. */
+export async function candidatasLibres(enlace: EnlaceImpresora): Promise<((alCaer: () => void) => Promise<ConexionImpresora>)[]> {
+  if (enlace.tipo !== "serial") return [];
+  return (await puertosIguales(enlace.clave)).filter((p) => !enUso.has(p)).map((p) => (alCaer: () => void) => abrirSerie(p, alCaer));
 }
