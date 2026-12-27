@@ -1,4 +1,4 @@
-import type { LineaTicket } from "@erp/shared";
+import type { Casilla, LineaCasilla, LineaTicket } from "@erp/shared";
 import type { ObservacionPedido } from "../pedidos/pausas.service";
 import type { PedidoDetalle } from "../pedidos/pedidos.types";
 import { hora, soles } from "../util/formato";
@@ -27,51 +27,75 @@ function detalleItem(i: PedidoDetalle["items"][number]): LineaTicket[] {
   ];
 }
 
-/** La comanda (los mismos datos que `htmlComanda`) para una impresora térmica. */
+/**
+ * La comanda para la ticketera: las mismas casillas y datos que `htmlComanda`,
+ * pero dibujadas por la impresora. Pesa unos 2 KB; como imagen pesaba 93 KB y
+ * por Bluetooth tardaba demasiado.
+ */
 export function lineasComanda(p: PedidoDetalle, observaciones: readonly ObservacionPedido[] = []): LineaTicket[] {
   const d = datosComanda(p);
-  const l: LineaTicket[] = [
-    ...cabecera(p),
-    texto(`Entrega: ${d.dia} ${d.horaEntrega}`, { negrita: true, grande: true }),
+  const n = (t: string): LineaCasilla => ({ texto: t });
+  const negrita = (t: string): LineaCasilla => ({ texto: t, negrita: true });
+  const alta = (t: string): LineaCasilla => ({ texto: t, negrita: true, alto: 2 });
+  const grande = (t: string): LineaCasilla => ({ texto: t, negrita: true, ancho: 2, alto: 2 });
+  const si = (t: string | null | undefined, f: (t: string) => LineaCasilla) => (t ? [f(t)] : []);
+
+  const filas: Casilla[][] = [[{ titulo: "Pedido", centro: true, lineas: [{ texto: p.codigo, negrita: true, ancho: 3, alto: 3 }] }]];
+  filas.push([
+    { titulo: "Entrega", lineas: [negrita(d.dia), grande(d.horaEntrega)] },
     d.recojo
-      ? texto("RECOGE EN TIENDA", { negrita: true })
-      : texto(`Sale de tienda: ${d.salidaDiaAntes ? "día anterior " : ""}${d.horaSalida}`, { negrita: true }),
-  ];
-  if (p.anonimo) {
-    l.push(
-      texto(" ENVÍO ANÓNIMO ", { centro: true, negrita: true, grande: true, invertido: true }),
-      texto("No decir quién lo envía · tarjeta sin firma", { centro: true }),
-    );
-  }
-  l.push(RAYA);
-  for (const i of p.items ?? []) l.push(texto(`${i.cantidad}× ${i.producto} ${i.talla}`, { negrita: true, grande: true }), ...detalleItem(i));
-  if (observaciones.length) {
-    l.push(RAYA, texto("OBSERVACIONES", { negrita: true }));
-    for (const o of observaciones) {
-      l.push(texto(o.descripcion));
-      if (o.respuesta) l.push(texto(`${o.estado === "rechazada" ? "No va" : "Producción"}: ${o.respuesta}`, { negrita: true }));
-      else if (o.estado === "abierta") l.push(texto("Sin respuesta de Producción", { negrita: true }));
-    }
-  }
-  l.push(RAYA);
-  if (d.recojo) {
-    l.push(texto(`Recoge: ${p.cliente ?? "Cliente"}`, { negrita: true }));
-    if (p.telefonoCliente) l.push(texto(p.telefonoCliente));
-  } else {
-    l.push(texto(`Para: ${p.nombreReceptor ?? ""}`, { negrita: true }));
-    if (p.telefonoReceptor) l.push(texto(p.telefonoReceptor));
-    if (p.distrito) l.push(texto(p.distrito.toUpperCase(), { negrita: true }));
-    if (p.direccion) l.push(texto(p.direccion));
-    if (p.referencia) l.push(texto(`Ref.: ${p.referencia}`));
+      ? { titulo: "Tipo", lineas: [alta("RECOGE EN TIENDA")] }
+      : { titulo: "Sale de tienda", lineas: [negrita(d.salidaDiaAntes ? "Día anterior" : ""), grande(d.horaSalida)] },
+  ]);
+  if (p.anonimo) filas.push([{ centro: true, invertido: true, lineas: [grande("ENVÍO ANÓNIMO"), n("No decir quién lo envía"), n("Tarjeta sin firma")] }]);
+
+  const items = p.items ?? [];
+  const arreglos = items.flatMap((i, k): LineaCasilla[] => {
+    const cambios = i.cambios.map((c) => lineaCambio(c.descripcion));
+    return [
+      ...(k ? [n("- ".repeat(14))] : []),
+      alta(`${i.cantidad}× ${i.producto} [${i.talla}]`),
+      ...si([i.flor, i.papel].filter(Boolean).join(" · "), n),
+      ...cambios.filter((c) => !c.adicional).map((c) => negrita(c.texto)),
+      ...i.extras.map((e) => negrita(`+ ${e}`)),
+      ...cambios.filter((c) => c.adicional).map((c) => negrita(c.texto)),
+    ];
+  });
+  filas.push([{ titulo: items.length > 1 ? "Arreglos" : "Arreglo", lineas: arreglos.length ? arreglos : si(p.resumen, alta) }]);
+
+  if (observaciones.length)
+    filas.push([
+      {
+        titulo: "Observaciones",
+        lineas: observaciones.flatMap((o) => [
+          negrita(o.descripcion),
+          ...(o.respuesta
+            ? [n(`${o.estado === "rechazada" ? "No va" : "Producción"}: ${o.respuesta}`)]
+            : o.estado === "abierta"
+              ? [n("Sin respuesta de Producción")]
+              : []),
+        ]),
+      },
+    ]);
+
+  if (d.recojo) filas.push([{ titulo: "Recoge", lineas: [alta(p.cliente ?? "Cliente"), ...si(p.telefonoCliente, n)] }]);
+  else {
+    filas.push([{ titulo: "Para", lineas: [alta(p.nombreReceptor ?? ""), ...si(p.telefonoReceptor, n)] }]);
+    filas.push([{ titulo: "Dirección", lineas: [...si(p.distrito?.toUpperCase(), negrita), ...si(p.direccion, n), ...si(p.referencia && `Ref.: ${p.referencia}`, n)] }]);
     // Anónimo: la comanda va pegada al ramo; quien lo recibe no debe ver al cliente.
-    if (p.cliente && !p.anonimo) l.push(texto(`Cliente: ${p.cliente}${p.telefonoCliente ? ` · ${p.telefonoCliente}` : ""}`));
+    if (p.cliente && !p.anonimo) filas.push([{ titulo: "Cliente", lineas: [n([p.cliente, p.telefonoCliente].filter(Boolean).join(" · "))] }]);
   }
-  l.push(RAYA);
-  if (d.pagado) l.push(fila("PAGADO", soles(d.total), true));
-  else l.push(texto(`COBRAR ${soles(d.saldo)}`, { negrita: true, grande: true }), texto(`Pagó ${soles(d.totalPagado)} de ${soles(d.total)}`));
-  if (p.dedicatoria) l.push(RAYA, texto("DEDICATORIA", { negrita: true }), texto(`"${p.dedicatoria}"`));
-  l.push(RAYA, texto(`Impreso ${ahora()}`, { centro: true }));
-  return l;
+
+  filas.push(
+    d.pagado
+      ? [{ titulo: "Pago", lineas: [grande("PAGADO")] }, { titulo: "Total", lineas: [grande(soles(d.total))] }]
+      : [
+          { titulo: "Cobrar al entregar", invertido: true, lineas: [grande(soles(d.saldo))] },
+          { titulo: "Pagó", lineas: [negrita(soles(d.totalPagado)), negrita(`de ${soles(d.total)}`)] },
+        ],
+  );
+  if (p.dedicatoria) filas.push([{ titulo: "Dedicatoria", lineas: [n(`"${p.dedicatoria}"`)] }]);
+  return [{ tipo: "casillas", filas }, texto(`Impreso ${ahora()}`, { centro: true })];
 }
 
 export interface InsumoPorSacar {

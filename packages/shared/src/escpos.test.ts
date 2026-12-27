@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escPos, escPosImagen, imagenDesdeRgba, partirEnLineas, textoImprimible, ticketEnTexto } from "./escpos";
+import { escPos, imagenDesdeRgba, partirEnLineas, textoImprimible, ticketEnTexto } from "./escpos";
 
 describe("textoImprimible", () => {
   it("conserva tildes y ñ, cambia comillas tipográficas y quita emojis", () => {
@@ -65,15 +65,43 @@ describe("imagen", () => {
     expect([...imagenDesdeRgba(rgba, 16, 2).bits]).toEqual([0x80, 0x01, 0x00, 0x40]);
     expect(() => imagenDesdeRgba(rgba, 10, 2)).toThrow();
   });
-  it("va en franjas de 128 filas, corta y repite por copia", () => {
-    const img = { ancho: 576, alto: 300, bits: new Uint8Array(72 * 300) };
-    const b = escPosImagen(img);
-    const franja = (desde: number) => [...b.slice(desde, desde + 8)];
-    expect(franja(5)).toEqual([0x1d, 0x76, 0x30, 0, 72, 0, 128, 0]);
-    expect(franja(5 + (8 + 72 * 128) * 2)).toEqual([0x1d, 0x76, 0x30, 0, 72, 0, 44, 0]);
-    expect([...b.slice(-3)]).toEqual([0x1d, 0x56, 1]);
-    expect(b.length).toBe(5 + 8 * 3 + 72 * 300 + 6);
-    expect(escPosImagen(img, 2).length).toBe(b.length * 2);
+  it("va en franjas de 128 filas", () => {
+    const b = escPos([], { ancho: 80, logo: { ancho: 240, alto: 300, bits: new Uint8Array(30 * 300) } });
+    const franja = (n: number) => [...b.slice(10 + (8 + 30 * 128) * n, 18 + (8 + 30 * 128) * n)];
+    expect(franja(0)).toEqual([0x1d, 0x76, 0x30, 0, 30, 0, 128, 0]);
+    expect(franja(2)).toEqual([0x1d, 0x76, 0x30, 0, 30, 0, 44, 0]);
+  });
+});
+
+describe("casillas", () => {
+  const filas = [
+    [{ titulo: "Pedido", centro: true, lineas: [{ texto: "DI-0004", ancho: 3 as const, alto: 3 as const }] }],
+    [
+      { titulo: "Entrega", lineas: [{ texto: "19:00", ancho: 2 as const, alto: 2 as const }] },
+      { titulo: "Cobrar", invertido: true, lineas: [{ texto: "S/ 12,189.00", ancho: 2 as const, alto: 2 as const }] },
+    ],
+  ];
+  it("todos los renglones ocupan el ancho exacto del papel", () => {
+    for (const [ancho, columnas] of [[58, 32], [80, 48]] as const) {
+      const b = escPos([{ tipo: "casillas", filas }], { ancho });
+      // Suma el ancho de cada letra según el tamaño vigente (GS !).
+      const largos: number[] = [];
+      let n = 0, x = 1;
+      for (let i = 10; i < b.length - 10; i++) {
+        if (b[i] === 0x1b && b[i + 1] === 0x32) i += 1;
+        else if (b[i] === 0x1b) i += 2;
+        else if (b[i] === 0x1d) { if (b[i + 1] === 0x21) x = (b[i + 2] >> 4) + 1; i += 2; }
+        else if (b[i] === 0x0a) { largos.push(n); n = 0; }
+        else n += x;
+      }
+      expect(new Set(largos)).toEqual(new Set([columnas]));
+    }
+  });
+  it("une los bordes donde la fila se parte en dos", () => {
+    const l = ticketEnTexto([{ tipo: "casillas", filas }], { ancho: 58 });
+    expect(l[0]).toBe("┌" + "─".repeat(30) + "┐");
+    expect(l.find((x) => x.startsWith("├"))).toBe("├" + "─".repeat(14) + "┬" + "─".repeat(15) + "┤");
+    expect(l.at(-1)).toBe("└" + "─".repeat(14) + "┴" + "─".repeat(15) + "┘");
   });
 });
 
@@ -82,7 +110,7 @@ describe("logo", () => {
     const logo = { ancho: 576, alto: 10, bits: new Uint8Array(720) };
     const sin = escPos([{ tipo: "raya" }], { ancho: 80 });
     const b = escPos([{ tipo: "raya" }], { ancho: 80, logo, copias: 2 });
-    expect([...b.slice(7, 15)]).toEqual([0x1d, 0x76, 0x30, 0, 72, 0, 10, 0]);
-    expect(b.length).toBe((sin.length + 728) * 2);
+    expect([...b.slice(10, 18)]).toEqual([0x1d, 0x76, 0x30, 0, 72, 0, 10, 0]);
+    expect(b.length).toBe((sin.length + 3 + 728) * 2);
   });
 });

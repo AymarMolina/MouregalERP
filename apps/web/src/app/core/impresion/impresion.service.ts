@@ -3,7 +3,6 @@ import { Injectable, computed, inject, signal } from "@angular/core";
 import {
   ROLES_IMPRESORA,
   escPos,
-  escPosImagen,
   ticketEnTexto,
   type AnchoPapel,
   type DocumentoImpresora,
@@ -21,7 +20,7 @@ import { LOGO_ALTO_MM, LOGO_ANCHO_MM, LOGO_TICKET } from "../comanda/logo-ticket
 import { ComandaService } from "../comanda/comanda.service";
 import { lineasAlmacen, lineasComanda, lineasDespacho, lineasTicket, type InsumoPorSacar } from "../comanda/ticket";
 import { mensajeError } from "../http/errores";
-import { imagenDeHtml, imagenLogo } from "./imagen-ticket";
+import { imagenLogo } from "./imagen-ticket";
 import {
   ErrorImpresora,
   elegirImpresora,
@@ -185,7 +184,7 @@ export class ImpresionService {
     await this.enviar(t.impresoraId, t.documento === "despacho" ? lineasDespacho(detalle) : lineasTicket(detalle), t);
   }
 
-  /** Con `html` sale ese diseño tal cual; sin él, las líneas de texto. */
+  /** `html` es solo para la impresora predeterminada del equipo; la ticketera recibe las líneas. */
   private async enviar(id: string, lineas: LineaTicket[], o: Pick<Trabajo, "ancho" | "copias" | "sinTildes">, html?: string): Promise<void> {
     if (this.enlaces()[id]?.tipo === "sistema") {
       await imprimirHtml(html ?? htmlTexto(lineas, o.ancho), o.copias);
@@ -193,17 +192,9 @@ export class ImpresionService {
     }
     const c = this.conexiones.get(id);
     if (!c) throw new ErrorImpresora("La impresora está desconectada");
-    // Si el equipo no puede dibujar el diseño, sale en texto: lo que no puede pasar es que no salga.
-    const imagen = html ? await imagenDeHtml(html, o.ancho).catch(() => null) : null;
-    const logo = imagen ? null : await imagenLogo(o.ancho).catch(() => null);
+    const logo = await imagenLogo().catch(() => null);
     try {
-      await c.escribir(
-        imagen
-          ? escPosImagen(imagen, o.copias)
-          : logo
-            ? escPos(lineas, { ...o, logo })
-            : escPos([{ tipo: "texto", texto: "MOUREGAL", centro: true, negrita: true }, ...lineas], o),
-      );
+      await c.escribir(escPos(logo ? lineas : [{ tipo: "texto", texto: "MOUREGAL", centro: true, negrita: true }, ...lineas], { ...o, logo: logo ?? undefined }));
     } catch (e) {
       this.caer(id);
       void c.cerrar();
