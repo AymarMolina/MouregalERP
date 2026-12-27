@@ -103,7 +103,8 @@ async function abrirSerie(puerto: PuertoSerie, alCaer: () => void): Promise<Cone
       if (!puerto.writable) throw new ErrorImpresora("La impresora se desconectó");
       const w = puerto.writable.getWriter();
       try {
-        await conLimite(w.write(datos), "La impresora no respondió");
+        // Por partes: la comanda es una imagen y el límite de espera es por cada una.
+        for (let i = 0; i < datos.length; i += 4096) await conLimite(w.write(datos.slice(i, i + 4096)), "La impresora no respondió");
       } finally {
         w.releaseLock();
       }

@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from "@angular/core";
 import {
   ROLES_IMPRESORA,
   escPos,
+  escPosImagen,
   ticketEnTexto,
   type AnchoPapel,
   type DocumentoImpresora,
@@ -16,9 +17,11 @@ import { environment } from "../../../environments/environment";
 import { AuthService } from "../auth/auth.service";
 import { AvisosService } from "../avisos/avisos.service";
 import { htmlComanda, imprimirHtml } from "../comanda/comanda";
+import { LOGO_ALTO_MM, LOGO_ANCHO_MM, LOGO_TICKET } from "../comanda/logo-ticket";
 import { ComandaService } from "../comanda/comanda.service";
 import { lineasAlmacen, lineasComanda, lineasDespacho, lineasTicket, type InsumoPorSacar } from "../comanda/ticket";
 import { mensajeError } from "../http/errores";
+import { imagenDeHtml, imagenLogo } from "./imagen-ticket";
 import {
   ErrorImpresora,
   elegirImpresora,
@@ -176,12 +179,13 @@ export class ImpresionService {
     if (t.documento === "almacen") return this.enviar(t.impresoraId, lineasAlmacen(t, t.insumos), t);
     if (t.documento === "comanda") {
       const { detalle, observaciones } = await this.comanda.paraComanda({ id: t.pedidoId });
-      return this.enviar(t.impresoraId, lineasComanda(detalle, observaciones), t, t.ancho === 80 ? htmlComanda(detalle, observaciones) : undefined);
+      return this.enviar(t.impresoraId, lineasComanda(detalle, observaciones), t, htmlComanda(detalle, observaciones, t.ancho));
     }
     const detalle = await this.comanda.conDetalle({ id: t.pedidoId });
     await this.enviar(t.impresoraId, t.documento === "despacho" ? lineasDespacho(detalle) : lineasTicket(detalle), t);
   }
 
+  /** Con `html` sale ese diseño tal cual; sin él, las líneas de texto. */
   private async enviar(id: string, lineas: LineaTicket[], o: Pick<Trabajo, "ancho" | "copias" | "sinTildes">, html?: string): Promise<void> {
     if (this.enlaces()[id]?.tipo === "sistema") {
       await imprimirHtml(html ?? htmlTexto(lineas, o.ancho), o.copias);
@@ -189,8 +193,17 @@ export class ImpresionService {
     }
     const c = this.conexiones.get(id);
     if (!c) throw new ErrorImpresora("La impresora está desconectada");
+    // Si el equipo no puede dibujar el diseño, sale en texto: lo que no puede pasar es que no salga.
+    const imagen = html ? await imagenDeHtml(html, o.ancho).catch(() => null) : null;
+    const logo = imagen ? null : await imagenLogo(o.ancho).catch(() => null);
     try {
-      await c.escribir(escPos(lineas, o));
+      await c.escribir(
+        imagen
+          ? escPosImagen(imagen, o.copias)
+          : logo
+            ? escPos(lineas, { ...o, logo })
+            : escPos([{ tipo: "texto", texto: "MOUREGAL", centro: true, negrita: true }, ...lineas], o),
+      );
     } catch (e) {
       this.caer(id);
       void c.cerrar();
@@ -251,7 +264,6 @@ export class ImpresionService {
     await this.enviar(
       i.id,
       [
-        { tipo: "texto", texto: "MOUREGAL", centro: true, negrita: true },
         { tipo: "texto", texto: i.nombre, centro: true, negrita: true, grande: true },
         { tipo: "raya" },
         { tipo: "texto", texto: "Prueba de impresión. Si lees bien esto, la impresora está lista:" },
@@ -351,7 +363,7 @@ function htmlTexto(lineas: LineaTicket[], ancho: AnchoPapel): string {
   const t = ticketEnTexto(lineas, { ancho })
     .join("\n")
     .replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ticket</title><style>@page{size:${ancho}mm auto;margin:0}body{margin:0;padding:3mm}pre{font:700 ${ancho === 80 ? 9.5 : 9}px/1.35 "Courier New",monospace;margin:0}</style></head><body><pre>${t}</pre></body></html>`;
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ticket</title><style>@page{size:${ancho}mm auto;margin:0}body{margin:0;padding:3mm}pre{font:700 ${ancho === 80 ? 9.5 : 9}px/1.35 "Courier New",monospace;margin:0}img{display:block;width:${LOGO_ANCHO_MM}mm;height:${LOGO_ALTO_MM}mm;margin:0 auto 2.5mm}</style></head><body><img src="${LOGO_TICKET}" alt="Mouregal"><pre>${t}</pre></body></html>`;
 }
 
 /**

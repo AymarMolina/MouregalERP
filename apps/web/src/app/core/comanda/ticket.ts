@@ -13,7 +13,7 @@ function ahora(): string {
 }
 
 function cabecera(p: PedidoDetalle): LineaTicket[] {
-  return [texto("MOUREGAL", { centro: true, negrita: true }), texto(p.codigo, { centro: true, negrita: true, grande: true }), RAYA];
+  return [texto(p.codigo, { centro: true, negrita: true, grande: true }), RAYA];
 }
 
 function detalleItem(i: PedidoDetalle["items"][number]): LineaTicket[] {

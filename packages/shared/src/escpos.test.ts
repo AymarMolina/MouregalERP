@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escPos, partirEnLineas, textoImprimible, ticketEnTexto } from "./escpos";
+import { escPos, escPosImagen, imagenDesdeRgba, partirEnLineas, textoImprimible, ticketEnTexto } from "./escpos";
 
 describe("textoImprimible", () => {
   it("conserva tildes y ñ, cambia comillas tipográficas y quita emojis", () => {
@@ -51,5 +51,38 @@ describe("escPos", () => {
   it("repite el ticket completo por cada copia", () => {
     const una = escPos([{ tipo: "raya" }], { ancho: 80 });
     expect(escPos([{ tipo: "raya" }], { ancho: 80, copias: 2 }).length).toBe(una.length * 2);
+  });
+});
+
+describe("imagen", () => {
+  it("pasa a blanco y negro: 1 bit por punto, lo transparente en blanco", () => {
+    const rgba = new Uint8ClampedArray(16 * 2 * 4).fill(255);
+    const negro = (x: number, y: number) => rgba.set([0, 0, 0, 255], (y * 16 + x) * 4);
+    negro(0, 0);
+    negro(15, 0);
+    negro(9, 1);
+    rgba.set([0, 0, 0, 0], (16 + 1) * 4);
+    expect([...imagenDesdeRgba(rgba, 16, 2).bits]).toEqual([0x80, 0x01, 0x00, 0x40]);
+    expect(() => imagenDesdeRgba(rgba, 10, 2)).toThrow();
+  });
+  it("va en franjas de 128 filas, corta y repite por copia", () => {
+    const img = { ancho: 576, alto: 300, bits: new Uint8Array(72 * 300) };
+    const b = escPosImagen(img);
+    const franja = (desde: number) => [...b.slice(desde, desde + 8)];
+    expect(franja(5)).toEqual([0x1d, 0x76, 0x30, 0, 72, 0, 128, 0]);
+    expect(franja(5 + (8 + 72 * 128) * 2)).toEqual([0x1d, 0x76, 0x30, 0, 72, 0, 44, 0]);
+    expect([...b.slice(-3)]).toEqual([0x1d, 0x56, 1]);
+    expect(b.length).toBe(5 + 8 * 3 + 72 * 300 + 6);
+    expect(escPosImagen(img, 2).length).toBe(b.length * 2);
+  });
+});
+
+describe("logo", () => {
+  it("va arriba del texto en cada copia", () => {
+    const logo = { ancho: 576, alto: 10, bits: new Uint8Array(720) };
+    const sin = escPos([{ tipo: "raya" }], { ancho: 80 });
+    const b = escPos([{ tipo: "raya" }], { ancho: 80, logo, copias: 2 });
+    expect([...b.slice(7, 15)]).toEqual([0x1d, 0x76, 0x30, 0, 72, 0, 10, 0]);
+    expect(b.length).toBe((sin.length + 728) * 2);
   });
 });

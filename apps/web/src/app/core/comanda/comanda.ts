@@ -1,5 +1,7 @@
+import type { AnchoPapel } from "@erp/shared";
 import type { ObservacionPedido } from "../pedidos/pausas.service";
 import type { PedidoDetalle } from "../pedidos/pedidos.types";
+import { LOGO_ALTO_MM, LOGO_ANCHO_MM, LOGO_TICKET } from "./logo-ticket";
 import { hoyLima, diasDesdeHoy, hora, soles } from "../util/formato";
 
 /**
@@ -76,7 +78,7 @@ export function lineaCambio(descripcion: string): { texto: string; adicional: bo
 }
 
 /** HTML completo de la comanda (documento independiente, listo para imprimir). */
-export function htmlComanda(p: PedidoDetalle, observaciones: readonly ObservacionPedido[] = []): string {
+export function htmlComanda(p: PedidoDetalle, observaciones: readonly ObservacionPedido[] = [], ancho: AnchoPapel = 80): string {
   const d = datosComanda(p);
   // Etiqueta en cuadritos: cada dato en su casilla con un título pequeño arriba.
   const items =
@@ -153,9 +155,10 @@ export function htmlComanda(p: PedidoDetalle, observaciones: readonly Observacio
   const impreso = new Date().toLocaleString("es-PE", { timeZone: "America/Lima", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
 
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Comanda ${esc(p.codigo)}</title><style>
-@page{size:80mm auto;margin:0}
+@page{size:${ancho}mm auto;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
-body{width:80mm;padding:3mm 3mm 5mm;font:12.5px/1.3 Arial,Helvetica,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{width:${ancho}mm;padding:3mm 3mm 5mm;font:12.5px/1.3 Arial,Helvetica,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.logo{display:block;width:${LOGO_ANCHO_MM}mm;height:${LOGO_ALTO_MM}mm;margin:0 auto 2.5mm}
 .tabla{border:2px solid #000;border-radius:2mm;overflow:hidden}
 .r{border-bottom:1.5px solid #000}
 .r:last-child{border-bottom:0}
@@ -192,6 +195,7 @@ body{width:80mm;padding:3mm 3mm 5mm;font:12.5px/1.3 Arial,Helvetica,sans-serif;c
 .dedi{font-size:12.5px;font-style:italic}
 .pie{margin-top:1.8mm;text-align:center;font-size:9.5px}
 </style></head><body>
+<img class="logo" src="${LOGO_TICKET}" alt="Mouregal">
 <div class="tabla">
 <div class="r cabecera"><div class="marca">MOUREGAL</div><div class="c"><div class="etq" style="text-align:center">Pedido</div><div class="codigo">${esc(p.codigo)}</div></div></div>
 ${filaEntrega}
